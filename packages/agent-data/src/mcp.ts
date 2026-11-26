@@ -159,13 +159,13 @@ function restrictToCurrentUser(path: string): void {
   } catch {}
 }
 
-/** Writes `<dataDir>/mcp.json` once the origin is known (rewritten when origin or secret change); returns its path, else undefined. */
+/** Writes `<dataDir>/mcp-<port>.json` (one file per instance, so a dev run never overwrites the exe's) once the origin is known (rewritten when origin or secret change); returns its path, else undefined. */
 export function createConfigFile(opts: { dataDir: string; secret: () => string; origin: () => string | undefined }): () => string | undefined {
   let writtenKey: string | undefined;
-  const path = join(opts.dataDir, 'mcp.json');
   return () => {
     const origin = opts.origin();
     if (!origin || !/^https?:\/\/[^/]+$/.test(origin)) return undefined;
+    const path = join(opts.dataDir, `mcp-${new URL(origin).port || 'default'}.json`);
     const key = `${origin}|${opts.secret()}`;
     if (writtenKey === key) return path;
     mkdirSync(opts.dataDir, { recursive: true });

@@ -49,12 +49,11 @@ function restrictToCurrentUser(path: string): void {
 export interface McpConfigFile {
   /** The config, or undefined while the app origin is not known. */
   config(): McpConfig | undefined;
-  /** Writes `<dataDir>/mcp.json` once the origin is known; returns its path, else undefined. */
+  /** Writes `<dataDir>/mcp-<port>.json` (one file per instance, so a dev run never overwrites the exe's) once the origin is known; returns its path, else undefined. */
   write(): string | undefined;
 }
 
 export function createMcpConfigFile(opts: { dataDir: string; secret: string | (() => string); origin: () => string | undefined }): McpConfigFile {
-  const path = join(opts.dataDir, 'mcp.json');
   const secretNow = () => (typeof opts.secret === 'function' ? opts.secret() : opts.secret);
   let written: string | undefined;
   let writtenKey: string | undefined;
@@ -69,6 +68,7 @@ export function createMcpConfigFile(opts: { dataDir: string; secret: string | ((
       if (written && writtenKey === key) return written;
       const c = config();
       if (!c) return undefined;
+      const path = join(opts.dataDir, `mcp-${new URL(opts.origin()!).port || 'default'}.json`);
       mkdirSync(opts.dataDir, { recursive: true });
       writeFileSync(path, JSON.stringify(c), { mode: 0o600 });
       restrictToCurrentUser(path);
