@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { ACCOUNT_STATUS_ICONS, ACCOUNT_STATUS_KEYS, ACCOUNT_USAGE_BOOL_KEYS, type AccountPrefs, type AccountPrefsMap, type AccountUsagePrefs } from '../protocol.ts';
+import { ACCOUNT_STATUS_ICONS, ACCOUNT_STATUS_KEYS, ACCOUNT_USAGE_BOOL_KEYS, EXCLUSIVE_ICON_KEYS, iconTakenBy, type AccountPrefs, type AccountPrefsMap, type AccountUsagePrefs } from '../protocol.ts';
 import { quarantine } from './session-state.ts';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -29,6 +29,7 @@ function iconsOf(v: unknown): AccountPrefs['icons'] | undefined | null {
     if (typeof v[k] !== 'string' || !ACCOUNT_STATUS_ICONS[k].includes(v[k])) return null;
     out[k] = v[k];
   }
+  if (EXCLUSIVE_ICON_KEYS.some((k) => out[k] !== undefined && iconTakenBy(out, k, out[k]))) return null;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -66,6 +67,18 @@ export interface AccountPrefsStore {
   remove(id: string): boolean;
 }
 
+/** `input` without the saved icons that are no longer offered or now clash with another status, so one of them does not discard the whole file. */
+function withoutRetiredIcons(input: unknown): unknown {
+  if (!isRecord(input)) return input;
+  return Object.fromEntries(Object.entries(input).map(([id, raw]) => {
+    if (!isRecord(raw) || !isRecord(raw.icons)) return [id, raw];
+    const icons = Object.entries(raw.icons).filter(([k, v]) => ACCOUNT_STATUS_ICONS[k as keyof typeof ACCOUNT_STATUS_ICONS]?.includes(v as string));
+    const kept: Record<string, string> = Object.fromEntries(icons) as Record<string, string>;
+    for (const k of EXCLUSIVE_ICON_KEYS) if (kept[k] !== undefined && iconTakenBy(kept, k, kept[k])) delete kept[k];
+    return [id, { ...raw, icons: kept }];
+  }));
+}
+
 /** Per-account prefs (usage overrides, status icons) kept in `file` as `{[accountId]: AccountPrefs}`; an unreadable or invalid file reads as empty. */
 export function createAccountPrefsStore(file: string): AccountPrefsStore {
   let cur: AccountPrefsMap | undefined;
@@ -81,7 +94,7 @@ export function createAccountPrefsStore(file: string): AccountPrefsStore {
       return cur;
     }
     try {
-      cur = validateAccountPrefs(JSON.parse(text)) ?? {};
+      cur = validateAccountPrefs(withoutRetiredIcons(JSON.parse(text))) ?? {};
     } catch {
       cur = {};
       quarantine(file);

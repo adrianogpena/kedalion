@@ -17,8 +17,8 @@ export function elapsedText(ms: number, t: StatusT): string {
 }
 
 /** Status label and time in that status, for dot tooltips: `text` = "Waiting for you · 2 min". */
-export function statusSince(session: Pick<AgentSessionView, 'status' | 'statusSince' | 'updatedAt'>, now: number, t: StatusT): { label: string; since: string; text: string } {
-  const label = t(`agents.since.status.${session.status}`);
+export function statusSince(session: Pick<AgentSessionView, 'status' | 'statusSince' | 'updatedAt' | 'agentsOnly'>, now: number, t: StatusT): { label: string; since: string; text: string } {
+  const label = t(session.agentsOnly ? 'agents.since.status.agents' : `agents.since.status.${session.status}`);
   const since = elapsedText(Math.max(0, now - (session.statusSince ?? session.updatedAt)), t);
   return { label, since, text: `${label} · ${since}` };
 }

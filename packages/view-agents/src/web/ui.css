@@ -59,7 +59,29 @@
   border: 1.5px solid transparent; border-top-color: var(--agents-working);
   animation: agents-spin 1s linear infinite;
 }
-.agents-dot--working.agents-dot--shell { --agents-working: var(--info); }
+
+/* Animated variants, one per icon id (`ANIMATED_DOTS`). */
+.agents-dot--anim { --dot-c: var(--agents-working); --dot-teal: #2dd4bf; --dot-pink: #f472b6; background: var(--dot-c); }
+:root[data-theme='light'] .agents-dot--anim { --dot-teal: #0d9488; --dot-pink: #db2777; }
+.agents-dot--anim-spin-teal, .agents-dot--anim-orbit-teal, .agents-dot--anim-hollow-teal { --dot-c: var(--dot-teal); }
+.agents-dot--anim-spin-pink { --dot-c: var(--dot-pink); }
+.agents-dot--anim-orbit, .agents-dot--anim-orbit-teal { transform: scale(0.75); }
+.agents-dot--anim-orbit::before, .agents-dot--anim-orbit::after, .agents-dot--anim-orbit-teal::before, .agents-dot--anim-orbit-teal::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px; border-radius: 50%;
+  background: var(--dot-c); transform: translateX(6px); animation: agents-orbit 1.8s linear infinite;
+}
+.agents-dot--anim-orbit::before, .agents-dot--anim-orbit-teal::before { transform: translateX(-6px); animation-delay: -0.9s; }
+.agents-dot--anim-spin-teal, .agents-dot--anim-spin-pink { animation: agents-breathe 1.6s ease-in-out infinite; }
+.agents-dot--anim-spin-teal::after, .agents-dot--anim-spin-pink::after, .agents-dot--anim-hollow::after, .agents-dot--anim-hollow-teal::after,
+.agents-dot--anim-dashed::after, .agents-dot--anim-arcs::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid transparent; border-top-color: var(--dot-c);
+  animation: agents-spin 1s linear infinite;
+}
+.agents-dot--anim-hollow, .agents-dot--anim-hollow-teal { background: none; border: 1.5px solid var(--dot-c); }
+.agents-dot--anim-dashed::after { border: 1.5px dashed var(--dot-c); animation-duration: 4s; }
+.agents-dot--anim-arcs { transform: scale(0.9); }
+.agents-dot--anim-arcs::after { border-bottom-color: var(--dot-c); animation-duration: 2s; }
+@keyframes agents-orbit { from { transform: rotate(0deg) translateX(6px); } to { transform: rotate(360deg) translateX(6px); } }
 
 /* Badge (Badge.tsx) */
 .agents-badge {
@@ -88,6 +110,7 @@
 @media (prefers-reduced-motion: reduce) {
   .agents-dot, .agents-dot::after, .agents-badge-dot { animation: none !important; }
   .agents-dot--attention::after, .agents-dot--working::after { display: none; }
+  .agents-dot--anim, .agents-dot--anim::before, .agents-dot--anim::after { animation: none; }
 }
-:root[data-reduce-motion='true'] .agents-dot, :root[data-reduce-motion='true'] .agents-dot::after, :root[data-reduce-motion='true'] .agents-badge-dot { animation: none !important; }
+:root[data-reduce-motion='true'] .agents-dot, :root[data-reduce-motion='true'] .agents-dot::before, :root[data-reduce-motion='true'] .agents-dot::after, :root[data-reduce-motion='true'] .agents-badge-dot { animation: none !important; }
 :root[data-reduce-motion='true'] .agents-dot--attention::after, :root[data-reduce-motion='true'] .agents-dot--working::after { display: none; }

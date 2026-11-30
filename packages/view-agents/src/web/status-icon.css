@@ -12,12 +12,31 @@
 .agents-icon--lozenge { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 50% 0, 50% 24%, 24% 50%, 50% 76%, 76% 50%, 50% 24%); }
 .agents-icon--play { clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
 .agents-icon--triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.agents-icon--spinner { background: none; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ic) 30%, transparent); border-top-color: var(--ic); animation: agents-spin 1s linear infinite; }
 .agents-icon--bars { background: linear-gradient(to right, var(--ic) 0 25%, transparent 25% 37.5%, var(--ic) 37.5% 62.5%, transparent 62.5% 75%, var(--ic) 75% 100%); }
 .agents-icon--pause { background: linear-gradient(to right, var(--ic) 0 33%, transparent 33% 67%, var(--ic) 67% 100%); }
 .agents-icon--dash { clip-path: inset(37% 0); }
-.agents-icon--bang { background: linear-gradient(to bottom, var(--ic) 0 55%, transparent 55% 72%, var(--ic) 72% 100%); clip-path: inset(0 33%); }
-.agents-icon--cross { clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
 .agents-icon--check { clip-path: polygon(0 55%, 15% 40%, 38% 62%, 85% 10%, 100% 25%, 38% 92%); }
-@media (prefers-reduced-motion: reduce) { .agents-icon--spinner { animation: none; } }
-:root[data-reduce-motion='true'] .agents-icon--spinner { animation: none; }
+
+/* SVG icons (StatusGlyph.tsx). */
+.agents-glyph { color: var(--ic); border-radius: 0; }
+.agents-glyph svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.agents-glyph--ok { --ic: var(--ok); }
+.agents-glyph--working { --ic: var(--agents-working, #a78bfa); }
+.agents-glyph--faint { opacity: 0.45; }
+.agents-glyph-ping, .agents-glyph-beat, .agents-glyph-shake { transform-box: fill-box; transform-origin: center; }
+.agents-glyph-ping { animation: agents-glyph-ping 1.2s ease-out infinite; }
+.agents-glyph-ping--late { animation-delay: -0.6s; }
+.agents-glyph-blink { animation: agents-glyph-blink 1s steps(1) infinite; }
+.agents-glyph-bounce { animation: agents-glyph-bounce 0.9s ease-in-out infinite; }
+.agents-glyph-beat { animation: agents-glyph-beat 1.2s ease-in-out infinite; }
+.agents-glyph-shake { animation: agents-glyph-shake 1.4s ease-in-out infinite; }
+.agents-glyph-seq { animation: agents-glyph-seq 1.2s ease-in-out infinite; }
+@keyframes agents-glyph-ping { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes agents-glyph-blink { 50% { opacity: 0.2; } }
+@keyframes agents-glyph-bounce { 50% { transform: translateY(-2.5px); } }
+@keyframes agents-glyph-beat { 15%, 45% { transform: scale(1.35); } 30%, 60% { transform: scale(1); } }
+@keyframes agents-glyph-shake { 0%, 60%, 100% { transform: rotate(0deg); } 70%, 90% { transform: rotate(-25deg); } 80% { transform: rotate(25deg); } }
+@keyframes agents-glyph-seq { 0%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .agents-glyph svg * { animation: none; } .agents-glyph-ping { display: none; } }
+:root[data-reduce-motion='true'] .agents-glyph svg * { animation: none !important; }
+:root[data-reduce-motion='true'] .agents-glyph-ping { display: none; }

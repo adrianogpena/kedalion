@@ -340,6 +340,7 @@ export function agentsServerView(opts: AgentsServerViewOptions = {}) {
     const views: AgentSessionView[] = applyAccountView(scanner
       .scan(accs.map((a) => ({ id: a.id, dir: a.dir })), quick, { projectPaths: refs.map((r) => r.path), perFolder: feedCap, keep: new Set([...statuses.keys(), ...claudeTerms().map((t) => t.sessionId)]) }, (m) => usage.windows.get(m))
       .map((x) => ({ ...x, lifecycle: lc.exited.has(x.id) ? ('exited' as const) : lc.starting.has(x.id) ? ('starting' as const) : undefined, exitCode: lc.exited.get(x.id), contextPercent: usageContextPercent(usage.bySession.get(x.id)) ?? x.contextPercent, startupContextPercent: usage.bySession.get(x.id)?.startupContextPercent, modelName: usage.bySession.get(x.id)?.model?.display_name, effort: usage.bySession.get(x.id)?.effort, claudeVersion: usage.bySession.get(x.id)?.version, status: statusOf(x.id), shellOnly: tracker.shellOnly(x.id) || undefined, live: statuses.has(x.id) || undefined, external: external.has(x.id) || hanging.has(x.id) || undefined, hanging: hanging.has(x.id) || undefined, project: matchProject(x.cwd, refs)?.id, seenAt: s[x.id] }))
+      .map((x) => ({ ...x, agentsOnly: (x.agentsPending && x.status === 'running' && !x.shellOnly) || undefined }))
       .filter((x) => x.project !== undefined)
       .sort((a, b) => b.updatedAt - a.updatedAt), accs, allView);
     if (agentsSettings?.autoSettle !== false) sessionState?.settle(views);

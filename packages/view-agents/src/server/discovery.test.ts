@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cacheStateOf, capPerProject, createSessionScanner, matchProject } from './discovery';
+import { agentsPendingOf, cacheStateOf, capPerProject, createSessionScanner, matchProject } from './discovery';
 
 let dir = '';
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -175,4 +175,20 @@ test('cache state: newest reply time, TTL from the newest cache write', () => {
   expect(cacheStateOf(f, statSync(f).size)?.ttlMs).toBe(300_000);
   writeFileSync(f, jl({ type: 'user', timestamp: '2026-01-01T10:00:00.000Z' }));
   expect(cacheStateOf(f, statSync(f).size)).toBeUndefined();
+});
+
+test('agentsPendingOf: pending agents or workflows with no later turn', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ap-'));
+  const f = join(dir, 's.jsonl');
+  const check = (...entries: object[]) => {
+    writeFileSync(f, entries.map((e) => JSON.stringify(e)).join('\n'));
+    return agentsPendingOf(f, statSync(f).size);
+  };
+  const turn = (extra: object) => ({ type: 'system', subtype: 'turn_duration', ...extra });
+  expect(check(turn({ pendingBackgroundAgentCount: 2 }))).toBe(true);
+  expect(check(turn({ pendingWorkflowCount: 1 }), { type: 'assistant', isSidechain: true }, { type: 'user', isMeta: true }, { type: 'user', message: { content: '<local-command-stdout></local-command-stdout>' } })).toBe(true);
+  expect(check(turn({ pendingBackgroundAgentCount: 2 }), { type: 'user', message: { content: '<task-notification>' } })).toBe(false);
+  expect(check(turn({ pendingBackgroundAgentCount: 2 }), turn({}))).toBe(false);
+  expect(check({ type: 'assistant' })).toBe(false);
+  rmSync(dir, { recursive: true, force: true });
 });

@@ -20,11 +20,11 @@ export function dotKind(status: AgentStatus | 'none'): DotKind {
 }
 
 /** One status dot for rows, headers, strip and summaries. Classes `agents-dot agents-dot--<kind>` (CSS in `ui.css`). */
-export function StatusDot({ status, shellOnly, title, size }: { status: AgentStatus | 'none'; shellOnly?: boolean; title?: string; size?: number }) {
+export function StatusDot({ status, variant, title, size }: { status: AgentStatus | 'none'; /** Animated dot id replacing the status kind. */ variant?: string; title?: string; size?: number }) {
   const kind = dotKind(status);
   return (
     <span
-      className={`agents-dot agents-dot--${kind}${shellOnly ? ' agents-dot--shell' : ''}`}
+      className={variant ? `agents-dot agents-dot--anim agents-dot--anim-${variant}` : `agents-dot agents-dot--${kind}`}
       title={title}
       role={title ? 'img' : undefined}
       aria-label={title}

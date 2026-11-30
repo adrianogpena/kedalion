@@ -53,16 +53,29 @@ export type AgentAccountApplyResult = ({ ok: true; folder: string } & AgentShare
 /** Reply of `POST /api/agents/accounts/delete` `{folder}`; `wasActive` = the active choice was cleared. */
 export type AgentAccountDeleteResult = { ok: true; folder: string; wasActive: boolean } | { ok: false; error: AgentAccountAdminError };
 
-/** Statuses whose icon an account can change: running (working), waiting (needs you), idle, stopped (exited). */
-export const ACCOUNT_STATUS_KEYS = ['running', 'waiting', 'idle', 'stopped'] as const;
+/** Statuses whose icon an account can change: running (working), agents (waiting on agents), shell (waiting on a background shell), waiting (needs you), idle, stopped (exited). */
+export const ACCOUNT_STATUS_KEYS = ['running', 'agents', 'shell', 'waiting', 'idle', 'stopped'] as const;
 export type AccountStatusKey = (typeof ACCOUNT_STATUS_KEYS)[number];
+
+/** Animated dot variants (CSS `agents-dot--anim-<id>`) shared by the three busy statuses. */
+export const ANIMATED_DOTS: readonly string[] = ['orbit', 'spin-teal', 'spin-pink', 'hollow', 'dashed', 'arcs', 'orbit-teal', 'hollow-teal'];
+/** Statuses of a busy session: an account can't show the same icon on two of them. */
+export const EXCLUSIVE_ICON_KEYS: readonly AccountStatusKey[] = ['running', 'agents', 'shell'];
+
+/** The other busy status already showing `id` (its override, else its default), if any. */
+export function iconTakenBy(icons: { [K in AccountStatusKey]?: string } | undefined, status: AccountStatusKey, id: string): AccountStatusKey | undefined {
+  if (!EXCLUSIVE_ICON_KEYS.includes(status)) return undefined;
+  return EXCLUSIVE_ICON_KEYS.find((k) => k !== status && (icons?.[k] ?? ACCOUNT_STATUS_ICONS[k][0]) === id);
+}
 
 /** Curated icon ids per status; the first is the built-in default (what an account without an override shows). */
 export const ACCOUNT_STATUS_ICONS: Record<AccountStatusKey, readonly string[]> = {
-  running: ['dot', 'diamond', 'play', 'spinner', 'box', 'lozenge', 'bars'],
-  waiting: ['dot', 'diamond', 'bang', 'triangle', 'box', 'lozenge'],
-  idle: ['ring', 'pause', 'dash', 'lozenge', 'box', 'diamond', 'dot'],
-  stopped: ['square', 'cross', 'check', 'dash', 'diamond', 'box', 'dot'],
+  running: ['dot', 'diamond', 'play', 'box', 'lozenge', 'bars', ...ANIMATED_DOTS],
+  agents: ANIMATED_DOTS,
+  shell: ['spin-teal', ...ANIMATED_DOTS.filter((id) => id !== 'spin-teal')],
+  waiting: ['double-ping', 'diamond', 'triangle', 'box', 'lozenge', 'blink', 'bounce', 'heartbeat', 'question', 'wiggle', 'typing', 'target'],
+  idle: ['prompt', 'ring', 'pause', 'dash', 'lozenge', 'box', 'diamond', 'dot', 'bullseye', 'half', 'moon', 'green-ring', 'purple-ring'],
+  stopped: ['tiny', 'square', 'check', 'diamond', 'box', 'dot', 'short-dash', 'dotted', 'thin-ring', 'small-cross'],
 };
 
 /** Usage keys an account can override (same meaning as the global `usage.*` settings, without the prefix). */
@@ -158,6 +171,8 @@ export interface AgentSession {
   model?: string;
   /** Token sums over the transcript's assistant `message.usage` entries (each message counted once). */
   tokens?: AgentTokens;
+  /** The transcript's last main-thread turn ended with background agents or workflows still pending. */
+  agentsPending?: boolean;
   /** Context window used, 0-100: from the statusLine usage file, else the last assistant turn vs the model's window; absent when unknown. */
   contextPercent?: number;
   /** Context % at the first statusLine reading above 0 (what every request carries: system prompt, tools, CLAUDE.md). */
@@ -257,6 +272,8 @@ export interface AgentSessionView extends AgentSession {
   status: AgentStatus;
   /** `running` only because a background shell is alive (the turn is over): the dot turns blue. */
   shellOnly?: boolean;
+  /** `running` only because agents or workflows are alive (the main turn is over). */
+  agentsOnly?: boolean;
   /** Id of the added project the cwd belongs to. */
   project?: string;
   /** Project node key (`AgentProjectNode.node`): equals `project`, or is split per owner account when `shareProjects` is off. */

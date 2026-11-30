@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, errorOf, SettingItem, useDialogs, useToast } from '@kedalion/ui';
 import { t, type AgentsMessageKey } from '../i18n';
-import { ACCOUNT_STATUS_ICONS, ACCOUNT_STATUS_KEYS, ACCOUNT_USAGE_BOOL_KEYS, type AccountPrefs, type AccountStatusKey, type AccountUsagePrefs } from '../protocol.ts';
+import { ACCOUNT_STATUS_ICONS, ACCOUNT_STATUS_KEYS, ACCOUNT_USAGE_BOOL_KEYS, iconTakenBy, type AccountPrefs, type AccountStatusKey, type AccountUsagePrefs } from '../protocol.ts';
 import { statusIconFor, withAccountPrefs, defaultStatusIcon } from './account-prefs';
 import { type AgentAccount, deleteAccount, listAccounts } from './api';
 import { confirmDeleteAccount, deletedMessage, ManageAccounts } from './ManageAccounts';
@@ -34,9 +34,19 @@ function OverrideRow({ usageKey, value, onChange }: { usageKey: UsageKey; value:
 }
 
 /** A status icon that opens a small popover with the curated shapes of that status; the default is first and marked. */
-function IconPicker({ status, value, onPick }: { status: AccountStatusKey; value: string; onPick(id: string): void }) {
+function IconPicker({ status, value, icons, onPick }: { status: AccountStatusKey; value: string; icons: AccountPrefs['icons']; onPick(id: string): void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  // The popover starts at the button and moves left only as far as needed to stay inside the row of pickers.
+  useLayoutEffect(() => {
+    const pop = popRef.current;
+    const row = ref.current?.closest('.agents-acct-icons');
+    if (!open || !pop || !row) return;
+    const at = ref.current!.getBoundingClientRect().left;
+    const bounds = row.getBoundingClientRect();
+    pop.style.left = `${Math.max(bounds.left, Math.min(at, bounds.right - pop.offsetWidth)) - at}px`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -54,12 +64,14 @@ function IconPicker({ status, value, onPick }: { status: AccountStatusKey; value
         <span>{nameOf(value)}</span>
       </Button>
       {open && (
-        <div className="agents-icon-pop" role="listbox" aria-label={t('settings.agents.accounts.icon.choose', { status: statusLabel })}>
+        <div className="agents-icon-pop" ref={popRef} role="listbox" aria-label={t('settings.agents.accounts.icon.choose', { status: statusLabel })}>
           {ACCOUNT_STATUS_ICONS[status].map((id) => {
             const isDefault = id === defaultStatusIcon(status);
-            const title = isDefault ? `${nameOf(id)} (${t('settings.agents.accounts.icon.default')})` : nameOf(id);
+            const takenBy = iconTakenBy(icons, status, id);
+            const name = isDefault ? `${nameOf(id)} (${t('settings.agents.accounts.icon.default')})` : nameOf(id);
+            const title = takenBy ? t('settings.agents.accounts.icon.taken', { name, status: msg(`settings.agents.accounts.icon.${takenBy}`) }) : name;
             return (
-              <button type="button" key={id} role="option" aria-selected={id === value} className={`agents-icon-opt${id === value ? ' agents-icon-opt--on' : ''}`} title={title} onClick={() => { onPick(id); setOpen(false); }}>
+              <button type="button" key={id} role="option" aria-selected={id === value} className={`agents-icon-opt${id === value ? ' agents-icon-opt--on' : ''}`} title={title} disabled={takenBy !== undefined} onClick={() => { onPick(id); setOpen(false); }}>
                 <StatusIcon status={status} icon={id} />
                 {isDefault && <span className="agents-icon-default" aria-hidden />}
               </button>
@@ -100,7 +112,7 @@ function AccountPage({ account, prefs, onSave }: { account: AgentAccount; prefs:
             <SettingItem key={status} id={`agents.accounts.${account.id}.icon.${status}`} modified={prefs.icons?.[status] !== undefined}>
               <div className="field agents-acct-icon-row">
                 <span className="mono-label">{msg(`settings.agents.accounts.icon.${status}`)}</span>
-                <IconPicker status={status} value={current} onPick={(id) => setIcon(status, id)} />
+                <IconPicker status={status} value={current} icons={prefs.icons} onPick={(id) => setIcon(status, id)} />
               </div>
             </SettingItem>
           );

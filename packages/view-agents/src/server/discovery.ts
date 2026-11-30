@@ -282,6 +282,26 @@ export function cacheStateOf(file: string, size: number): AgentCacheState | unde
   return lastAt === undefined ? undefined : { lastRequestAt: lastAt, ttlMs: ttlMs ?? TTL_5M };
 }
 
+/**
+ * True when the main thread's last turn ended with background agents or workflows pending (`turn_duration` record)
+ * and no user or assistant turn came after it. Meta and local-command entries are not turns.
+ */
+export function agentsPendingOf(file: string, size: number): boolean {
+  const start = Math.max(0, size - CACHE_TAIL);
+  const entries = parseLines(readRange(file, start, size - start), start > 0, false);
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i]!;
+    if (e.isSidechain === true) continue;
+    if (e.type === 'system' && e.subtype === 'turn_duration') return Number(e.pendingBackgroundAgentCount) > 0 || Number(e.pendingWorkflowCount) > 0;
+    if (e.type === 'assistant') return false;
+    if (e.type !== 'user' || e.isMeta === true) continue;
+    const c = e.message?.content;
+    if (typeof c === 'string' && (c.startsWith('<command-name>') || c.startsWith('<local-command-'))) continue;
+    return false;
+  }
+  return false;
+}
+
 interface CacheEntry {
   account: string;
   mtime: number;
@@ -369,6 +389,11 @@ export function createSessionScanner() {
               if (session && !quick) {
                 const tk = tally.tokens;
                 if (tk.input + tk.output + tk.cacheCreation + tk.cacheRead > 0) session.tokens = { ...tk };
+                try {
+                  if (agentsPendingOf(file, st.size)) session.agentsPending = true;
+                } catch {
+                  /* unknown: shows as working */
+                }
                 try {
                   const cache = cacheStateOf(file, st.size);
                   if (cache) session.cache = cache;
