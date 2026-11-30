@@ -106,6 +106,14 @@ test('a process starting busy is a baseline running, not done', () => {
   expect(t.update([{ pid: 1, sessionId: 'a', status: 'shell' }]).get('a')).toBe('running');
 });
 
+test('shellOnly: a shell with no busy process of the same session', () => {
+  const t = createStatusTracker();
+  t.update([{ pid: 1, sessionId: 'a', status: 'shell' }, { pid: 2, sessionId: 'b', status: 'shell' }, { pid: 3, sessionId: 'b', status: 'busy' }]);
+  expect([t.shellOnly('a'), t.shellOnly('b')]).toEqual([true, false]);
+  t.update([{ pid: 1, sessionId: 'a', status: 'idle' }]);
+  expect(t.shellOnly('a')).toBe(false);
+});
+
 test('precedence', () => {
   expect(pickStatus(['idle', 'done', 'running'])).toBe('running');
   expect(pickStatus(['idle', 'needs-you', 'error'])).toBe('error');

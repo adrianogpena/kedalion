@@ -149,6 +149,7 @@ export function createStatusTracker(now: () => number = Date.now) {
   const errored = new Set<string>();
   const dismissed = new Map<string, string>();
   const sinceAt = new Map<string, { status: AgentStatus; at: number }>();
+  let shells = new Set<string>();
   return {
     /**
      * Feed the live pid entries of one poll (all accounts); returns session id -> status (absent = not running, see `offline`).
@@ -182,6 +183,8 @@ export function createStatusTracker(now: () => number = Date.now) {
       }
       for (const id of ctx.starting ?? []) if (!out.has(id)) out.set(id, screenErrors?.has(id) ? 'error' : 'starting');
       for (const id of ctx.exited ?? []) out.set(id, 'exited');
+      const busyIds = new Set(entries.filter((e) => e.status === 'busy').map((e) => e.sessionId));
+      shells = new Set(entries.filter((e) => e.status === 'shell' && !busyIds.has(e.sessionId) && out.get(e.sessionId) === 'running').map((e) => e.sessionId));
       for (const id of [...prev.keys()]) {
         if (!live.has(id)) {
           prev.delete(id);
@@ -190,6 +193,10 @@ export function createStatusTracker(now: () => number = Date.now) {
         }
       }
       return out;
+    },
+    /** The session is `running` only because a background shell is alive: its turn is over. */
+    shellOnly(sessionId: string): boolean {
+      return shells.has(sessionId);
     },
     /** Ids whose last polled status is running or needs-you (Idle, Starting, Done don't count). */
     busy(): string[] {

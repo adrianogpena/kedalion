@@ -61,7 +61,7 @@ export function GroupSummary({ kind, name, path, sessions, projectCount, limit, 
           return (
             <li key={s.id}>
               <button type="button" className="agents-summary-row" title={title} onClick={() => onSelect(s.id)}>
-                <SessionDot status={s.status} account={s.account} title={label} />
+                <SessionDot status={s.status} shellOnly={s.shellOnly} account={s.account} title={label} />
                 <span className="agents-summary-title" title={title}>{title}</span>
                 <span className="agents-summary-time">{since(s.updatedAt)}</span>
                 {s.contextPercent !== undefined && (

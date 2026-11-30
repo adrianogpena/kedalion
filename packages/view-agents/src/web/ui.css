@@ -59,6 +59,7 @@
   border: 1.5px solid transparent; border-top-color: var(--agents-working);
   animation: agents-spin 1s linear infinite;
 }
+.agents-dot--working.agents-dot--shell { --agents-working: var(--info); }
 
 /* Badge (Badge.tsx) */
 .agents-badge {

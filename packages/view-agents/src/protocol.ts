@@ -255,6 +255,8 @@ export type AgentSevenDayHistory = Record<string, Record<string, number>>;
 /** A session as the UI gets it: its status and the project its cwd belongs to. */
 export interface AgentSessionView extends AgentSession {
   status: AgentStatus;
+  /** `running` only because a background shell is alive (the turn is over): the dot turns blue. */
+  shellOnly?: boolean;
   /** Id of the added project the cwd belongs to. */
   project?: string;
   /** Project node key (`AgentProjectNode.node`): equals `project`, or is split per owner account when `shareProjects` is off. */

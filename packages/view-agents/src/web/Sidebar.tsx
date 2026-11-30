@@ -886,7 +886,7 @@ export function Sidebar({ projects, sessions, perProject = 10, usage = [], usage
   ];
 
   const row = ({ s, m }: { s: AgentSessionView; m: RowMatch }, r?: Extract<TreeRow, { kind: 'session' }>) => {
-    const dot = <SessionDot status={s.status} account={s.account} title={dotTitle(s)} />;
+    const dot = <SessionDot status={s.status} shellOnly={s.shellOnly} account={s.account} title={dotTitle(s)} />;
     const name = displayName(s);
     const connector = r && <span className={r.last ? 'agents-connector last' : 'agents-connector'} aria-hidden="true" />;
     if (renaming === s.id) {

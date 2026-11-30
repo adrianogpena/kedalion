@@ -35,8 +35,9 @@ export function StatusIcon({ status, icon, title, size }: { status: AccountStatu
 }
 
 /** A session's status dot with its account's chosen icon; statuses without an account icon (starting, done, error) keep the built-in dot. */
-export function SessionDot({ status, account, title, size }: { status: AgentStatus; account?: string; title?: string; size?: number }) {
+export function SessionDot({ status, shellOnly, account, title, size }: { status: AgentStatus; shellOnly?: boolean; account?: string; title?: string; size?: number }) {
   const { prefs } = useAccountPrefs();
-  const key = accountStatusKey(status);
-  return key ? <StatusIcon status={key} icon={statusIconFor(prefs, account, key)} title={title} size={size} /> : <StatusDot status={status} title={title} size={size} />;
+  // Shell only: always the built-in dot, in blue, over any account icon.
+  const key = shellOnly ? undefined : accountStatusKey(status);
+  return key ? <StatusIcon status={key} icon={statusIconFor(prefs, account, key)} title={title} size={size} /> : <StatusDot status={status} shellOnly={shellOnly} title={title} size={size} />;
 }

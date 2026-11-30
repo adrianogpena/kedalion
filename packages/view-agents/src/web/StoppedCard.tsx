@@ -120,7 +120,7 @@ export function StoppedCard({ session: s, screenError, onStart, onBackground, on
     <div ref={ref} className="agents-card" tabIndex={readOnly ? -1 : 0} onKeyDown={onKeyDown}>
       {!noName && <div className="agents-card-name">{displayName(s)}</div>}
       <div className={`agents-card-meta${screenError ? ' is-error' : ''}`}>
-        <SessionDot status={s.status} account={s.account} title={cardStatus(s.status)} />
+        <SessionDot status={s.status} shellOnly={s.shellOnly} account={s.account} title={cardStatus(s.status)} />
         {screenError ? <span>{screenError}</span> : <Badge kind={badge.kind}>{badge.label}</Badge>}
         <span>{meta.join(' · ')}</span>
       </div>
