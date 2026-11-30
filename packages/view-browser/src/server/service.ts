@@ -12,8 +12,10 @@ import {
   type CdpSession,
   chooseOption,
   clearSiteData,
+  type ClipboardReader,
   clearStorage,
   connectCdp,
+  createClipboardReader,
   type ConsoleLog,
   type CookieInput,
   createConsoleLog,
@@ -175,6 +177,19 @@ interface TabsFile {
 
 const SAVE_DELAY_MS = 300;
 const CLICK_ABOVE = 'left';
+/** A page's Copy button may write the clipboard shortly after the click. */
+const COPY_DELAY_MS = 150;
+const ARM_MENU = `window.__kdMenu = undefined; addEventListener('contextmenu', (e) => { window.__kdMenu = e; }, { capture: true, once: true })`;
+const MENU_FREE = `(() => { const e = window.__kdMenu; delete window.__kdMenu; return !e?.defaultPrevented; })()`;
+
+/** Input that can make the page copy: a click, Enter on a button, or a copy or cut chord. */
+function mayCopy(ev: UiInputEvent): boolean {
+  if (ev.type === 'mouse') return ev.action === 'up' && ev.button === 'left';
+  if (ev.type !== 'key' || ev.action !== 'down') return false;
+  const m = ev.modifiers ?? {};
+  if (ev.key === 'Enter' || (ev.key === 'Delete' && m.shift)) return true;
+  return !!(m.ctrl || m.meta) && !m.alt && ['c', 'x', 'insert'].includes(ev.key.toLowerCase());
+}
 
 function uniquePath(dir: string, name: string, taken: (p: string) => Promise<boolean>): Promise<string> {
   const dot = name.lastIndexOf('.');
@@ -200,6 +215,8 @@ export function createBrowserService(opts: BrowserServiceOptions): BrowserServic
   let launched: LaunchedBrowser | undefined;
   let client: CdpClient | undefined;
   let tabs: BrowserTabs | undefined;
+  let clipboard: ClipboardReader | undefined;
+  let clipboardContext: string | undefined;
   let starting: Promise<void> | undefined;
   let stopping = false;
   let offs: Array<() => void> = [];
@@ -316,6 +333,8 @@ export function createBrowserService(opts: BrowserServiceOptions): BrowserServic
     tabs = undefined;
     client = undefined;
     launched = undefined;
+    clipboard = undefined;
+    clipboardContext = undefined;
   }
 
   async function start(): Promise<void> {
@@ -339,8 +358,11 @@ export function createBrowserService(opts: BrowserServiceOptions): BrowserServic
     client = cdp;
     try {
       const saved = await readSaved();
-      const t = await createTabs(cdp, { onAttach: attachTab });
+      const t = await createTabs(cdp, { onAttach: attachTab, ignoreContext: (id) => id === clipboardContext });
       tabs = t;
+      clipboard = createClipboardReader(cdp, (id) => {
+        clipboardContext = id;
+      });
       const preexisting = t.list().map((x) => x.id);
       offs.push(
         t.on('tab', () => {
@@ -408,6 +430,12 @@ export function createBrowserService(opts: BrowserServiceOptions): BrowserServic
       browser.kill();
       throw e;
     }
+  }
+
+  async function syncClipboard(): Promise<void> {
+    await Bun.sleep(COPY_DELAY_MS);
+    const text = await clipboard?.take();
+    if (text !== undefined) emit({ type: 'clipboard', text });
   }
 
   const service: BrowserService = {
@@ -584,7 +612,15 @@ export function createBrowserService(opts: BrowserServiceOptions): BrowserServic
       const id = t.active();
       if (!id) return;
       const session = t.session(id);
+      const right = ev.type === 'mouse' && ev.button === 'right' ? ev.action : undefined;
+      // Not awaited: the browser runs a session's commands in order, and waiting could let the release overtake the press.
+      if (right === 'down') void session.send('Runtime.evaluate', { expression: ARM_MENU }).catch(() => undefined);
       for (const c of mapInput(ev)) await session.send(c.method, c.params);
+      if (right === 'up') {
+        const r = await session.send('Runtime.evaluate', { expression: MENU_FREE, returnByValue: true }).catch(() => undefined);
+        if (r?.result?.value !== false) emit({ type: 'contextmenu', tab: id });
+      }
+      if (mayCopy(ev)) void syncClipboard().catch(() => undefined);
       if (ev.type === 'mouse' && ev.action === 'up' && (ev.button ?? CLICK_ABOVE) === 'left') {
         const sel = await selectAt(session, ev.x, ev.y).catch(() => null);
         if (sel && sel.options.length) {

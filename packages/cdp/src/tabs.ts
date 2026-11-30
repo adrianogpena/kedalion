@@ -15,6 +15,8 @@ export type TabsEvent = 'tab' | 'closed' | 'activated';
 export interface TabsOptions {
   /** Called once per attached tab, before the tab is announced. */
   onAttach?: (id: string, session: CdpSession) => void | Promise<void>;
+  /** Pages of a browser context this returns true for are not tabs. */
+  ignoreContext?: (browserContextId: string) => boolean;
 }
 
 export interface BrowserTabs {
@@ -88,7 +90,7 @@ export async function createTabs(client: CdpClient, opts: TabsOptions = {}): Pro
 
   const attach = (targetInfo: any): Promise<Tab | undefined> => {
     const id: string = targetInfo.targetId;
-    if (targetInfo.type !== 'page') return Promise.resolve(undefined);
+    if (targetInfo.type !== 'page' || (targetInfo.browserContextId && opts.ignoreContext?.(targetInfo.browserContextId))) return Promise.resolve(undefined);
     const existing = attaching.get(id);
     if (existing) return existing;
     const p = (async () => {

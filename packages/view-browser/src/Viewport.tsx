@@ -1,5 +1,6 @@
-import { type MutableRefObject, useEffect, useRef } from 'react';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
 import type { UiInputEvent } from '@kedalion/cdp';
+import { ContextMenu, copyNotify, useToast } from '@kedalion/ui';
 import { appKeyAction } from './keys';
 import { t } from './i18n';
 import type { BrowserSocket } from './web/useBrowserSocket';
@@ -35,6 +36,17 @@ export function Viewport({ socket, tab, loading, pointer, device }: ViewportProp
   const sendRef = useRef(send);
   sendRef.current = send;
   const input = (event: UiInputEvent) => sendRef.current({ type: 'input', event });
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const toast = useToast();
+
+  useEffect(
+    () =>
+      subscribe((msg) => {
+        if (msg.type === 'clipboard') void copyNotify(msg.text);
+        else if (msg.type === 'contextmenu' && msg.tab === tab) setMenu({ ...pointer.current });
+      }),
+    [subscribe, tab, pointer],
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -125,6 +137,17 @@ export function Viewport({ socket, tab, loading, pointer, device }: ViewportProp
     if (text) input({ type: 'text', text });
   };
 
+  const chord = (key: 'a' | 'c' | 'x') => {
+    for (const action of ['down', 'up'] as const)
+      input({ type: 'key', action, key, code: `Key${key.toUpperCase()}`, modifiers: { alt: false, ctrl: true, meta: navigator.platform.startsWith('Mac'), shift: false } });
+  };
+  const paste = () =>
+    void navigator.clipboard.readText().then(sendText, () => toast({ message: t('browser.clipboard.pasteFailed'), kind: 'error' }));
+  const act = (run: () => void) => () => {
+    run();
+    ime.current?.focus();
+  };
+
   return (
     <div ref={box} className={`browser-viewport${device ? ' device' : ''}`} role="group" aria-label={t('browser.viewport')}>
       {loading && <div className="browser-progress" role="progressbar" aria-label={t('browser.reload')} />}
@@ -154,6 +177,19 @@ export function Viewport({ socket, tab, loading, pointer, device }: ViewportProp
           sendText(e.clipboardData.getData('text/plain'));
         }}
       />
+      {menu && (
+        <ContextMenu
+          at={menu}
+          onClose={() => setMenu(null)}
+          items={[
+            { id: 'cut', label: t('browser.menu.cut'), hint: 'Ctrl+X', run: act(() => chord('x')) },
+            { id: 'copy', label: t('browser.menu.copy'), hint: 'Ctrl+C', icon: 'copy', run: act(() => chord('c')) },
+            { id: 'paste', label: t('browser.menu.paste'), hint: 'Ctrl+V', run: act(paste) },
+            'sep',
+            { id: 'selectAll', label: t('browser.menu.selectAll'), hint: 'Ctrl+A', run: act(() => chord('a')) },
+          ]}
+        />
+      )}
     </div>
   );
 }

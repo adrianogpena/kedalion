@@ -19,6 +19,10 @@ export type ServerMsg =
   | { type: 'select'; tab: string; id: string; options: SelectOptionInfo[] }
   | { type: 'download'; name: string; path: string; done: boolean }
   | { type: 'emulation'; tab: string; emulation: Emulation }
+  /** Text a page copied; the app puts it on the system clipboard. */
+  | { type: 'clipboard'; text: string }
+  /** A right click the page did not handle; the app shows its own menu. */
+  | { type: 'contextmenu'; tab: string }
   | { type: 'error'; message: string };
 
 export type ClientMsg =
