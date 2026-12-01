@@ -1,19 +1,112 @@
 <p align="center">
-  <img src="docs/logo/logo-readme.svg" alt="Kedalion" width="380">
+  <img src="docs/logo/logo-readme.svg" alt="Kedalion" width="280">
 </p>
 
-Kedalion is a local-first desktop app that builds to one self-contained executable. It opens on the Dashboard and has views for files, HTTP, SQL, terminals, git and Claude Code sessions.
+<p align="center">
+  A local-first desktop workbench for developers: Claude Code sessions, files, git, SQL, HTTP, terminals and a browser in one executable.
+</p>
 
-The Agents view (`view-agents`): Claude Code sessions per project, with live status, terminal/chat, usage and attention. Tool panels dock around the selected session: changes, diff, files, code, review, run, output, tasks, notes, preview, JSON, scratchpad, trajectory and usage. Skills opens as its own page.
+<p align="center">
+  <a href="https://github.com/adrianogpena/kedalion/releases">Download</a> ·
+  <a href="#views">Views</a> ·
+  <a href="#run-from-source">Run from source</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-- Projects are any picked folder. The sidebar is a tree of folders and tags. Sessions can be archived or moved to the trash; sort by manual, recent or needs attention.
-- Each project shows at most `agents.maxSessionsPerProject` sessions (default 10); live sessions come first.
-- A stopped session shows a card; `agents.resumeOnSelect` resumes it when selected, and `agents.restoreSessions` (ask, always, never) controls restoring sessions on start.
-- Search accepts status prefixes `! @ # & ~`. Every list action is a palette command with a rebindable key.
+![Agents view with Claude Code sessions per project and a tool panel](docs/agents.png)
+
+- **One file.** Download it and run it. No installer.
+- **Local.** The app runs a server on your machine for its own window. Settings and data live in `~/.kedalion`.
+- **Made for working with agents.** Run Claude Code sessions beside the tools you use to check their work, and let them use Kedalion's browser and data tools.
+- **Yours to arrange.** Dark and light themes, 11 layouts, rebindable keys, command palette (Ctrl+Shift+P), English and Brazilian Portuguese.
+
+## Views
+
+Any view can pop out into its own window.
+
+### Agents
+
+Claude Code sessions, grouped by project, with live status, terminal and chat, usage and a mark on the sessions that need you.
+
+- A project is any folder you pick. Organize them with folders and tags; archive sessions or move them to the trash; sort by hand, by recency or by attention.
+- Tool panels dock around the selected session: changes, diff, files, code, review, run, output, terminal, tasks, notes, preview, JSON, scratchpad, trajectory and usage.
+- Trajectory shows what a session did: tool calls, subagents and workflow runs, file changes linked to their prompts, failed calls and the costliest prompts.
+- Skills has its own page.
+- Stopped sessions can resume when selected, and Kedalion can restore your sessions on start.
+
+Needs the Claude Code CLI.
+
+### Dashboard
+
+The first view. Build tabs of configurable panels, starting from presets or your own saved ones.
+
+![Dashboard in the dark theme](docs/dashboard-dark.png)
+
+| Area | Panels |
+| --- | --- |
+| GitHub | pull requests, issues, Actions, notifications, releases, tracked PRs |
+| Jira | issues, counts, sprint board |
+| Work | tickets board (linked to PRs, pods and hours), pods (`kubectl`), containers (`podman` or `docker`), timesheet from local Claude and Copilot sessions, meeting checklist |
+| Planning | month calendar, sprint, countdowns, agenda from an ICS URL |
+| Feeds and utilities | weather, RSS, exchange rates, links, notes, URL health, API value, system |
+
+GitHub and Jira connections are stored on the server side, not in the web app. GitHub falls back to your `gh` CLI login.
+
+<details>
+<summary>Light theme</summary>
+
+![Dashboard in the light theme](docs/dashboard-light.png)
+
+</details>
+
+### Explorer
+
+A file browser with git badges, search filters, archives and file compare. Markdown opens in a rich editor with tables, code highlighting, Mermaid diagrams, an outline and HTML export, or as raw source.
+
+![Explorer with the project tree and two open files](docs/explorer.png)
+
+### Git
+
+Status, diffs, staging and applying by hunk, history graph, blame, worktrees and conflict resolution.
+
+![Git view with changed files and a diff](docs/git.png)
+
+### Workbench
+
+An Oracle SQL client with transactions, query history, explain plan and table details. `.sql` files open here from the Explorer.
+
+![Workbench with query results](docs/workbench.png)
+
+### REST
+
+An HTTP client with environments, history, and import from curl and `.http` files.
+
+![REST view with a request and its response](docs/rest.png)
+
+### Terminal
+
+Integrated terminals with grouping, search and clipboard support.
+
+![Terminal view](docs/terminal.png)
+
+### Browser
+
+A built-in browser (headless Edge or Chrome) with tabs, favorites and a DevTools panel. Links open here by default; **Settings > General > Links** sends chosen views or Dashboard panels to your default browser instead.
+
+![Browser view with a demo page](docs/browser.png)
+
+## Tools for Claude Code
+
+Sessions started from Kedalion can use two sets of MCP tools:
+
+| Server | What a session can do |
+| --- | --- |
+| `kedalion-browser` | Open and drive pages you can watch live, take screenshots, read the console and network, set breakpoints, extract or crawl content |
+| `kedalion-data` | Run SQL on your saved connections (read-only unless a write is requested, and writes wait for commit), send HTTP requests with your REST environments, read Kubernetes data with `kubectl` |
 
 ## Download
 
-Download the file for your system from the [releases](https://github.com/adrianogpena/kedalion/releases) (tag `kedalion-v<version>`) and run it:
+Get the file for your system from [Releases](https://github.com/adrianogpena/kedalion/releases) and run it.
 
 | System | File |
 | --- | --- |
@@ -21,73 +114,35 @@ Download the file for your system from the [releases](https://github.com/adriano
 | Linux x64, arm64 | `Kedalion-<ver>-linux-x64`, `Kedalion-<ver>-linux-arm64` |
 | macOS Intel, Apple silicon | `Kedalion-<ver>-mac-x64`, `Kedalion-<ver>-mac-arm64` |
 
-On Linux and macOS, make it executable first (`chmod +x Kedalion-*`). The executable opens a native window; `--app` opens an Edge/Chrome app window instead, `--browser` a browser tab, and `--port <n>` sets the port. Window mode needs the OS web view: WebView2 on Windows 10/11, WebKitGTK 6.0 on Linux (`sudo apt install libwebkitgtk-6.0-4` on Debian/Ubuntu).
-
-The app does not update itself. To update, download the newer file from the [releases](https://github.com/adrianogpena/kedalion/releases) and replace the old one, or pull the source and build it again (see below). Settings and data live in `~/.kedalion`.
+- **Linux and macOS:** make the file executable first (`chmod +x Kedalion-*`).
+- **Native window:** needs WebView2 on Windows (included in Windows 10/11) or WebKitGTK 6.0 on Linux (`sudo apt install libwebkitgtk-6.0-4` on Debian/Ubuntu).
+- **Other modes:** `--app` opens an Edge or Chrome app window, `--browser` a browser tab. `--port <n>` sets the port.
+- **Updating:** the app does not update itself. Download the newer file and replace the old one.
 
 ## Run from source
 
 Requires [Bun](https://bun.sh) 1.3 or newer.
 
-```
+```sh
 git clone https://github.com/adrianogpena/kedalion.git
 cd kedalion
 bun install
 bun run dev
 ```
 
-Open the URL the server prints. `bun run build` builds the executable for this machine into `app/release/`; `bun run build --target all` builds it for every system. See [CONTRIBUTING.md](CONTRIBUTING.md) for the other scripts.
-
-## Views
-
-- **Dashboard**: the first view. Named layouts of configurable panels, with presets ("Save as preset", "My panels"). Panel areas: GitHub (pull requests, issues, Actions, notifications, releases), Jira (issues, counts, sprint board), calendar (month, sprint, countdowns, agenda from an ICS URL), feeds (weather, RSS, exchange rates) utilities (links, notes, URL health, API value, system), and work tools: Tickets (Kanban board linked to PRs, pods and hours; optional GitHub connection), Tracked PRs (GitHub connection), Pods (needs `kubectl`; live logs, restart), Containers (needs `podman` or `docker`), Timesheet (hours from local Claude and Copilot sessions) and Meeting (daily checklist). Connections (GitHub, Jira) are stored server-side, never in the web app; GitHub falls back to the `gh` CLI login.
-- **Explorer**: file browser with archives, git badges and file compare. Markdown opens in a rich editor with a toolbar, tables, highlighted code blocks, Mermaid diagrams, heading outline, followable links, zoom and reading width, and Export HTML; Source mode shows the raw text. Settings has a Markdown section. Keys include Ctrl+I, Ctrl+Shift+V (Source), Ctrl+Shift+O (go to heading), Ctrl+Alt+T (table); Ctrl+B stays the sidebar toggle outside the text.
-- **Workbench**: SQL client (Oracle) with history, explain plan and table details. Explorer opens `.sql` files in it.
-- **REST**: HTTP client with environments, history, and curl and `.http` import.
-- **Terminal**: terminal with search and clipboard support.
-- **Git**: repository status and history.
-- **Agents**: Claude Code sessions, described above.
-- **Browser**: internal browser (headless Edge or Chrome) with tabs, Console and Network panes, real Chrome DevTools for breakpoints and traces, and browser tools that Claude sessions launched from Kedalion can use (screenshots, console, network, eval, breakpoints).
-- **Link settings**: every link opens in the internal browser by default; Settings > General > Links sends whole views or single Dashboard panels to the default browser, and right-clicking a link offers "Open in default browser".
-- **Settings**: theme, language, layout, browser and shortcuts.
-
-Any view can pop out into its own window. All dialogs (file pickers, confirms) are in-app, themed and translated; no native OS dialogs.
+Open the URL the server prints. `bun run build` builds the executable for your machine into `app/release/`, and `bun run build --target all` builds every system. [CONTRIBUTING.md](CONTRIBUTING.md) has the other scripts, the code layout and the release steps.
 
 ## Layouts
 
-Layouts change how the app looks and where the navigation (main menu, tab bar, status bar) sits; navigation, skin, density and per-view layouts are chosen in Settings > Appearance > Layout. Details and more screenshots: [docs/LAYOUTS.md](docs/LAYOUTS.md).
+A layout changes the look and where the navigation sits. Under **Settings > Appearance** you can pick a preset (original, dense, calm, material, blueprint, transit, islands, modeline, ribbon, ledger or atlas), then adjust navigation, skin, density, dock position, icons and per-view arrangements. The [layout gallery](docs/LAYOUTS.md) shows them in dark and light.
 
-<table>
-<tr>
-<td align="center"><img src="docs/layouts/original/explorer-dark.webp" width="240" alt="original"><br>original</td>
-<td align="center"><img src="docs/layouts/dense/explorer-dark.webp" width="240" alt="dense"><br>dense</td>
-<td align="center"><img src="docs/layouts/calm/explorer-dark.webp" width="240" alt="calm"><br>calm</td>
-<td align="center"><img src="docs/layouts/material/explorer-dark.webp" width="240" alt="material"><br>material</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/layouts/blueprint/explorer-dark.webp" width="240" alt="blueprint"><br>blueprint</td>
-<td align="center"><img src="docs/layouts/transit/explorer-dark.webp" width="240" alt="transit"><br>transit</td>
-<td align="center"><img src="docs/layouts/islands/explorer-dark.webp" width="240" alt="islands"><br>islands</td>
-<td align="center"><img src="docs/layouts/modeline/explorer-dark.webp" width="240" alt="modeline"><br>modeline</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/layouts/ribbon/explorer-dark.webp" width="240" alt="ribbon"><br>ribbon</td>
-<td align="center"><img src="docs/layouts/ledger/explorer-dark.webp" width="240" alt="ledger"><br>ledger</td>
-<td align="center"><img src="docs/layouts/atlas/explorer-dark.webp" width="240" alt="atlas"><br>atlas</td>
-<td></td>
-</tr>
-</table>
-
-Under Settings > Appearance:
-
-- **Dock position**: where the navigation sits.
-- **Icons**: icon pack (original, material or atom).
+![Settings view](docs/settings.png)
 
 ## Known limitations
 
-- No cross-platform system tray. The webview-bun shell has none; the tray is implemented for Windows only. See [docs/shell-decision.md](docs/shell-decision.md).
+- The system tray is Windows only; the [shell used by the app](docs/shell-decision.md) has no cross-platform tray.
+- The Workbench supports Oracle only.
 
-## Links
+## License
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): build, test and release.
-- [LICENSE.md](LICENSE.md): MIT.
+[MIT](LICENSE.md)

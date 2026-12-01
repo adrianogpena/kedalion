@@ -24,7 +24,7 @@ Run at the root (they act on `app/`) or inside `app/`:
 | `bun run build --target all` | Executables for every target. Targets: `windows-x64`, `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`; comma-separate several. `--no-web` reuses the last UI build. |
 | `bun run typecheck` | Type-checks every package and app. |
 | `bun test` | (root) Unit tests of the packages. |
-| `bun scripts/screenshot.ts --out <png>` | (root) Screenshot of the app UI in headless Edge/Chrome, with its own `--dev` server on port 7799 and a temp home. Flags: `--hash <route>`, `--settings '<json>'` (seeds `settings.json`), `--seed '<json>'` (`{"<file>.json": value}` written beside it, e.g. `projects.json`), `--eval '<js>'`, `--size WxH`, `--wait <ms>`, `--no-build`, `--port <n>` (default 7799; distinct ports let runs overlap). |
+| `bun scripts/screenshot.ts --out <png>` | (root) Screenshot of the app UI in headless Edge/Chrome, with its own `--dev` server on port 7799 and a temp home. Flags: `--hash <route>`, `--settings '<json>'` (seeds `settings.json`), `--seed '<json>'` (`{"<file>.json": value}` written beside it, e.g. `projects.json`), `--home <dir>` (copied into the temp home), `--eval '<js>'`, `--size WxH`, `--wait <ms>`, `--no-build`, `--port <n>` (default 7799; distinct ports let runs overlap). |
 
 The executable takes the same flags as the source: `--app` (Edge/Chrome app window),
 `--browser` (Settings then has a Quit button that stops the app; wins over `--app`),

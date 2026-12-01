@@ -2,7 +2,7 @@
 // driven over the DevTools protocol. Runs its own --dev server on port 7799 with a temp home, so
 // the user's ~/.kedalion stays untouched. Flags: see USAGE.
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -10,7 +10,7 @@ import { findAppBrowser } from '../packages/platform/src/browser.ts';
 import { killTree, waitForUrl } from '../packages/platform/src/run.ts';
 
 const USAGE = `Usage: bun scripts/screenshot.ts --out <png> [--hash <route>] [--settings '<json>'] [--seed '<json>']
-       [--eval '<js>']
+       [--eval '<js>'] [--home <dir>]
        [--size 1280x820] [--wait <ms>] [--no-build] [--port <n>]
 
   --out <png>         where to write the screenshot
@@ -19,6 +19,7 @@ const USAGE = `Usage: bun scripts/screenshot.ts --out <png> [--hash <route>] [--
   --seed <json>       {"<file>.json": <value>} written next to settings.json (e.g. projects.json); not settings.json
                       {{GITREPO}} in --seed/--settings becomes the path of a small git repo in the temp home
                       (one commit, then an uncommitted edit and a new file)
+  --home <dir>        folder copied into the temp home (file times kept); --seed and --settings are written after
   --eval <js>         run in the page after loading (awaited), 500 ms before the capture
   --size WxH          viewport size (default 1280x820)
   --wait <ms>         wait after the load event (default 1500)
@@ -34,6 +35,7 @@ const { values: args } = parseArgs({
     settings: { type: 'string', default: '{}' },
     seed: { type: 'string', default: '{}' },
     eval: { type: 'string' },
+    home: { type: 'string' },
     size: { type: 'string', default: '1280x820' },
     wait: { type: 'string', default: '1500' },
     'no-build': { type: 'boolean', default: false },
@@ -149,7 +151,11 @@ try {
   }
 
   const home = join(temp, 'home');
+  if (args.home) await cp(resolve(args.home), home, { recursive: true, preserveTimestamps: true });
   await mkdir(join(home, '.kedalion'), { recursive: true });
+  // Windows resolves the AppData folders under USERPROFILE and returns nothing when they are missing; PowerShell
+  // children of the server then write their module cache into the current folder (the repo).
+  for (const dir of ['Local', 'Roaming']) await mkdir(join(home, 'AppData', dir), { recursive: true });
   if (usesRepo) {
     const repo = join(home, 'demo-repo');
     await mkdir(repo, { recursive: true });
