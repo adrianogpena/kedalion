@@ -227,6 +227,8 @@ export interface ExplorerRequest {
   project: string;
   path: string;
   open: boolean;
+  /** With `open`: the line (1-based) to put the cursor on. */
+  line?: number;
 }
 
 export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSave: (patch: Partial<Settings>) => void }) {
@@ -361,6 +363,13 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
       const tab = newTab(target);
       return { ...s, layout: addTab(s.layout, preview ? { ...tab, preview: true } : tab) };
     });
+
+  /** The line a file tab has to show once it is ready. */
+  const [jump, setJump] = useState<{ project: string; path: string; line: number }>();
+  const openFileAt = (project: string, path: string, line: number) => {
+    setJump({ project, path, line });
+    openFile(project, path);
+  };
 
   const openFileToSide = (project: string, path: string) =>
     update((s) => ({ ...s, layout: openBeside(s.layout, newTab<Route>({ kind: 'file', project, path })) }));
@@ -592,7 +601,8 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
     if (!projects.data || !pendingRequest) return;
     const request = takeRequest();
     if (!request) return;
-    if (request.open) openFile(request.project, request.path);
+    if (request.open && request.line !== undefined) openFileAt(request.project, request.path, request.line);
+    else if (request.open) openFile(request.project, request.path);
     revealFile(request.project, request.path);
   }, [projects.data, pendingRequest]);
   useCommand(commandById('explorer.revealInTree'), () => activeFile && revealFile(activeFile.project, activeFile.path), { enabled: !!activeFile });
@@ -728,7 +738,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
           renderTab={(tab, ctx) =>
             tab.route.kind === 'file' ? (
               <Suspense fallback={<PanelLoading />}>
-                <FileTab key={`${tab.route.project}\0${tab.route.path}`} project={tab.route.project} projectName={nameOf(tab.route.project)} projectPath={pathOf(tab.route.project)} path={tab.route.path} focused={ctx.focused} preview={tab.preview} logs={logs} onLogsChange={changeLogs} onDirty={ctx.setDirty} onSaver={ctx.setSaver} onActions={ctx.setActions} sql={sql} wrapLines={state.wrapLines} onWrapLinesChange={(wrapLines) => update((s) => ({ ...s, wrapLines }))} files={files} onOpenPath={(p) => tab.route.kind === 'file' && openFile(tab.route.project, p, files.previewTabs)} />
+                <FileTab key={`${tab.route.project}\0${tab.route.path}`} project={tab.route.project} projectName={nameOf(tab.route.project)} projectPath={pathOf(tab.route.project)} path={tab.route.path} focused={ctx.focused} preview={tab.preview} logs={logs} onLogsChange={changeLogs} onDirty={ctx.setDirty} onSaver={ctx.setSaver} onActions={ctx.setActions} sql={sql} wrapLines={state.wrapLines} onWrapLinesChange={(wrapLines) => update((s) => ({ ...s, wrapLines }))} files={files} onOpenPath={(p) => tab.route.kind === 'file' && openFile(tab.route.project, p, files.previewTabs)} jumpLine={jump && jump.project === tab.route.project && jump.path === tab.route.path ? jump.line : undefined} onJumped={() => setJump(undefined)} />
               </Suspense>
             ) : tab.route.kind === 'untitled' ? (
               <Suspense fallback={<PanelLoading />}>
@@ -793,11 +803,11 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
               </Suspense>
             ) : tab.route.kind === 'changes' ? (
               <Suspense fallback={<PanelLoading />}>
-                <ChangesTab key={`${tab.route.project}\0${tab.route.path}`} project={tab.route.project} path={tab.route.path} mode={gitSettingsOf(settings).diffMode} />
+                <ChangesTab key={`${tab.route.project}\0${tab.route.path}`} project={tab.route.project} path={tab.route.path} mode={gitSettingsOf(settings).diffMode} onOpenFile={openFileAt} />
               </Suspense>
             ) : tab.route.kind === 'diff' ? (
               <Suspense fallback={<PanelLoading />}>
-                <CompareTab left={tab.route.left} right={tab.route.right} mode={gitSettingsOf(settings).diffMode} />
+                <CompareTab left={tab.route.left} right={tab.route.right} mode={gitSettingsOf(settings).diffMode} onOpenFile={openFileAt} />
               </Suspense>
             ) : (
               <Welcome projects={list} onOpen={pickProject} />

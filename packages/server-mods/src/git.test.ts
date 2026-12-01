@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@kedalion/platform';
-import { gitRoutes, parseLog, parseNameStatus, parseDiffAttr, parseNumstat, parsePorcelainV2 } from './git.ts';
+import { gitRoutes, parseBranches, parseLog, parseNameStatus, parseDiffAttr, parseNumstat, parsePorcelainV2 } from './git.ts';
 
 const done = (stdout: string, code = 0, stderr = ''): RunResult => ({ kind: 'done', code, stdout, stderr });
 const roots = async () => [{ id: 'r1', path: 'C:/proj' }];
@@ -32,6 +32,10 @@ test('parsePorcelainV2 reads renames, conflicts, untracked and ignored', () => {
     { path: 'ñ/new file.txt', index: '?', worktree: '?', group: 'untracked' },
   ]);
   expect(out.ignored).toEqual(['ignored.log']);
+});
+
+test('parseBranches skips symbolic refs', () => {
+  expect(parseBranches('main\tabc1234\t\norigin\tdef5678\trefs/remotes/origin/main\n')).toEqual([{ name: 'main', hash: 'abc1234' }]);
 });
 
 test('routes refuse an unknown root and a bad path', async () => {

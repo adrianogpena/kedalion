@@ -377,6 +377,13 @@ export interface GitRepoInfo {
   error?: string;
 }
 
+/** One branch of `GET /api/git/branches?root`, local or remote, latest commit first. */
+export interface GitBranch {
+  name: string;
+  /** The commit it points to. */
+  hash: string;
+}
+
 /** `GET /api/git/file`: a file at HEAD, in the index, at a commit or at its first parent. */
 export interface GitFileContent {
   text?: string;

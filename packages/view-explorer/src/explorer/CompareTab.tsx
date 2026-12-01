@@ -16,10 +16,11 @@ export interface CompareTabProps {
   right: CompareSide;
   /** Initial layout, from the git.diffMode setting. */
   mode: DiffMode;
+  onOpenFile: (project: string, path: string, line: number) => void;
 }
 
 /** Two text files side by side (or inline); binary files get a message, truncated ones a note. */
-export function CompareTab({ left, right, mode: initialMode }: CompareTabProps) {
+export function CompareTab({ left, right, mode: initialMode, onOpenFile }: CompareTabProps) {
   const [mode, setMode] = useState<DiffMode>(initialMode);
   const sides = useAsync(() => Promise.all([api.fsRead(left.project, left.path), api.fsRead(right.project, right.path)]), [left.project, left.path, right.project, right.path]);
   if (sides.error) return <ErrorBanner error={sides.error} onRetry={sides.reload} />;
@@ -38,6 +39,7 @@ export function CompareTab({ left, right, mode: initialMode }: CompareTabProps) 
         lang={lang}
         mode={mode}
         onModeChange={setMode}
+        onOpenFile={(line) => onOpenFile(right.project, right.path, line)}
         modeLabels={{ split: t('git.split'), inline: t('git.inline') }}
       />
     </Suspense>

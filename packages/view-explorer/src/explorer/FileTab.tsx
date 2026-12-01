@@ -49,6 +49,9 @@ export interface FileTabProps {
   onSaver?: (save: (() => Promise<boolean>) | undefined) => void;
   /** Opens another file of the project (picked in the breadcrumbs). */
   onOpenPath?: (path: string) => void;
+  /** A line (1-based) to put the cursor on once the editor shows; `onJumped` reports it done. Rich markdown views ignore it. */
+  jumpLine?: number;
+  onJumped?: () => void;
   /** Puts the tab's actions in the tab bar (see `TabContext.setActions`). */
   onActions?: (actions: TabAction[]) => void;
   /** Running SQL from `.sql` files of allowed projects (see `useExplorerSql`). */
@@ -89,7 +92,7 @@ export function FileTab(props: FileTabProps) {
 }
 
 /** A preview by extension, and for text files an editor with Save (Ctrl+S). */
-function TextFileTab({ project, projectName, projectPath, path, focused, preview, wrapLines: wrapLinesProp, onWrapLinesChange, files = FILE_DEFAULTS, onDirty, onSaver, onOpenPath, onActions, sql }: FileTabProps) {
+function TextFileTab({ project, projectName, projectPath, path, focused, preview, wrapLines: wrapLinesProp, onWrapLinesChange, files = FILE_DEFAULTS, onDirty, onSaver, onOpenPath, onActions, sql, jumpLine, onJumped }: FileTabProps) {
   const wrapLines = wrapLinesProp ?? useEditorOptions()?.wordWrap ?? true;
   const name = relPath.basename(path);
   const markdown = previewKind(name) === 'markdown';
@@ -388,6 +391,17 @@ function TextFileTab({ project, projectName, projectPath, path, focused, preview
   const xmlStmts = xml && !xmlRaw ? xml.statements : undefined;
   const [merged, setMerged] = useState(false);
   const mergeOn = merged && !!xmlStmts && xmlStmts.length > 1;
+  useEffect(() => {
+    if (jumpLine === undefined || state.status !== 'ready') return;
+    if (previewing) {
+      setPreviewing(false);
+      return;
+    }
+    const editor = sqlUi.editor.current ?? curlUi.editor.current;
+    const doc = editor?.view?.state.doc;
+    if (doc) editor!.reveal(doc.line(Math.max(1, Math.min(jumpLine, doc.lines))).from);
+    onJumped?.();
+  }, [jumpLine, state.status, previewing]);
   const editorValue = useMemo(() => (xmlStmts ? (mergeOn ? mergeXmlStatements(xmlStmts) : combineXmlStatements(xmlStmts)) : draft), [xmlStmts, draft, mergeOn]);
   const onEditorChange = (v: string) => {
     if (mergeOn) return;

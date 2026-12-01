@@ -65,6 +65,7 @@ function focusOf(saved: string | undefined, projects: Project[], infos: GitRepoI
 /** Changed files of one project with the diff of the selected one, laid out like VS Code's Source Control view. Read-only. */
 /** A file for the Explorer view to show (same shape it reads with `useViewRequest`). */
 interface ExplorerRequest {
+  line?: number;
   project: string;
   path: string;
   open: boolean;
@@ -211,9 +212,9 @@ export function GitScreen({ settings, onSave }: { settings: GitViewSettings; onS
   };
 
   const linkExplorer = useViewLink<ExplorerRequest>('explorer');
-  const toExplorer = (sel: Selection | undefined, open: boolean) => {
+  const toExplorer = (sel: Selection | undefined, open: boolean, line?: number) => {
     if (!sel || isDeleted(sel) || !linkExplorer) return;
-    linkExplorer({ project: sel.root, path: sel.file.path, open });
+    linkExplorer({ project: sel.root, path: sel.file.path, open, ...(line !== undefined && { line }) });
   };
   const deleted = !!selected && isDeleted(selected);
 
@@ -447,7 +448,7 @@ export function GitScreen({ settings, onSave }: { settings: GitViewSettings; onS
   const diffPane = (
       <div className="git-diff">
         {selected ? (
-          <GitDiffPane key={`${selected.root}\0${selectionKey(selected)}`} ref={diff} root={selected.root} source={selected} tick={tick} mode={mode} onModeChange={setMode} />
+          <GitDiffPane key={`${selected.root}\0${selectionKey(selected)}`} ref={diff} root={selected.root} source={selected} tick={tick} mode={mode} onModeChange={setMode} onOpenFile={linkExplorer && !deleted && selected.commit === undefined ? (line) => toExplorer(selected, true, line) : undefined} />
         ) : (
           <Empty title={t('git.pick')} />
         )}

@@ -801,7 +801,14 @@ html[data-status-bar="false"] .status-bar { display: none; }
 .code-editor, .code-view { min-width: 0; min-height: 0; border: 1px solid var(--border-soft); border-radius: var(--radius-xl); overflow: hidden; }
 .code-editor:focus-within { border-color: var(--accent); }
 .diff-view { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; min-height: 0; height: 100%; }
-.diff-view-bar { display: flex; gap: var(--space-2); align-self: flex-end; }
+.diff-view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.diff-view-bar select { max-width: 260px; }
+.diff-view-modes { display: flex; gap: var(--space-2); }
+.diff-view-grow { flex: 1; }
+.diff-view-count, .diff-view-added, .diff-view-removed { font-variant-numeric: tabular-nums; }
+.diff-view-count { color: var(--text-2); }
+.diff-view-added { color: var(--ok); }
+.diff-view-removed { color: var(--err); }
 .diff-view-body { flex: 1; min-height: 0; border: 1px solid var(--border-soft); border-radius: var(--radius-xl); overflow: hidden; }
 .diff-view-body > .cm-mergeView, .diff-view-body > .cm-editor { height: 100%; }
 .diff-view-body .cm-editor.cm-merge-a .cm-changedLine, .diff-view-body .cm-editor .cm-deletedChunk { background: var(--err-soft); }

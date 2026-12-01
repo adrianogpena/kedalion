@@ -7,6 +7,7 @@ import {
   invalid,
   notFound,
   type GitApplyHunkRequest,
+  type GitBranch,
   type GitCode,
   type GitCommit,
   type GitCommitFile,
@@ -143,6 +144,14 @@ export function parseLog(text: string): GitCommit[] {
     });
 }
 
+/** Parses `git for-each-ref --format=%(refname:short)%09%(objectname)%09%(symref)`; symbolic refs (`origin/HEAD`) are left out. */
+export function parseBranches(text: string): GitBranch[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const [name, hash, symref] = line.split('\t');
+    return name && hash && !symref ? [{ name, hash }] : [];
+  });
+}
+
 /** Parses `git diff-tree -r -z --name-status -M` output. */
 export function parseNameStatus(text: string): GitCommitFile[] {
   const tokens = text.split('\0');
@@ -178,7 +187,7 @@ const defaultRun: Runner = (cmd, timeoutMs) => {
 };
 
 /**
- * Read-only Git routes over the registered roots: `GET /api/git/repos|status|file|diff|log|commit`. The client
+ * Read-only Git routes over the registered roots: `GET /api/git/repos|status|file|diff|log|commit|branches`. The client
  * sends a root id and a root-relative path; every call runs `git -C <root>` with the path after `--`
  * (or inside a `HEAD:` / `:` revision), so no client string is ever an option.
  */
@@ -372,12 +381,18 @@ export function gitRoutes(opts: GitRoutesOptions): Routes {
       const root = await findRoot(query.get('root'));
       const skip = Math.max(0, Math.floor(Number(query.get('skip')) || 0));
       const limit = Math.min(MAX_LOG_PAGE, Math.max(1, Math.floor(Number(query.get('limit')) || LOG_PAGE)));
-      const r = await git(root, ['log', '-z', '--no-show-signature', `--format=${LOG_FORMAT}`, `--skip=${skip}`, `-n${limit}`, '--', '.'], STATUS_TIMEOUT_MS);
+      const path = query.get('path') ? filePath(query) : '.';
+      const r = await git(root, ['log', '-z', '--no-show-signature', `--format=${LOG_FORMAT}`, `--skip=${skip}`, `-n${limit}`, '--', path], STATUS_TIMEOUT_MS);
       if (r.code !== 0) {
         if (/does not have any commits/i.test(r.stderr)) return [] satisfies GitCommit[];
         throw /not a git repository/i.test(r.stderr) ? notARepo() : gitFailed(r.stderr);
       }
       return parseLog(r.stdout);
+    },
+
+    'GET /api/git/branches': async ({ query }) => {
+      const root = await findRoot(query.get('root'));
+      return parseBranches(await gitOut(root, ['for-each-ref', '--sort=-committerdate', '--count=200', '--format=%(refname:short)%09%(objectname)%09%(symref)', 'refs/heads', 'refs/remotes']));
     },
 
     'GET /api/git/commit': async ({ query }) => {

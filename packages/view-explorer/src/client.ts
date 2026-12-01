@@ -1,5 +1,5 @@
 import type { ArchiveContent, HttpClient, SqliteContent } from '@kedalion/editor';
-import type { EditorInfo, FsArchiveFormat, FsCompressResult, FsDuProgress, FsExtractResult, FsHash, FsInfo, FsSaveNewRequest, GitFileContent, GitStatus, TailChunk } from '@kedalion/server-core/protocol';
+import type { EditorInfo, GitBranch, GitCommit, FsArchiveFormat, FsCompressResult, FsDuProgress, FsExtractResult, FsHash, FsInfo, FsSaveNewRequest, GitFileContent, GitStatus, TailChunk } from '@kedalion/server-core/protocol';
 import type { SqlClient } from '@kedalion/sql-ui';
 
 export type { LogSettings } from '@kedalion/ui';
@@ -84,8 +84,11 @@ export interface ExplorerClient {
   openInEditor: (editor: EditorInfo['id'], root: string, path?: string) => Done;
   /** `ignored`: also list the ignored files and folders. */
   gitStatus: (root: string, ignored?: boolean) => Promise<GitStatus>;
-  /** The file in the last commit. */
-  gitFile: (root: string, path: string, from: 'head') => Promise<GitFileContent>;
+  /** The file in the last commit, the index or the given commit. */
+  gitFile: (root: string, path: string, from: 'head' | 'index' | 'commit', commit?: string) => Promise<GitFileContent>;
+  /** The latest commits that changed the file. */
+  gitFileLog: (root: string, path: string) => Promise<GitCommit[]>;
+  gitBranches: (root: string) => Promise<GitBranch[]>;
   httpSave: (id: string, target: string) => Promise<{ path: string; bytes?: number }>;
 }
 

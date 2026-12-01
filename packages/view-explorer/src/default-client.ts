@@ -1,10 +1,10 @@
 import { type ArchiveContent, httpClient, type SqliteContent } from '@kedalion/editor';
-import type { FsCompressRequest, FsCompressResult, FsExtractRequest, FsExtractResult, FsSaveNewRequest, GitFileContent, GitStatus } from '@kedalion/server-core/protocol';
+import type { GitBranch, GitCommit, FsCompressRequest, FsCompressResult, FsExtractRequest, FsExtractResult, FsSaveNewRequest, GitFileContent, GitStatus } from '@kedalion/server-core/protocol';
 import { sqlClient } from '@kedalion/sql-ui';
 import { request, requestUpload, stream } from '@kedalion/ui';
 import type { EditorInfo, ExplorerClient, ExplorerClients, FsDuProgress, FsEntry, FsHash, FsInfo, FsRead, Project, TailChunk } from './client';
 
-/** The default `ExplorerClient`: the server's `/api/projects`, `/api/fs/*`, `/api/editors`, `/api/git/status`, `/api/git/file` and `/api/http/save` routes over fetch. */
+/** The default `ExplorerClient`: the server's `/api/projects`, `/api/fs/*`, `/api/editors`, `/api/git/status|file|log|branches` and `/api/http/save` routes over fetch. */
 export const explorerClient: ExplorerClient = {
   projects: () => request<Project[]>('GET', '/api/projects'),
   createProject: (input) => request<Project>('POST', '/api/projects', {}, input),
@@ -51,7 +51,9 @@ export const explorerClient: ExplorerClient = {
   editors: () => request<EditorInfo[]>('GET', '/api/editors'),
   openInEditor: (editor, root, path) => request<{ ok: true }>('POST', '/api/editors/open', {}, { editor, root, path: path || undefined }),
   gitStatus: (root, ignored) => request<GitStatus>('GET', '/api/git/status', { root, ignored: ignored ? '1' : undefined }),
-  gitFile: (root, path, from) => request<GitFileContent>('GET', '/api/git/file', { root, path, from }),
+  gitFile: (root, path, from, commit) => request<GitFileContent>('GET', '/api/git/file', { root, path, from, ...(commit && { commit }) }),
+  gitFileLog: (root, path) => request<GitCommit[]>('GET', '/api/git/log', { root, path, limit: 30 }),
+  gitBranches: (root) => request<GitBranch[]>('GET', '/api/git/branches', { root }),
   httpSave: (id, target) => request<{ path: string; bytes?: number }>('POST', '/api/http/save', {}, { id, target }),
 };
 

@@ -20,10 +20,12 @@ export interface GitDiffPaneProps {
   tick: number;
   mode: DiffMode;
   onModeChange: (mode: DiffMode) => void;
+  /** Opens the file at a line; leave out when the diff's lines are not the file's. */
+  onOpenFile?: (line: number) => void;
 }
 
 /** The diff of one changed file, or a message when it can't be shown. */
-export const GitDiffPane = forwardRef<DiffViewHandle, GitDiffPaneProps>(function GitDiffPane({ root, source, tick, mode, onModeChange }, ref) {
+export const GitDiffPane = forwardRef<DiffViewHandle, GitDiffPaneProps>(function GitDiffPane({ root, source, tick, mode, onModeChange, onOpenFile }, ref) {
   const { file } = source;
   const sides = useAsync(
     () => (source.commit !== undefined ? commitSidesOf(root, source.commit, source.file) : sidesOf(root, source.file)),
@@ -55,6 +57,7 @@ export const GitDiffPane = forwardRef<DiffViewHandle, GitDiffPaneProps>(function
         lang={lang}
         mode={mode}
         onModeChange={onModeChange}
+        onOpenFile={onOpenFile}
         modeLabels={{ split: t('git.split'), inline: t('git.inline') }}
       />
     </Suspense>
