@@ -91,6 +91,7 @@ const movedRef = (ref: FileRef, project: string, from: string, to: string): File
 const refUnder = (ref: FileRef, project: string, path: string) => ref.project === project && relPath.isUnder(ref.path, path);
 
 const UNTITLED: Route = { kind: 'untitled', lang: 'text', text: '' };
+const isDiff = (r: Route) => r.kind === 'diff' || r.kind === 'changes';
 /** A tab a newly opened file, terminal or view takes over: the welcome page or an untouched untitled tab. */
 const isBlank = (r: Route) => r.kind === 'welcome' || (r.kind === 'untitled' && !r.text && !r.target);
 /** Under the server's 64 KB `tabs` limit, leaving room for the JSON the server measures. */
@@ -382,27 +383,24 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
       return { ...s, layout };
     });
 
-  const [compareWith, setCompareWith] = useState<FileRef>();
-  const openCompare = (left: FileRef, right: FileRef) =>
+  /** Shows `target` in the one diff tab: the focused one, else any open one, else a new tab. */
+  const openDiff = (target: Route) =>
     update((s) => {
-      const target: Route = { kind: 'diff', left, right };
       const current = activeTab(s.layout);
+      const panes = [focusedPane(s.layout), ...s.layout.panes];
+      const slot = isDiff(current.route) ? current : panes.flatMap((p) => p.tabs).find((x) => isDiff(x.route));
+      if (slot) {
+        const pane = s.layout.panes.find((p) => p.tabs.some((x) => x.id === slot.id))!;
+        return { ...s, layout: activate(navigate(s.layout, slot.id, target, { replace: true }), pane.id, slot.id) };
+      }
       const layout = isBlank(current.route) ? navigate(s.layout, current.id, target, { replace: true }) : addTab(s.layout, newTab(target));
       return { ...s, layout };
     });
 
-  /** Opens the file's uncommitted changes in a tab of their own; an already open one is only shown. */
-  const openChanges = (project: string, path: string) =>
-    update((s) => {
-      for (const pane of s.layout.panes) {
-        const same = pane.tabs.find((x) => x.route.kind === 'changes' && x.route.project === project && x.route.path === path);
-        if (same) return { ...s, layout: activate(s.layout, pane.id, same.id) };
-      }
-      const target: Route = { kind: 'changes', project, path };
-      const current = activeTab(s.layout);
-      const layout = isBlank(current.route) ? navigate(s.layout, current.id, target, { replace: true }) : addTab(s.layout, newTab(target));
-      return { ...s, layout };
-    });
+  const [compareWith, setCompareWith] = useState<FileRef>();
+  const openCompare = (left: FileRef, right: FileRef) => openDiff({ kind: 'diff', left, right });
+  /** Shows the file's uncommitted changes in the diff tab. */
+  const openChanges = (project: string, path: string) => openDiff({ kind: 'changes', project, path });
 
   const openDetails = (project: string, path: string) =>
     update((s) => {
@@ -691,7 +689,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
                   onOpenFile={(p, path) => openFile(p, path)}
                   apiRef={(h) => void (trees.current[i] = h)}
                   onOpenFileToSide={openFileToSide}
-                  onPreviewFile={files.previewTabs ? (p, path) => openFile(p, path, true) : undefined}
+                  onPreviewFile={isDiff(active) ? openChanges : files.previewTabs ? (p, path) => openFile(p, path, true) : undefined}
                   onOpenTerminal={openTerminal}
                   compareWith={compareWith}
                   onSelectForCompare={(p, path) => setCompareWith({ project: p, path })}
@@ -807,7 +805,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
               </Suspense>
             ) : tab.route.kind === 'diff' ? (
               <Suspense fallback={<PanelLoading />}>
-                <CompareTab left={tab.route.left} right={tab.route.right} mode={gitSettingsOf(settings).diffMode} onOpenFile={openFileAt} />
+                <CompareTab key={JSON.stringify([tab.route.left, tab.route.right])} left={tab.route.left} right={tab.route.right} mode={gitSettingsOf(settings).diffMode} onOpenFile={openFileAt} />
               </Suspense>
             ) : (
               <Welcome projects={list} onOpen={pickProject} />
