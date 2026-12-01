@@ -66,6 +66,7 @@ import { relativeInside, untitledName } from './explorer/untitled';
 const FileTab = lazy(() => import('./explorer/FileTab').then((m) => ({ default: m.FileTab })));
 const TerminalPane = lazy(() => import('@kedalion/terminal').then((m) => ({ default: m.TerminalPane })));
 const CompareTab = lazy(() => import('./explorer/CompareTab').then((m) => ({ default: m.CompareTab })));
+const ChangesTab = lazy(() => import('./explorer/ChangesTab').then((m) => ({ default: m.ChangesTab })));
 const UntitledTab = lazy(() => import('./explorer/UntitledTab').then((m) => ({ default: m.UntitledTab })));
 const DetailsTab = lazy(() => import('./explorer/DetailsTab').then((m) => ({ default: m.DetailsTab })));
 
@@ -77,6 +78,7 @@ type Route =
   | { kind: 'file'; project: string; path: string }
   | { kind: 'terminal'; project: string; path: string; session?: string }
   | { kind: 'diff'; left: FileRef; right: FileRef }
+  | { kind: 'changes'; project: string; path: string }
   | { kind: 'details'; project: string; path: string; sort?: SortState | null };
 
 const isFileRef = (x: unknown): x is FileRef => {
@@ -141,7 +143,7 @@ const isRoute = (x: unknown): x is Route => {
     const sort = (x as { sort?: { column?: unknown; dir?: unknown } | null }).sort;
     return sort === undefined || sort === null || (typeof sort === 'object' && typeof sort.column === 'string' && (sort.dir === 'asc' || sort.dir === 'desc'));
   }
-  return r.kind === 'file' || (r.kind === 'terminal' && (r.session === undefined || typeof r.session === 'string'));
+  return r.kind === 'file' || r.kind === 'changes' || (r.kind === 'terminal' && (r.session === undefined || typeof r.session === 'string'));
 };
 
 interface State {
@@ -380,6 +382,19 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
       return { ...s, layout };
     });
 
+  /** Opens the file's uncommitted changes in a tab of their own; an already open one is only shown. */
+  const openChanges = (project: string, path: string) =>
+    update((s) => {
+      for (const pane of s.layout.panes) {
+        const same = pane.tabs.find((x) => x.route.kind === 'changes' && x.route.project === project && x.route.path === path);
+        if (same) return { ...s, layout: activate(s.layout, pane.id, same.id) };
+      }
+      const target: Route = { kind: 'changes', project, path };
+      const current = activeTab(s.layout);
+      const layout = isBlank(current.route) ? navigate(s.layout, current.id, target, { replace: true }) : addTab(s.layout, newTab(target));
+      return { ...s, layout };
+    });
+
   const openDetails = (project: string, path: string) =>
     update((s) => {
       const target: Route = { kind: 'details', project, path };
@@ -401,7 +416,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
     update((s) => ({
       ...s,
       layout: mapRoutes(s.layout, (r) =>
-        (r.kind === 'file' || r.kind === 'details') && r.project === project && relPath.isUnder(r.path, from)
+        (r.kind === 'file' || r.kind === 'changes' || r.kind === 'details') && r.project === project && relPath.isUnder(r.path, from)
           ? { ...r, path: relPath.moved(r.path, from, to) }
           : r.kind === 'diff'
             ? { ...r, left: movedRef(r.left, project, from, to), right: movedRef(r.right, project, from, to) }
@@ -426,7 +441,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
     update((s) => ({
       ...s,
       layout: closeTabsWhere(s.layout, (r) =>
-        r.kind === 'file' || r.kind === 'details' ? r.project === project && relPath.isUnder(r.path, path) : r.kind === 'diff' && (refUnder(r.left, project, path) || refUnder(r.right, project, path)),
+        r.kind === 'file' || r.kind === 'changes' || r.kind === 'details' ? r.project === project && relPath.isUnder(r.path, path) : r.kind === 'diff' && (refUnder(r.left, project, path) || refUnder(r.right, project, path)),
       ),
       expanded: s.expanded[project] ? { ...s.expanded, [project]: s.expanded[project].filter((id) => !idsUnder(project, path)(id)) } : s.expanded,
     }));
@@ -448,7 +463,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
       const shownRemoved = s.trees[0] === project.id || (s.trees.length === 0 && shownId(s, list) === project.id);
       const trees = shownRemoved && next ? [next.id, ...rest] : rest;
       if (shownRemoved && next && !expanded[next.id]) expanded[next.id] = [nodeId(next.id, '')];
-      return { ...s, expanded, trees, layout: closeTabsWhere(s.layout, (r) => (r.kind === 'diff' ? r.left.project === project.id || r.right.project === project.id : (r.kind === 'file' || r.kind === 'details') && r.project === project.id)) };
+      return { ...s, expanded, trees, layout: closeTabsWhere(s.layout, (r) => (r.kind === 'diff' ? r.left.project === project.id || r.right.project === project.id : (r.kind === 'file' || r.kind === 'changes' || r.kind === 'details') && r.project === project.id)) };
     });
     projects.reload();
   };
@@ -501,6 +516,12 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
             tooltip: `${nameOf(route.left.project)}/${route.left.path} ↔ ${nameOf(route.right.project)}/${route.right.path}`,
             ...fileIconOf(relPath.basename(route.right.path)),
           }
+          : route.kind === 'changes'
+            ? {
+              title: t('explorer.diffTitle', { name: relPath.basename(route.path) }),
+              tooltip: `${nameOf(route.project)}/${route.path}`,
+              ...fileIconOf(relPath.basename(route.path)),
+            }
           : route.kind === 'details'
             ? { title: relPath.basename(route.path) || nameOf(route.project), tooltip: `${nameOf(route.project)}/${route.path}`, icon: 'table' as const }
             : {
@@ -666,6 +687,7 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
                   onSelectForCompare={(p, path) => setCompareWith({ project: p, path })}
                   onCompare={openCompare}
                   onOpenDetails={openDetails}
+                  onShowDiff={openChanges}
                   onMoved={moved}
                   onDeleted={deleted}
                   undo={undo}
@@ -768,6 +790,10 @@ export function ExplorerScreen({ settings, onSave }: { settings: Settings; onSav
                     />
                   ) : <PanelLoading />;
                 })()}
+              </Suspense>
+            ) : tab.route.kind === 'changes' ? (
+              <Suspense fallback={<PanelLoading />}>
+                <ChangesTab key={`${tab.route.project}\0${tab.route.path}`} project={tab.route.project} path={tab.route.path} mode={gitSettingsOf(settings).diffMode} />
               </Suspense>
             ) : tab.route.kind === 'diff' ? (
               <Suspense fallback={<PanelLoading />}>

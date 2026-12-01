@@ -13,11 +13,11 @@ export interface GitGroupSettings {
   git?: GitSettings;
 }
 
-export const GIT_DEFAULTS: Required<GitSettings> = { diffMode: 'split', explorerDecorations: true };
+export const GIT_DEFAULTS: Required<GitSettings> = { diffMode: 'inline', explorerDecorations: true };
 
 /** The schema rows of the git group; the app registers them once. */
 export const gitSettingDefs: SettingDef<GitGroupSettings>[] = [
-  groupField<GitGroupSettings, 'git'>('git', 'diffMode', 100, oneOf('split', ['split', 'inline'])),
+  groupField<GitGroupSettings, 'git'>('git', 'diffMode', 100, oneOf('inline', ['split', 'inline'])),
   groupField<GitGroupSettings, 'git'>('git', 'explorerDecorations', 110, bool(true), ['explorer']),
 ];
 

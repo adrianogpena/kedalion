@@ -91,7 +91,7 @@ export function GitScreen({ settings, onSave }: { settings: GitViewSettings; onS
   const [selected, setSelected] = useState<Selection>();
   const [closedFolders, setClosedFolders] = useState<Set<string>>(() => new Set());
   const [tick, setTick] = useState(0);
-  const [mode, setMode] = useState<DiffMode>(settings.git?.diffMode ?? 'split');
+  const [mode, setMode] = useState<DiffMode>(settings.git?.diffMode ?? 'inline');
   const diff = useRef<DiffViewHandle>(null);
   const list = useRef<HTMLDivElement>(null);
   const seq = useRef(0);

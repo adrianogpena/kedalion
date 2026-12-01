@@ -75,6 +75,8 @@ export interface ProjectTreeProps {
   onSelectForCompare?(project: string, path: string): void;
   /** Absent: no compare items in the menu. */
   onCompare?(left: { project: string; path: string }, right: { project: string; path: string }): void;
+  /** Absent: no Show diff in the menu. */
+  onShowDiff?(project: string, path: string): void;
   /** Absent: no Open as Details in the menu. */
   onOpenDetails?(project: string, path: string): void;
   /** A file or folder was renamed or moved. */
@@ -169,7 +171,7 @@ export interface ProjectTreeApi {
 }
 
 /** The lazy tree of a project's folder, with the file actions. */
-export function ProjectTree({ project, expanded, onExpandedChange, onExpandedAdd, onOpenFile, onPreviewFile, onOpenFileToSide, onOpenTerminal, compareWith, onSelectForCompare, onCompare, onOpenDetails, onMoved, onDeleted, apiRef, undo, dirtyCount, view, compact, confirmDelete = true, confirmDragDrop = false, nesting, find, gitDecorations = false }: ProjectTreeProps) {
+export function ProjectTree({ project, expanded, onExpandedChange, onExpandedAdd, onOpenFile, onPreviewFile, onOpenFileToSide, onOpenTerminal, compareWith, onSelectForCompare, onCompare, onShowDiff, onOpenDetails, onMoved, onDeleted, apiRef, undo, dirtyCount, view, compact, confirmDelete = true, confirmDragDrop = false, nesting, find, gitDecorations = false }: ProjectTreeProps) {
   const tree = useRef<TreeViewHandle<Node>>(null);
   const clipboard = useRef<{ mode: 'copy' | 'cut'; paths: string[] }>();
   const { confirm, choose, prompt, element } = useDialogs();
@@ -772,6 +774,8 @@ export function ProjectTree({ project, expanded, onExpandedChange, onExpandedAdd
     return [
       ...(isDir(node) ? [] : [item('open', t('explorer.open'), () => open(node), { icon: 'file' })]),
       ...(isDir(node) || !onOpenFileToSide ? [] : [item('openSide', t('explorer.openSide'), () => onOpenFileToSide(project.id, node.path), { icon: 'split', hint: 'Ctrl+Enter' })]),
+      // With git decorations on, an unmarked file has no changes.
+      ...(isDir(node) || !onShowDiff ? [] : [item('showDiff', t('explorer.showDiff'), () => onShowDiff(project.id, node.path), { icon: 'git-branch', disabled: noPath || (!!git && !git.files.has(node.path)) })]),
       item('newFile', t('explorer.newFile'), () => void create('file', node), { icon: 'plus', disabled: noPath }),
       item('newDir', t('explorer.newFolder'), () => void create('dir', node), { icon: 'folder', disabled: noPath }),
       'sep',
