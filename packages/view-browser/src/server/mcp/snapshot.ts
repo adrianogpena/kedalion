@@ -24,13 +24,21 @@ export interface PageImages {
   sprites: PageSprite[];
 }
 
+export interface PageGrid {
+  name: string;
+  headers: string[];
+  rows: string[][];
+  cols: number;
+}
+
 export interface PageSnapshot {
   title: string;
   url: string;
   headings: Array<{ level: number; text: string }>;
   links: Array<{ text: string; href: string }>;
   fields: Array<{ tag: string; type?: string; name?: string; label?: string; value?: string; selector: string; ref?: string }>;
-  clickable?: Array<{ ref: string; tag: string; text: string; state?: string }>;
+  clickable?: Array<{ ref: string; tag: string; text: string; state?: string; sig?: string }>;
+  grids?: PageGrid[];
   images?: PageImages;
   /** Name of the bot check covering the page (Cloudflare, hCaptcha), if any. */
   challenge?: string;
@@ -40,11 +48,13 @@ export interface PageSnapshot {
 export const DEFAULT_SNAPSHOT_CHARS = 8000;
 export const DEFAULT_LINK_LIMIT = 30;
 export const DEFAULT_CLICKABLE_LIMIT = 60;
+/** Similar clickables (same tag and class, e.g. Home tiles, checkboxes) shown in a full snapshot before folding. */
+export const CLICKABLE_GROUP_PREVIEW = 6;
 /** Images shown in a full snapshot; section=images shows DEFAULT_LINK_LIMIT per page. */
 export const DEFAULT_IMAGE_PREVIEW = 8;
 
-export type SnapshotSection = 'headings' | 'fields' | 'clickable' | 'links' | 'images' | 'text';
-export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ['headings', 'fields', 'clickable', 'links', 'images', 'text'];
+export type SnapshotSection = 'headings' | 'fields' | 'clickable' | 'links' | 'images' | 'grid' | 'text';
+export const SNAPSHOT_SECTIONS: readonly SnapshotSection[] = ['headings', 'fields', 'clickable', 'links', 'images', 'grid', 'text'];
 
 export interface RenderOptions {
   maxChars?: number;
@@ -54,6 +64,29 @@ export interface RenderOptions {
   limit?: number;
   /** Items to skip in the Clickable, Links and Images lists. */
   offset?: number;
+}
+
+const tsvLine = (cells: string[]) => cells.map((c) => c.replace(/[\t\r\n]+/g, ' ')).join('\t');
+
+/** Grids and tables as TSV: a title line, the header row, then the rows rendered in the page (SmartGWT draws only the visible ones). */
+export function renderGrids(grids: PageGrid[], maxChars = DEFAULT_SNAPSHOT_CHARS): string {
+  if (!grids.length) return 'No grid or table found; pass scope=<selector or text> of its container.';
+  const out: string[] = [];
+  let left = maxChars;
+  for (const g of grids) {
+    const lines = [`Grid ${g.name} (${g.rows.length} rows x ${g.cols} cols)`, ...(g.headers.length ? [tsvLine(g.headers)] : [])];
+    for (let i = 0; i < g.rows.length; i++) {
+      const line = tsvLine(g.rows[i]!);
+      if (left < line.length + 1) {
+        lines.push(`... +${g.rows.length - i} more rows not shown; pass a smaller scope or raise maxChars`);
+        break;
+      }
+      left -= line.length + 1;
+      lines.push(line);
+    }
+    out.push(lines.join('\n'));
+  }
+  return out.join('\n\n');
 }
 
 export const challengeNote = (name: string) =>
@@ -105,8 +138,30 @@ export function renderSnapshot(s: PageSnapshot, options: number | RenderOptions 
   };
   add('headings', 'Headings', s.headings, heading);
   add('fields', 'Form fields', s.fields, field);
-  add('clickable', 'Clickable', s.clickable, clickable, o.limit ?? DEFAULT_CLICKABLE_LIMIT);
+  let clicks = s.clickable;
+  let folded = '';
+  if (!o.sections?.length && clicks) {
+    const seen = new Map<string, number>();
+    const hidden = new Map<string, number>();
+    clicks = clicks.filter((c) => {
+      if (!c.sig) return true;
+      const n = (seen.get(c.sig) ?? 0) + 1;
+      seen.set(c.sig, n);
+      if (n <= CLICKABLE_GROUP_PREVIEW) return true;
+      hidden.set(c.sig, (hidden.get(c.sig) ?? 0) + 1);
+      return false;
+    });
+    const total = [...hidden.values()].reduce((a, b) => a + b, 0);
+    if (total) folded = `... ${total} similar items folded (${[...hidden].map(([k, n]) => `${n} ${k}`).join(', ')}); pass section=clickable (with scope) to list them all`;
+  }
+  add('clickable', 'Clickable', clicks, clickable, o.limit ?? DEFAULT_CLICKABLE_LIMIT);
+  if (folded) {
+    const sec = sections.get('Clickable');
+    if (sec) sec.more = [sec.more, folded].filter(Boolean).join('\n');
+    else sections.set('Clickable', { lines: [], more: folded });
+  }
   add('links', 'Links', s.links, link, o.limit ?? DEFAULT_LINK_LIMIT);
+  if (wanted('grid') && o.sections?.length === 1 && s.grids) return `Title: ${s.title}\nURL: ${s.url}\n\n${renderGrids(s.grids, maxChars)}`;
   const onlyImages = o.sections?.length === 1 && o.sections[0] === 'images';
   const imgs: Array<PageImage | PageSprite> = [...(s.images?.sprites ?? []), ...(s.images?.images ?? [])];
   add(

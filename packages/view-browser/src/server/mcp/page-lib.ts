@@ -4,8 +4,8 @@
  * navigation invalidate them. Text is never passed through querySelector.
  */
 export const PAGE_LIB = String.raw`(() => {
-if (window.__kd && window.__kd.v === 4) return window.__kd;
-const kd = { v: 4, els: [], map: new WeakMap(), last: [] };
+if (window.__kd && window.__kd.v === 5) return window.__kd;
+const kd = { v: 5, els: [], map: new WeakMap(), last: [] };
 window.__kd = kd;
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const vis = (el) => {
@@ -399,7 +399,35 @@ kd.markdown = (scope, main) => {
   walk(root === document ? document.body : root);
   return { title: document.title, url: location.href, markdown: blocks.join('\n\n') };
 };
-kd.snapshot = (scope, withClickable, main, withImages) => {
+kd.grids = (scope, main) => {
+  const root = kd.rootOf(scope, main);
+  if (!root) return { error: 'No container matches scope: ' + scope };
+  const base = root === document ? document.body : root;
+  const cellText = (c) => cut(clean(c.innerText ?? c.textContent).replace(/\t/g, ' '), 200);
+  const grids = [];
+  for (const t of base.querySelectorAll('table')) {
+    if (!vis(t) || t.querySelector('table') || !t.rows.length) continue;
+    const rows = [...t.rows].filter(vis).slice(0, 500).map((r) => [...r.cells].map(cellText)).filter((r) => r.some(Boolean));
+    if (!rows.length) continue;
+    const cols = Math.max(...rows.map((r) => r.length));
+    const smart = /listTable|gridBody|isc_/.test(t.className + ' ' + t.id) || !!t.closest('[eventproxy]');
+    if (cols < 2 && !smart) continue;
+    let headers = [...t.querySelectorAll('th')].filter(vis).map(cellText);
+    if (!headers.length) {
+      for (let p = t.parentElement, d = 0; p && d < 8 && !headers.length; p = p.parentElement, d++) {
+        const hb = [...p.querySelectorAll('[class*=headerButton]')].filter((h) => vis(h) && !t.contains(h) && cellText(h));
+        const seen = new Set();
+        const uniq = hb.filter((h) => { const k = Math.round(h.getBoundingClientRect().left) + '|' + cellText(h); if (seen.has(k)) return false; seen.add(k); return true; });
+        headers = uniq.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(cellText);
+      }
+    }
+    let owner = t;
+    while (owner && !owner.id) owner = owner.parentElement;
+    grids.push({ name: owner ? '#' + owner.id : 'table', headers, rows, cols });
+  }
+  return { grids };
+};
+kd.snapshot = (scope, withClickable, main, withImages, withGrids) => {
   kd.reset();
   const root = kd.rootOf(scope, main);
   if (!root) return { error: 'No container matches scope: ' + scope };
@@ -420,7 +448,8 @@ kd.snapshot = (scope, withClickable, main, withImages) => {
       const value = isButton ? undefined : type === 'password' ? (f.value ? '***' : '') : type === 'checkbox' || type === 'radio' ? (f.checked ? 'checked' : 'unchecked') : String(f.value ?? '');
       return { tag, type, name: f.getAttribute('name') || undefined, label: isButton ? clean(f.textContent || f.value) : labelOf(f), value, selector: css(f), ref: kd.ref(f) };
     }),
-    clickable: withClickable ? kd.collect('click', root).filter((el) => textOf(el) || el.matches('input,select,textarea')).slice(0, 400).map((el) => ({ ref: kd.ref(el), tag: el.tagName.toLowerCase(), text: cut(textOf(el), 80), state: stateOf(el) })) : undefined,
+    clickable: withClickable ? kd.collect('click', root).filter((el) => textOf(el) || el.matches('input,select,textarea')).slice(0, 400).map((el) => ({ ref: kd.ref(el), tag: el.tagName.toLowerCase(), text: cut(textOf(el), 80), state: stateOf(el), sig: el.tagName + (el.type ? '[' + el.type + ']' : '') + '.' + (typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') })) : undefined,
+    grids: withGrids ? kd.grids(scope, main).grids : undefined,
     images: withImages ? kd.images(scope, main) : undefined,
     challenge: kd.challenge() || undefined,
     text: clean(base?.innerText),

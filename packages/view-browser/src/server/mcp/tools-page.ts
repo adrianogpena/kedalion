@@ -243,7 +243,7 @@ export const pageTools: McpTool[] = [
   {
     name: 'browser_snapshot',
     description:
-      'Text snapshot of the page: title, url, a bot-check warning when one covers the page, headings, form fields (ref, password values masked), Clickable elements (buttons, links, tabs, td/div clickables, menu items, each with a ref e1.. usable by browser_click/type/fill/select until the next snapshot or navigation), links (30 per page), images (img and CSS background images with ref, name, alt, size, loaded state, nearest heading and real source; sprite sheets with their cells) and visible text, pruned to maxChars. main=true limits it to the main content (article, wiki body) without navigation; scope limits it to a container (selector or its text); section limits it to headings, fields, clickable, links, images or text; limit and offset page Clickable, Links and Images. loadLazy scrolls the page first so lazy images load.',
+      'Text snapshot of the page: title, url, a bot-check warning when one covers the page, headings, form fields (ref, password values masked), Clickable elements (buttons, links, tabs, td/div clickables, menu items, each with a ref e1.. usable by browser_click/type/fill/select until the next snapshot or navigation; runs of more than 6 similar items such as tiles or checkboxes are folded into a count, section=clickable lists all), links (30 per page), images (img and CSS background images with ref, name, alt, size, loaded state, nearest heading and real source; sprite sheets with their cells) and visible text, pruned to maxChars. main=true limits it to the main content (article, wiki body) without navigation; scope limits it to a container (selector or its text); section limits it to headings, fields, clickable, links, images, grid or text (section=grid returns the grids and tables of the scope as TSV with their header row, including SmartGWT grids; only the rows the page has rendered); limit and offset page Clickable, Links and Images. loadLazy scrolls the page first so lazy images load.',
     inputSchema: schema({
       maxChars: { type: 'integer', description: `Budget of the snapshot, default ${DEFAULT_SNAPSHOT_CHARS}.` },
       scope: { type: 'string', description: 'CSS selector or text of a container.' },
@@ -259,7 +259,7 @@ export const pageTools: McpTool[] = [
       const section = str(a, 'section') as SnapshotSection | undefined;
       const sections = section ? [section] : undefined;
       if (bool(a, 'loadLazy')) await runtimeEval(session, `(() => { const kd = ${PAGE_LIB}; return kd.loadLazy(); })()`, { returnByValue: true, awaitPromise: true, timeoutMs: 20_000 });
-      const args = [JSON.stringify(str(a, 'scope') ?? null), !sections || section === 'clickable', str(a, 'frame') ? a.main === true : bool(a, 'main'), !sections || section === 'images'];
+      const args = [JSON.stringify(str(a, 'scope') ?? null), (!sections || section === 'clickable'), str(a, 'frame') ? a.main === true : bool(a, 'main'), !sections || section === 'images', section === 'grid'];
       const r = await runtimeEval(session, `(() => { const kd = ${PAGE_LIB}; return kd.snapshot(${args.join(', ')}); })()`, { returnByValue: true, awaitPromise: false, timeoutMs: 15_000 });
       if (!r.ok) return failResult(r.text);
       if ((r.value as { error?: string }).error) return failResult((r.value as { error: string }).error);

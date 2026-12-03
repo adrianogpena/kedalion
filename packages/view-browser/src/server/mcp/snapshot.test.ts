@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type PageSnapshot, renderSnapshot } from './snapshot.ts';
+import { type PageSnapshot, renderGrids, renderSnapshot } from './snapshot.ts';
 
 const snap = (over: Partial<PageSnapshot> = {}): PageSnapshot => ({
   title: 'Home',
@@ -59,5 +59,21 @@ describe('renderSnapshot', () => {
     expect(out.length).toBeLessThanOrEqual(600);
     expect(out).toContain('Text:');
     expect(out.endsWith('...')).toBe(true);
+  });
+});
+
+describe('grids and folding', () => {
+  test('renders a grid as TSV with its header row', () => {
+    const out = renderGrids([{ name: '#isc_1', headers: ['Id', 'State'], rows: [['1', 'OK'], ['2', 'Error\tx']], cols: 2 }]);
+    expect(out).toBe(['Grid #isc_1 (2 rows x 2 cols)', 'Id\tState', '1\tOK', '2\tError x'].join('\n'));
+  });
+
+  test('folds long runs of similar clickables in a full snapshot only', () => {
+    const clickable = Array.from({ length: 20 }, (_, i) => ({ ref: `e${i + 1}`, tag: 'td', text: `Tile ${i}`, sig: 'TD.tile' }));
+    const full = renderSnapshot(snap({ clickable }), 5000);
+    expect(full).toContain('e6 ');
+    expect(full).not.toContain('e7 ');
+    expect(full).toContain('14 similar items folded');
+    expect(renderSnapshot(snap({ clickable }), { maxChars: 5000, sections: ['clickable'] })).toContain('e20 ');
   });
 });

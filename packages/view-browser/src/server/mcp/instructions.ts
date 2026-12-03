@@ -14,8 +14,8 @@ Reading sites (articles, wikis, guides)
 - browser_eval saveTo=<file> writes a large result to a file instead of cutting it.
 
 Driving pages (also SmartGWT-style pages with id-less td/div buttons)
-- browser_snapshot lists Clickable elements with refs (e1..); scope (selector or container text), section, limit/offset narrow and page it. Refs stay valid until the next snapshot or navigation.
-- browser_click takes text (visible text, exact match preferred), ref, selector, target or x/y; browser_type/browser_fill take label (label, placeholder, aria-label or preceding text), ref, selector or target (browser_type's text is the content, browser_fill's is value). An ambiguous match is an error listing candidates with refs.
+- browser_snapshot lists Clickable elements with refs (e1..); scope (selector or container text), section, limit/offset narrow and page it; long runs of similar items (Home tiles, checkboxes) are folded into a count. section=grid (or browser_extract grid=true) returns SmartGWT grids and tables as TSV with their header row (rendered rows only). Refs stay valid until the next snapshot or navigation.
+- browser_click takes text (visible text, exact match preferred; scope=<selector or text> limits the search to a container, also for type/fill/select/expand), ref, selector, target or x/y; browser_type/browser_fill take label (label, placeholder, aria-label or preceding text), ref, selector or target (browser_type's text is the content, browser_fill's is value). An ambiguous match is an error listing candidates with refs.
 - Actions scroll the target into view and wait (timeoutMs, default 5000) until it is visible, uncovered and still; the error names what covers it (e.g. a Loading overlay: use browser_wait_for gone=true or idle=true first). They return the effect: focus and value, appeared/disappeared text, requests started, new console errors.
 - browser_select {label|ref, option} picks from native and custom dropdowns; browser_expand {text|ref} opens a tree node; browser_target {action: set|list|remove, name, text|selector|label} saves names per site, usable as target=<name>.
 

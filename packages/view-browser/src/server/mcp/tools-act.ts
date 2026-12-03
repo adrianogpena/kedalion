@@ -11,6 +11,7 @@ const LOCATE: Record<string, ToolProp> = {
   ref: { type: 'string', description: 'Ref (e1..) from browser_snapshot; valid until the next snapshot or navigation.' },
   selector: { type: 'string', description: 'CSS selector.' },
   target: { type: 'string', description: 'Name saved with browser_target for this site.' },
+  scope: { type: 'string', description: 'With text/label: only look inside this container (CSS selector or its text), e.g. #isc_BC.' },
   timeoutMs: { type: 'integer', description: 'Wait for the element to be actionable, default 5000.' },
 };
 const schema = (properties: Record<string, ToolProp>, required: string[] = []): ToolSchema => ({
@@ -34,10 +35,11 @@ interface Locator {
   selector?: string;
   text?: string;
   label?: string;
+  scope?: string;
 }
 
 async function locatorOf(session: CdpSession, ctx: ToolContext, a: ToolArgs, textKey: 'text' | null): Promise<Locator> {
-  const loc: Locator = { ref: str(a, 'ref'), selector: str(a, 'selector'), label: str(a, 'label') };
+  const loc: Locator = { ref: str(a, 'ref'), selector: str(a, 'selector'), label: str(a, 'label'), scope: str(a, 'scope') };
   if (textKey) loc.text = str(a, textKey);
   const name = str(a, 'target');
   if (name) {
@@ -67,7 +69,7 @@ async function resolve(session: CdpSession, loc: Locator, kind: Kind, exclude?: 
   if (!query) throw new Error('Pass ref, selector, text/label or target.');
   const tries: Kind[] = kind === 'click' ? ['click', 'text'] : [kind];
   for (const k of tries) {
-    const cands = (await page(session, `kd.cands(${JSON.stringify(k)}, null, ${JSON.stringify(exclude ?? null)})`)) as Candidate[];
+    const cands = (await page(session, `kd.cands(${JSON.stringify(k)}, ${JSON.stringify(loc.scope ?? null)}, ${JSON.stringify(exclude ?? null)})`)) as Candidate[];
     const m = matchCandidates(cands, query);
     if (!m.hits.length) continue;
     // An icon link and a text link to the same page (wiki item lists) are one target, not an ambiguity.
@@ -80,7 +82,7 @@ async function resolve(session: CdpSession, loc: Locator, kind: Kind, exclude?: 
     const hit = m.hits[m.hits.length - 1]!;
     return ((await page(session, `kd.refs([${hit.i}])`)) as string[])[0]!;
   }
-  throw new Error(`No visible ${kind === 'field' ? 'field' : 'element'} matches "${query}". Use browser_snapshot to see what is on the page.`);
+  throw new Error(`No visible ${kind === 'field' ? 'field' : 'element'} matches "${query}"${loc.scope ? ` inside scope "${loc.scope}"` : ''}. Use browser_snapshot to see what is on the page.`);
 }
 
 class GoneError extends Error {}

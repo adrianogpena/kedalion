@@ -5,7 +5,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { PAGE_LIB } from './page-lib.ts';
 import { bool, FRAME, num, pageSession, resolveTab, runtimeEval, str, withTimeout } from './page-util.ts';
 import { fileNameFor, loadResource, toPng, uniqueFile, writeOutput } from './resource.ts';
-import { challengeNote, type PageImages } from './snapshot.ts';
+import { challengeNote, type PageGrid, type PageImages, renderGrids } from './snapshot.ts';
 import { loadReport } from './tools-page.ts';
 import { failResult, type McpTool, textResult, type ToolArgs, type ToolContent, type ToolProp, type ToolSchema } from './types.ts';
 
@@ -133,16 +133,27 @@ export const contentTools: McpTool[] = [
   {
     name: 'browser_extract',
     description:
-      'The page content as Markdown: headings, paragraphs, lists, tables (as Markdown tables), links and images (![alt](real source)). Default the main content only (article, wiki body), without navigation. Long pages are paged with offset; saveTo writes the whole Markdown to a file.',
+      'The page content as Markdown: headings, paragraphs, lists, tables (as Markdown tables), links and images (![alt](real source)). Default the main content only (article, wiki body), without navigation. Long pages are paged with offset; saveTo writes the whole Markdown to a file. grid=true returns the grids and tables of the scope (default the whole page) as TSV with their header row instead, including SmartGWT grids such as a History list with State and Error; only the rows the page has rendered.',
     inputSchema: schema({
       ...CONTENT,
       frame: FRAME,
+      grid: { type: 'boolean', description: 'Return the grids and tables of the scope as TSV (header row first) instead of Markdown.' },
       maxChars: { type: 'integer', description: 'Characters to return, default 12000, at most 19000.' },
       offset: { type: 'integer', description: 'First character to return, default 0.' },
       saveTo: { type: 'string', description: 'Absolute file path: write the whole Markdown there and return only its path and size.' },
     }),
     run: guard(async (a, ctx) => {
       const { session } = await pageSession(ctx, a);
+      if (bool(a, 'grid')) {
+        const scope = str(a, 'scope');
+        const g = await kdCall<{ grids?: PageGrid[]; error?: string }>(session, `kd.grids(${JSON.stringify(scope ?? null)}, ${scope || str(a, 'frame') ? false : a.main === true})`);
+        if (g.error) return failResult(g.error);
+        const tsv = renderGrids(g.grids ?? [], 19_000);
+        const saveGrid = str(a, 'saveTo');
+        if (saveGrid) return textResult(`Saved ${tsv.length} chars of TSV to ${await writeOutput(saveGrid, `${tsv}
+`)}`);
+        return textResult(tsv);
+      }
       const md = await kdCall<Markdown>(session, `kd.markdown(${rootArgs(a)})`);
       if (md.error) return failResult(md.error);
       const challenge = await kdCall<string | null>(session, 'kd.challenge()');
