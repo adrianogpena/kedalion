@@ -138,6 +138,7 @@ export const contentTools: McpTool[] = [
       ...CONTENT,
       frame: FRAME,
       grid: { type: 'boolean', description: 'Return the grids and tables of the scope as TSV (header row first) instead of Markdown.' },
+      minRows: { type: 'integer', description: 'With grid=true: leave out grids with fewer rows (default 2 for the whole page, 1 with a scope); the ids of the left-out grids are listed.' },
       maxChars: { type: 'integer', description: 'Characters to return, default 12000, at most 19000.' },
       offset: { type: 'integer', description: 'First character to return, default 0.' },
       saveTo: { type: 'string', description: 'Absolute file path: write the whole Markdown there and return only its path and size.' },
@@ -146,9 +147,9 @@ export const contentTools: McpTool[] = [
       const { session } = await pageSession(ctx, a);
       if (bool(a, 'grid')) {
         const scope = str(a, 'scope');
-        const g = await kdCall<{ grids?: PageGrid[]; error?: string }>(session, `kd.grids(${JSON.stringify(scope ?? null)}, ${scope || str(a, 'frame') ? false : a.main === true})`);
+        const g = await kdCall<{ grids?: PageGrid[]; skipped?: string[]; error?: string }>(session, `kd.grids(${JSON.stringify(scope ?? null)}, ${scope || str(a, 'frame') ? false : a.main === true}, ${num(a, 'minRows') ?? 'null'})`);
         if (g.error) return failResult(g.error);
-        const tsv = renderGrids(g.grids ?? [], 19_000);
+        const tsv = renderGrids(g.grids ?? [], 19_000, g.skipped);
         const saveGrid = str(a, 'saveTo');
         if (saveGrid) return textResult(`Saved ${tsv.length} chars of TSV to ${await writeOutput(saveGrid, `${tsv}
 `)}`);

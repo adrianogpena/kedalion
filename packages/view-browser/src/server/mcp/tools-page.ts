@@ -90,6 +90,7 @@ export async function loadReport(ctx: ToolContext, tab: string, since: number, t
   const lines = [`URL: ${v?.url ?? '?'}`, `Title: ${v?.title || '(none)'}`];
   if (main?.status) lines.push(`Status: ${main.status}`);
   if (!done) lines.push(`Still loading after ${Math.round(timeoutMs / 1000)}s.`);
+  else if (v?.title && BOOT_TITLE.test(v.title.trim())) lines.push(`Page still loading the app: the title is "${v.title.trim()}"; browser_wait_for text or eval until the app is ready, or reload if it never changes.`);
   if (waitFrame) {
     const needle = waitFrame.toLowerCase();
     const find = () => ctx.service.tabs().frames(tab).findIndex((f) => f.url.toLowerCase().includes(needle));
@@ -102,7 +103,20 @@ export async function loadReport(ctx: ToolContext, tab: string, since: number, t
   return lines.join('\n');
 }
 
-const tabLine = (t: { id: string; title: string; url: string; loading: boolean }, active: boolean, pinned = false) => `${active ? '*' : ' '} ${t.id}${pinned ? ' [pinned]' : ''}  ${t.title || '(untitled)'}  ${t.url}${t.loading ? '  (loading)' : ''}`;
+/** Titles an app shows while it boots (SmartGWT "Contacting Miles…", "Loading…"). */
+export const BOOT_TITLE = /^(contacting|loading|please wait|starting|initiali[sz]ing|connecting)\b|\.\.\.$|…$/i;
+
+/** Why a tab looks stale, or '' when it does not. `seen` maps url to the first tab id showing it. */
+export function staleReason(t: { id: string; title: string; url: string }, seen: Map<string, string>, since?: number): string {
+  if (!t.url || t.url === 'about:blank') return 'blank';
+  if (BOOT_TITLE.test(t.title.trim())) return `title still "${t.title.trim()}"${since ? ` after ${Math.round(since / 1000)}s` : ''}, page may be stuck loading the app`;
+  const first = seen.get(t.url);
+  if (first && first !== t.id) return `duplicate of ${first}`;
+  seen.set(t.url, t.id);
+  return '';
+}
+
+const tabLine = (t: { id: string; title: string; url: string; loading: boolean }, active: boolean, pinned = false, stale = '') => `${active ? '*' : ' '} ${t.id}${pinned ? ' [pinned]' : ''}  ${t.title || '(untitled)'}  ${t.url}${t.loading ? '  (loading)' : ''}${stale ? `  [stale: ${stale}]` : ''}`;
 
 const SECRET_HEADER = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token|x-csrf-token)$/i;
 
@@ -133,6 +147,7 @@ export const pageTools: McpTool[] = [
         tab: { type: 'string', description: 'Only this tab id.' },
         pin: { type: 'string', description: 'Tab id to pin.' },
         unpin: { type: 'string', description: 'Tab id to unpin.' },
+        closeStale: { type: 'boolean', description: 'Close blank (about:blank) tabs and duplicates of another tab\'s URL; never the active or a pinned tab. Tabs stuck on a boot title ("Contacting Miles…") are only flagged.' },
       },
     },
     async run(a, ctx) {
@@ -144,11 +159,26 @@ export const pageTools: McpTool[] = [
         ctx.service.pin(id, on);
       }
       const active = ctx.service.activeTab();
+      const closed: string[] = [];
+      if (bool(a, 'closeStale')) {
+        const seen = new Map<string, string>();
+        for (const t of ctx.service.tabs().list()) {
+          const why = staleReason(t, seen);
+          if ((why === 'blank' || why.startsWith('duplicate')) && t.id !== active && !ctx.service.isPinned(t.id)) {
+            await ctx.service.close(t.id).catch(() => undefined);
+            closed.push(`${t.id} (${why})`);
+          }
+        }
+      }
       const only = str(a, 'tab');
-      const list = ctx.service.tabs().list().filter((t) => !only || t.id === only);
+      const all = ctx.service.tabs().list();
+      const seen = new Map<string, string>();
+      const reasons = new Map(all.map((t) => [t.id, staleReason(t, seen)] as const));
+      const list = all.filter((t) => !only || t.id === only);
       const withFrames = bool(a, 'frames');
-      const lines = list.flatMap((t) => [tabLine(t, t.id === active, ctx.service.isPinned(t.id)), ...(withFrames ? ctx.service.tabs().frames(t.id).map((f, i) => `    frame ${i + 1}: ${shortFrameUrl(f.url)}`) : [])]);
-      return textResult(list.length ? lines.join('\n') : 'No tabs are open.');
+      const lines = list.flatMap((t) => [tabLine(t, t.id === active, ctx.service.isPinned(t.id), reasons.get(t.id)), ...(withFrames ? ctx.service.tabs().frames(t.id).map((f, i) => `    frame ${i + 1}: ${shortFrameUrl(f.url)}`) : [])]);
+      const head = closed.length ? [`Closed ${closed.length} stale tab${closed.length === 1 ? '' : 's'}: ${closed.join(', ')}`] : [];
+      return textResult(list.length ? [...head, ...lines].join('\n') : [...head, 'No tabs are open.'].join('\n'));
     },
   },
   {
@@ -214,26 +244,40 @@ export const pageTools: McpTool[] = [
   },
   {
     name: 'browser_screenshot',
-    description: 'Screenshot of the page as a PNG: the viewport, the whole page (fullPage) or one element (selector).',
-    inputSchema: schema({ fullPage: { type: 'boolean' }, selector: { type: 'string', description: 'CSS selector of one element.' } }),
+    description:
+      'Screenshot of the page as a PNG: the viewport, the whole page (fullPage), one element (selector) or a rectangle (clip=x,y,width,height in page pixels). A selector shot covers the element and everything drawn outside its box by absolutely positioned children (SmartGWT containers), so it shows the whole widget; exact=true uses the element box only. scale (0.1 to 3) shrinks or enlarges the image.',
+    inputSchema: schema({
+      fullPage: { type: 'boolean' },
+      selector: { type: 'string', description: 'CSS selector of one element.' },
+      exact: { type: 'boolean', description: 'With selector: only the element box, not its overflowing children.' },
+      clip: { type: 'string', description: 'Rectangle "x,y,width,height" in page pixels (with selector: relative to the element).' },
+      scale: { type: 'number', description: 'Image scale, default 1.' },
+    }),
     async run(a, ctx) {
       const { session } = await pageSession(ctx, a);
       const params: Record<string, unknown> = { format: 'png' };
       const selector = str(a, 'selector');
+      const scale = Math.min(Math.max(num(a, 'scale') ?? 1, 0.1), 3);
+      const clipText = str(a, 'clip');
+      const clip = clipText ? clipText.split(/[,\s]+/).map(Number) : undefined;
+      if (clip && (clip.length !== 4 || clip.some((n) => !Number.isFinite(n)) || clip[2]! <= 0 || clip[3]! <= 0)) return failResult('clip must be "x,y,width,height" with a positive width and height.');
       if (selector) {
         const r = await runtimeEval(
           session,
-          `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; })()`,
+          `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const q = el.getBoundingClientRect(); let l = q.left, t = q.top, rt = q.right, b = q.bottom; if (${!bool(a, 'exact')}) for (const c of el.querySelectorAll('*')) { const r = c.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || getComputedStyle(c).visibility === 'hidden') continue; l = Math.min(l, r.left); t = Math.min(t, r.top); rt = Math.max(rt, r.right); b = Math.max(b, r.bottom); } l += scrollX; t += scrollY; rt += scrollX; b += scrollY; l = Math.max(l, 0); t = Math.max(t, 0); return { x: l, y: t, width: Math.min(rt - l, 6000), height: Math.min(b - t, 6000) }; })()`,
           { returnByValue: true, awaitPromise: false },
         );
         const box = r.value as { x: number; y: number; width: number; height: number } | null | undefined;
         if (!r.ok || !box) return failResult(r.ok ? `No element matches ${selector}` : r.text);
-        params.clip = { ...box, scale: 1 };
+        params.clip = clip ? { x: box.x + clip[0]!, y: box.y + clip[1]!, width: clip[2], height: clip[3], scale } : { ...box, scale };
+        params.captureBeyondViewport = true;
+      } else if (clip) {
+        params.clip = { x: clip[0], y: clip[1], width: clip[2], height: clip[3], scale };
         params.captureBeyondViewport = true;
       } else if (bool(a, 'fullPage')) {
         const m = await session.send('Page.getLayoutMetrics');
         const size = m.cssContentSize ?? m.contentSize;
-        params.clip = { x: 0, y: 0, width: size.width, height: size.height, scale: 1 };
+        params.clip = { x: 0, y: 0, width: size.width, height: size.height, scale };
         params.captureBeyondViewport = true;
       }
       const shot = await withTimeout(session.send('Page.captureScreenshot', params), 15_000, 'The screenshot timed out');
@@ -252,6 +296,7 @@ export const pageTools: McpTool[] = [
       limit: { type: 'integer', description: 'Items of Clickable, Links and Images, default 60, 30 and 30.' },
       offset: { type: 'integer', description: 'Items of Clickable, Links and Images to skip.' },
       loadLazy: { type: 'boolean', description: 'Scroll through the page first so lazy-loaded images load (up to a few seconds).' },
+      minRows: { type: 'integer', description: 'With section=grid: leave out grids with fewer rows (default 2 for the whole page, 1 with a scope); the ids of the left-out grids are listed.' },
       frame: FRAME,
     }),
     async run(a, ctx) {
@@ -259,7 +304,7 @@ export const pageTools: McpTool[] = [
       const section = str(a, 'section') as SnapshotSection | undefined;
       const sections = section ? [section] : undefined;
       if (bool(a, 'loadLazy')) await runtimeEval(session, `(() => { const kd = ${PAGE_LIB}; return kd.loadLazy(); })()`, { returnByValue: true, awaitPromise: true, timeoutMs: 20_000 });
-      const args = [JSON.stringify(str(a, 'scope') ?? null), (!sections || section === 'clickable'), str(a, 'frame') ? a.main === true : bool(a, 'main'), !sections || section === 'images', section === 'grid'];
+      const args = [JSON.stringify(str(a, 'scope') ?? null), (!sections || section === 'clickable'), str(a, 'frame') ? a.main === true : bool(a, 'main'), !sections || section === 'images', section === 'grid', num(a, 'minRows') ?? 'null'];
       const r = await runtimeEval(session, `(() => { const kd = ${PAGE_LIB}; return kd.snapshot(${args.join(', ')}); })()`, { returnByValue: true, awaitPromise: false, timeoutMs: 15_000 });
       if (!r.ok) return failResult(r.text);
       if ((r.value as { error?: string }).error) return failResult((r.value as { error: string }).error);
@@ -506,11 +551,13 @@ export const pageTools: McpTool[] = [
   {
     name: 'browser_wait_for',
     description:
-      'Wait until an element (selector) exists or the page text contains text; fails after timeoutMs. gone=true waits until that text or selector is no longer visible (e.g. a "Loading..." overlay). idle=true waits until no XHR/fetch request has been pending for 500ms (alone or after the other condition).',
+      'Wait until an element (selector) exists, the page text (or only the text of scope) contains text, or the JavaScript expression eval is truthy (e.g. a History row State cell reads Finished); fails after timeoutMs. gone=true waits until that text or selector is no longer visible (e.g. a "Loading..." overlay). idle=true waits until no XHR/fetch request has been pending for 500ms (alone or after the other condition).',
     inputSchema: schema({
       selector: { type: 'string' },
       text: { type: 'string' },
-      gone: { type: 'boolean', description: 'Wait until the text or selector is no longer visible.' },
+      scope: { type: 'string', description: 'With text: only look inside this container (CSS selector), e.g. a grid id.' },
+      eval: { type: 'string', description: 'JavaScript expression evaluated in the page every 150ms; the wait ends when it is truthy (with gone=true: falsy). A promise is awaited.' },
+      gone: { type: 'boolean', description: 'Wait until the text, selector or eval is no longer visible/truthy.' },
       idle: { type: 'boolean', description: 'Wait until no XHR/fetch is pending for 500ms.' },
       ignore: { type: 'string', description: 'With idle: URL text of requests that do not count as pending (pollers, long polls); comma separated.' },
       timeoutMs: { type: 'integer', description: 'Default 10000, at most 60000.' },
@@ -522,11 +569,15 @@ export const pageTools: McpTool[] = [
       const text = str(a, 'text');
       const gone = bool(a, 'gone');
       const idle = bool(a, 'idle');
-      if (!selector && !text && !idle) return failResult('Pass selector, text or idle.');
-      const what = selector ? `element ${selector}` : `text "${text}"`;
-      const present = selector
+      const evalExpr = str(a, 'eval');
+      const scope = str(a, 'scope');
+      if (!selector && !text && !idle && !evalExpr) return failResult('Pass selector, text, eval or idle.');
+      const what = evalExpr ? `eval ${JSON.stringify(evalExpr.length > 60 ? `${evalExpr.slice(0, 57)}...` : evalExpr)}` : selector ? `element ${selector}` : `text "${text}"`;
+      const present = evalExpr
+        ? `(async () => { try { return !!(await (${evalExpr})); } catch (e) { return false; } })()`
+        : selector
         ? `(() => { try { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; if (!${gone}) return true; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; } catch (e) { return false; } })()`
-        : `(document.body?.innerText ?? '').includes(${JSON.stringify(text)})`;
+        : `((${scope ? `document.querySelector(${JSON.stringify(scope)})` : 'document.body'})?.innerText ?? '').includes(${JSON.stringify(text)})`;
       const logs = ctx.service.logs(tab);
       const ignore = (str(a, 'ignore') ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
       const pendingList = () => (logs ? logs.network.entries().filter((e) => !e.done && !e.failed && /^(xhr|fetch)$/i.test(e.type ?? '') && Date.now() - (e.startedAt ?? Date.now()) < 30_000 && !ignore.some((x) => e.url.toLowerCase().includes(x))) : []);
@@ -534,17 +585,17 @@ export const pageTools: McpTool[] = [
       const timeout = Math.min(num(a, 'timeoutMs') ?? 10_000, 60_000);
       const deadline = Date.now() + timeout;
       let quietSince = 0;
-      let conditionMet = !selector && !text;
+      let conditionMet = !selector && !text && !evalExpr;
       for (;;) {
         if (!conditionMet) {
-          const r = await runtimeEval(session, present, { returnByValue: true, awaitPromise: false, timeoutMs: 5000 });
+          const r = await runtimeEval(session, present, { returnByValue: true, awaitPromise: !!evalExpr, timeoutMs: 5000 });
           if (!r.ok) return failResult(r.text);
           conditionMet = gone ? r.value !== true : r.value === true;
         }
         if (conditionMet && idle) {
           if (pending() === 0) {
             quietSince ||= Date.now();
-            if (Date.now() - quietSince >= 500) return textResult(`${selector || text ? `${what} ${gone ? 'gone' : 'found'}; ` : ''}network idle`);
+            if (Date.now() - quietSince >= 500) return textResult(`${selector || text || evalExpr ? `${what} ${gone ? 'gone' : 'found'}; ` : ''}network idle`);
           } else quietSince = 0;
         } else if (conditionMet) return textResult(gone ? `Gone: ${what}` : `Found ${what}`);
         if (Date.now() >= deadline) {

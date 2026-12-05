@@ -37,8 +37,10 @@ export interface PageSnapshot {
   headings: Array<{ level: number; text: string }>;
   links: Array<{ text: string; href: string }>;
   fields: Array<{ tag: string; type?: string; name?: string; label?: string; value?: string; selector: string; ref?: string }>;
-  clickable?: Array<{ ref: string; tag: string; text: string; state?: string; sig?: string }>;
+  clickable?: Array<{ ref: string; tag: string; text: string; state?: string; sig?: string; pos?: { x: number; y: number } }>;
   grids?: PageGrid[];
+  /** Ids of grids left out by minRows. */
+  gridsSkipped?: string[];
   images?: PageImages;
   /** Name of the bot check covering the page (Cloudflare, hCaptcha), if any. */
   challenge?: string;
@@ -69,8 +71,9 @@ export interface RenderOptions {
 const tsvLine = (cells: string[]) => cells.map((c) => c.replace(/[\t\r\n]+/g, ' ')).join('\t');
 
 /** Grids and tables as TSV: a title line, the header row, then the rows rendered in the page (SmartGWT draws only the visible ones). */
-export function renderGrids(grids: PageGrid[], maxChars = DEFAULT_SNAPSHOT_CHARS): string {
-  if (!grids.length) return 'No grid or table found; pass scope=<selector or text> of its container.';
+export function renderGrids(grids: PageGrid[], maxChars = DEFAULT_SNAPSHOT_CHARS, skipped: string[] = []): string {
+  const note = skipped.length ? `\n\n(${skipped.length} grid${skipped.length === 1 ? '' : 's'} with fewer rows than minRows left out: ${skipped.slice(0, 12).join(', ')}${skipped.length > 12 ? ', ...' : ''}; minRows=1 or scope=<id> shows them)` : '';
+  if (!grids.length) return `No grid or table found; pass scope=<selector or text> of its container.${note}`;
   const out: string[] = [];
   let left = maxChars;
   for (const g of grids) {
@@ -86,7 +89,7 @@ export function renderGrids(grids: PageGrid[], maxChars = DEFAULT_SNAPSHOT_CHARS
     }
     out.push(lines.join('\n'));
   }
-  return out.join('\n\n');
+  return out.join('\n\n') + note;
 }
 
 export const challengeNote = (name: string) =>
@@ -96,7 +99,7 @@ const heading = (h: PageSnapshot['headings'][number]) => `${'#'.repeat(Math.min(
 const field = (f: PageSnapshot['fields'][number]) =>
   `- ${f.tag}${f.type ? `[${f.type}]` : ''} ${f.label || f.name || ''} ${f.selector}${f.value !== undefined ? ` = ${JSON.stringify(f.type?.toLowerCase() === 'password' && f.value ? '***' : f.value)}` : ''}${f.ref ? ` ${f.ref}` : ''}`.replace(/ {2,}/g, ' ');
 const link = (l: PageSnapshot['links'][number]) => `- ${l.text || '(no text)'} -> ${l.href}`;
-const clickable = (c: NonNullable<PageSnapshot['clickable']>[number]) => `- ${c.ref} <${c.tag}> ${c.text || '(no text)'}${c.state ? ` [${c.state}]` : ''}`;
+const clickable = (c: NonNullable<PageSnapshot['clickable']>[number]) => `- ${c.ref} <${c.tag}> ${c.text || '(no text)'}${c.pos ? ` at ${c.pos.x},${c.pos.y}` : ''}${c.state ? ` [${c.state}]` : ''}`;
 export const imageLine = (i: PageImage) =>
   `- ${i.ref} ${i.name}${i.alt && i.alt !== i.name.replace(/_/g, ' ') ? ` "${i.alt}"` : ''} ${i.w && i.h ? `${i.w}x${i.h}` : '?x?'}${i.css ? ' [css]' : ''}${i.loaded ? '' : ' [not loaded]'}${i.near ? ` near "${i.near}"` : ''} -> ${i.src}${i.link && i.link !== i.src ? ` (links to ${i.link})` : ''}`;
 export const spriteLine = (s: PageSprite, cells = 6) =>
@@ -161,7 +164,7 @@ export function renderSnapshot(s: PageSnapshot, options: number | RenderOptions 
     else sections.set('Clickable', { lines: [], more: folded });
   }
   add('links', 'Links', s.links, link, o.limit ?? DEFAULT_LINK_LIMIT);
-  if (wanted('grid') && o.sections?.length === 1 && s.grids) return `Title: ${s.title}\nURL: ${s.url}\n\n${renderGrids(s.grids, maxChars)}`;
+  if (wanted('grid') && o.sections?.length === 1 && s.grids) return `Title: ${s.title}\nURL: ${s.url}\n\n${renderGrids(s.grids, maxChars, s.gridsSkipped)}`;
   const onlyImages = o.sections?.length === 1 && o.sections[0] === 'images';
   const imgs: Array<PageImage | PageSprite> = [...(s.images?.sprites ?? []), ...(s.images?.images ?? [])];
   add(

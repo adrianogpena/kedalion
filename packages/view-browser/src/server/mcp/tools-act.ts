@@ -14,6 +14,12 @@ const LOCATE: Record<string, ToolProp> = {
   scope: { type: 'string', description: 'With text/label: only look inside this container (CSS selector or its text), e.g. #isc_BC.' },
   timeoutMs: { type: 'integer', description: 'Wait for the element to be actionable, default 5000.' },
 };
+const GRID_LOCATE: Record<string, ToolProp> = {
+  icon: { type: 'string', description: 'Icon-only control (+, -, list icons without text) by its icon name (image file name, alt or title, e.g. plus); narrow with scope. browser_snapshot section=clickable lists icons as icon:<name> with their position.' },
+  grid: { type: 'string', description: 'Grid container (CSS selector or text) used with row.' },
+  row: { type: 'string', description: 'With grid (or scope): click the cell whose text is this (exact preferred, else contains) in a grid or table row.' },
+  col: { type: 'string', description: 'With row: click the cell of this column header in that row instead.' },
+};
 const schema = (properties: Record<string, ToolProp>, required: string[] = []): ToolSchema => ({
   type: 'object',
   properties: { ...properties, tab: TAB },
@@ -31,6 +37,10 @@ async function page(session: CdpSession, expr: string): Promise<any> {
 }
 
 interface Locator {
+  icon?: string;
+  grid?: string;
+  row?: string;
+  col?: string;
   ref?: string;
   selector?: string;
   text?: string;
@@ -39,19 +49,19 @@ interface Locator {
 }
 
 async function locatorOf(session: CdpSession, ctx: ToolContext, a: ToolArgs, textKey: 'text' | null): Promise<Locator> {
-  const loc: Locator = { ref: str(a, 'ref'), selector: str(a, 'selector'), label: str(a, 'label'), scope: str(a, 'scope') };
+  const loc: Locator = { ref: str(a, 'ref'), selector: str(a, 'selector'), label: str(a, 'label'), scope: str(a, 'scope'), icon: str(a, 'icon'), grid: str(a, 'grid'), row: str(a, 'row'), col: str(a, 'col') };
   if (textKey) loc.text = str(a, textKey);
   const name = str(a, 'target');
   if (name) {
     const origin = (await page(session, 'location.origin')) as string;
     const t = getTarget(targetsFile(ctx.dataDir), origin, name);
     if (!t) throw new Error(`No saved target "${name}" for ${origin}. Use browser_target list.`);
-    if (!loc.ref && !loc.selector && !loc.text && !loc.label) Object.assign(loc, t);
+    if (!loc.ref && !loc.selector && !loc.text && !loc.label && !loc.icon && !loc.row) Object.assign(loc, t);
   }
   return loc;
 }
 
-type Kind = 'click' | 'field' | 'text';
+type Kind = 'click' | 'field' | 'text' | 'icon';
 
 /** Resolves the locator to a ref; an ambiguous or missing match throws with the candidates. */
 async function resolve(session: CdpSession, loc: Locator, kind: Kind, exclude?: string): Promise<string> {
@@ -65,15 +75,20 @@ async function resolve(session: CdpSession, loc: Locator, kind: Kind, exclude?: 
     if (!r.ref) throw new Error(r.error ?? 'No match');
     return r.ref;
   }
-  const query = loc.label ?? loc.text;
-  if (!query) throw new Error('Pass ref, selector, text/label or target.');
-  const tries: Kind[] = kind === 'click' ? ['click', 'text'] : [kind];
+  if (loc.row) {
+    const r = (await page(session, `kd.cellOf(${JSON.stringify(loc.grid ?? loc.scope ?? null)}, ${JSON.stringify(loc.row)}, ${JSON.stringify(loc.col ?? null)})`)) as { ref?: string; error?: string };
+    if (!r.ref) throw new Error(r.error ?? 'No matching grid cell');
+    return r.ref;
+  }
+  const query = loc.icon ?? loc.label ?? loc.text;
+  if (!query) throw new Error('Pass ref, selector, text/label, icon, row or target.');
+  const tries: Kind[] = loc.icon ? ['icon'] : kind === 'click' ? ['click', 'text'] : [kind];
   for (const k of tries) {
     const cands = (await page(session, `kd.cands(${JSON.stringify(k)}, ${JSON.stringify(loc.scope ?? null)}, ${JSON.stringify(exclude ?? null)})`)) as Candidate[];
     const m = matchCandidates(cands, query);
     if (!m.hits.length) continue;
     // An icon link and a text link to the same page (wiki item lists) are one target, not an ambiguity.
-    const sameLink = m.hits.length > 1 && m.hits.length <= 8 && kind === 'click' && (await page(session, `kd.sameLink(${JSON.stringify(m.hits.map((c) => c.i))})`));
+    const sameLink = m.hits.length > 1 && m.hits.length <= 8 && kind === 'click' && !loc.icon && (await page(session, `kd.sameLink(${JSON.stringify(m.hits.map((c) => c.i))})`));
     if (sameLink) return ((await page(session, `kd.refs([${m.hits[0]!.i}])`)) as string[])[0]!;
     if (m.hits.length > 1 && !(exclude && k === 'text')) {
       const refs = (await page(session, `kd.refs(${JSON.stringify(m.hits.slice(0, 8).map((c) => c.i))})`)) as string[];
@@ -82,7 +97,7 @@ async function resolve(session: CdpSession, loc: Locator, kind: Kind, exclude?: 
     const hit = m.hits[m.hits.length - 1]!;
     return ((await page(session, `kd.refs([${hit.i}])`)) as string[])[0]!;
   }
-  throw new Error(`No visible ${kind === 'field' ? 'field' : 'element'} matches "${query}"${loc.scope ? ` inside scope "${loc.scope}"` : ''}. Use browser_snapshot to see what is on the page.`);
+  throw new Error(`No visible ${loc.icon ? 'icon' : kind === 'field' ? 'field' : 'element'} matches "${query}"${loc.scope ? ` inside scope "${loc.scope}"` : ''}. Use browser_snapshot to see what is on the page.`);
 }
 
 class GoneError extends Error {}
@@ -160,9 +175,10 @@ export const actTools: McpTool[] = [
   {
     name: 'browser_click',
     description:
-      'Click an element by text (visible text, exact match preferred, else contains; also finds td/div/span buttons), ref (from browser_snapshot), selector, saved target, or a viewport point (x, y). Scrolls into view and waits until visible, uncovered and stable. An ambiguous text lists the candidates. Returns what changed. newTab=true opens a link in a new background tab instead (the current page stays) and returns the new tab id.',
+      'Click an element by text (visible text, exact match preferred, else contains; also finds td/div/span buttons), icon (icon-only buttons such as + and -, with scope), row (the cell with this text in a grid, with grid=<container>, optionally col=<header>), ref (from browser_snapshot), selector, saved target, or a viewport point (x, y). Scrolls into view and waits until visible, uncovered and stable. An ambiguous text lists the candidates. Returns what changed. newTab=true opens a link in a new background tab instead (the current page stays) and returns the new tab id.',
     inputSchema: schema({
       ...LOCATE,
+      ...GRID_LOCATE,
       text: { type: 'string', description: 'Visible text of the element.' },
       x: { type: 'number' },
       y: { type: 'number' },
@@ -172,10 +188,10 @@ export const actTools: McpTool[] = [
       const { tab, session } = await pageSession(ctx, a);
       const hasPoint = num(a, 'x') !== undefined && num(a, 'y') !== undefined;
       const loc = hasPoint ? {} : await locatorOf(session, ctx, a, 'text');
-      if (!hasPoint && !loc.ref && !loc.selector && !loc.text && !loc.label) return failResult('Pass text, ref, selector, target, or both x and y.');
+      if (!hasPoint && !loc.ref && !loc.selector && !loc.text && !loc.label && !loc.icon && !loc.row) return failResult('Pass text, icon, row, ref, selector, target, or both x and y.');
       if (bool(a, 'newTab')) {
         if (hasPoint) return failResult('newTab needs text, ref, selector or target, not x/y.');
-        const ref = await resolve(session, loc, 'click');
+        const ref = await resolve(session, loc, loc.icon ? 'icon' : 'click');
         const href = (await page(session, `(() => { const el = kd.byRef(${JSON.stringify(ref)}); const l = el && (el.closest('a[href]') || el.querySelector('a[href]')); return l ? l.href : null; })()`)) as string | null;
         if (!href || href.startsWith('javascript:')) return failResult(`${await nameOf(session, ref)} is not a link; click it without newTab.`);
         const { tab: t, reused } = await ctx.service.openManaged(href, { activate: false });
@@ -187,7 +203,7 @@ export const actTools: McpTool[] = [
             await mouseClick(session, { x: num(a, 'x')!, y: num(a, 'y')! });
             return `Clicked ${num(a, 'x')},${num(a, 'y')}`;
           }
-          const { ref, p } = await actionableFor(session, loc, 'click', await resolve(session, loc, 'click'), timeoutOf(a));
+          const { ref, p } = await actionableFor(session, loc, loc.icon ? 'icon' : 'click', await resolve(session, loc, loc.icon ? 'icon' : 'click'), timeoutOf(a));
           await mouseClick(session, p);
           return `Clicked ${ref} ${await nameOf(session, ref)}`;
         }),
@@ -196,15 +212,29 @@ export const actTools: McpTool[] = [
   },
   {
     name: 'browser_type',
-    description: 'Focus a field (ref, selector, label, or saved target), replace its content with text, and optionally press Enter. label matches the <label>, placeholder, aria-label or the nearest preceding text. Returns what changed.',
-    inputSchema: schema({ ...LOCATE, label: { type: 'string', description: 'Label of the field.' }, text: { type: 'string', description: 'Text to type.' }, submit: { type: 'boolean' } }, ['text']),
+    description: 'Focus a field (ref, selector, label, or saved target), replace its content with text, and optionally press Enter. cell=<text> (with grid=<container>, optionally col=<header>) clicks that grid cell first and types into the editor that appears, for SmartGWT grids whose editor id changes on every click. label matches the <label>, placeholder, aria-label or the nearest preceding text. Returns what changed.',
+    inputSchema: schema({ ...LOCATE, grid: GRID_LOCATE.grid!, col: GRID_LOCATE.col!, cell: { type: 'string', description: 'Text of the grid cell to edit: it is clicked and the editor that appears gets the text.' }, label: { type: 'string', description: 'Label of the field.' }, text: { type: 'string', description: 'Text to type.' }, submit: { type: 'boolean' } }, ['text']),
     run: guard(async (a, ctx) => {
       const { tab, session } = await pageSession(ctx, a);
-      const loc = await locatorOf(session, ctx, a, null);
-      if (!loc.ref && !loc.selector && !loc.label) return failResult('Pass ref, selector, label or target.');
+      const cell = str(a, 'cell');
+      const loc = cell ? ({ row: cell, grid: str(a, 'grid'), col: str(a, 'col'), scope: str(a, 'scope') } as Locator) : await locatorOf(session, ctx, a, null);
+      if (!cell && !loc.ref && !loc.selector && !loc.label) return failResult('Pass ref, selector, label, cell or target.');
       return textResult(
         await withEffect(session, tab, ctx, async () => {
-          const { ref } = await actionableFor(session, loc, 'field', await resolve(session, loc, 'field'), timeoutOf(a));
+          let ref: string;
+          if (cell) {
+            const got = await actionableFor(session, loc, 'click', await resolve(session, loc, 'click'), timeoutOf(a));
+            await mouseClick(session, got.p);
+            let ed: { ref?: string; error?: string } = {};
+            for (let k = 0; k < 8; k++) {
+              await sleep(150);
+              ed = (await page(session, `kd.editor(${JSON.stringify(got.ref)})`)) as { ref?: string; error?: string };
+              if (ed.ref) break;
+              if (k === 3) await mouseClick(session, got.p);
+            }
+            if (!ed.ref) throw new Error(ed.error ?? 'No editor appeared');
+            ref = ed.ref;
+          } else ref = (await actionableFor(session, loc, 'field', await resolve(session, loc, 'field'), timeoutOf(a))).ref;
           await page(session, `kd.focus(${JSON.stringify(ref)}, true)`);
           const text = String(a.text ?? '');
           if (text === '') await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 });

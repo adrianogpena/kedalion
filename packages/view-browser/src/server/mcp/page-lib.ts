@@ -4,8 +4,8 @@
  * navigation invalidate them. Text is never passed through querySelector.
  */
 export const PAGE_LIB = String.raw`(() => {
-if (window.__kd && window.__kd.v === 5) return window.__kd;
-const kd = { v: 5, els: [], map: new WeakMap(), last: [] };
+if (window.__kd && window.__kd.v === 6) return window.__kd;
+const kd = { v: 6, els: [], map: new WeakMap(), last: [] };
 window.__kd = kd;
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const vis = (el) => {
@@ -39,6 +39,18 @@ kd.desc = (el) => {
   if (!el) return 'nothing';
   const t = textOf(el);
   return '<' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '>' + (t ? ' "' + cut(t, 60) + '"' : '');
+};
+const iconOf = (el) => {
+  const nm = (u) => { const m = /([^/\\?#]+?)(?:\.[a-z0-9]+)?(?:[?#].*)?$/i.exec(u || ''); return m ? m[1].replace(/^icon[_-]?/i, '').replace(/_(\d+|over|down|disabled|selected)\b.*$/i, '').toLowerCase() : ''; };
+  const own = (e) => {
+    if (e.tagName === 'IMG') return clean(e.getAttribute('alt') || e.getAttribute('title') || '') || nm(e.currentSrc || e.getAttribute('src'));
+    const m = /url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle(e).backgroundImage || '');
+    return m && !m[1].startsWith('data:') ? nm(m[1]) : '';
+  };
+  let n = own(el);
+  if (!n) for (const c of el.querySelectorAll('img')) { n = own(c); if (n) break; }
+  if (!n) n = clean(el.getAttribute('aria-label') || el.getAttribute('title') || '');
+  return n;
 };
 const CLICK = 'a[href],button,summary,select,input[type=button],input[type=submit],input[type=reset],input[type=checkbox],input[type=radio],[role=button],[role=link],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=option],[role=treeitem],[role=checkbox],[role=switch],[onclick]';
 const clickable = (el) => {
@@ -106,6 +118,10 @@ kd.collect = (kind, scope, exclude) => {
   const ex = exclude ? kd.byRef(exclude) : null;
   const all = [...root.querySelectorAll(kind === 'text' ? '*' : 'td,div,span,li,a,button,input,select,textarea,summary,img,i,[role],[onclick],[contenteditable]')];
   let els;
+  if (kind === 'icon') {
+    els = all.filter((e) => vis(e) && !textOf(e) && iconOf(e) && (e.tagName === 'IMG' || clickable(e) || (e.parentElement && e.parentElement.matches('td,div,span') && e.parentElement.children.length === 1)));
+    return els.filter((e) => !els.some((o) => o !== e && o.contains(e) && iconOf(o) === iconOf(e)));
+  }
   if (kind === 'click') els = all.filter((e) => vis(e) && clickable(e));
   else if (kind === 'field') els = all.filter((e) => e.matches(FIELD) && vis(e));
   else els = all.filter((e) => !/^(SCRIPT|STYLE|NOSCRIPT|HTML|BODY|HEAD)$/.test(e.tagName) && vis(e) && !(ex && (e === ex || ex.contains(e))) && textOf(e).length > 0 && textOf(e).length <= 120);
@@ -126,8 +142,8 @@ kd.cands = (kind, scope, exclude) => {
   kd.last = els;
   return els.map((el, i) => {
     const t = textOf(el);
-    const texts = kind === 'field' ? fieldTexts(el) : [t, clean(el.getAttribute('aria-label')), clean(el.getAttribute('title'))].filter(Boolean);
-    return { i, tag: el.tagName.toLowerCase(), text: kind === 'field' ? (texts[0] ?? '') : cut(t, 80), texts, ...rectOf(el) };
+    const texts = kind === 'field' ? fieldTexts(el) : kind === 'icon' ? [iconOf(el)] : [t, clean(el.getAttribute('aria-label')), clean(el.getAttribute('title'))].filter(Boolean);
+    return { i, tag: el.tagName.toLowerCase(), text: kind === 'field' || kind === 'icon' ? (texts[0] ?? '') : cut(t, 80), texts, ...rectOf(el) };
   });
 };
 kd.refs = (idx) => idx.map((i) => kd.ref(kd.last[i]));
@@ -399,19 +415,31 @@ kd.markdown = (scope, main) => {
   walk(root === document ? document.body : root);
   return { title: document.title, url: location.href, markdown: blocks.join('\n\n') };
 };
-kd.grids = (scope, main) => {
+kd.gridTables = (root) => {
+  const base = root === document ? document.body : root;
+  if (base.matches && base.matches('table')) return [base, ...base.querySelectorAll('table')];
+  const inner = base.querySelectorAll('table');
+  if (!inner.length && base.closest) { const t = base.closest('table'); if (t) return [t]; }
+  return [...inner];
+};
+kd.grids = (scope, main, minRows) => {
   const root = kd.rootOf(scope, main);
   if (!root) return { error: 'No container matches scope: ' + scope };
-  const base = root === document ? document.body : root;
+  const min = minRows === undefined || minRows === null ? (scope || main ? 1 : 2) : minRows;
   const cellText = (c) => cut(clean(c.innerText ?? c.textContent).replace(/\t/g, ' '), 200);
   const grids = [];
-  for (const t of base.querySelectorAll('table')) {
+  const skipped = [];
+  for (const t of kd.gridTables(root)) {
     if (!vis(t) || t.querySelector('table') || !t.rows.length) continue;
     const rows = [...t.rows].filter(vis).slice(0, 500).map((r) => [...r.cells].map(cellText)).filter((r) => r.some(Boolean));
     if (!rows.length) continue;
     const cols = Math.max(...rows.map((r) => r.length));
     const smart = /listTable|gridBody|isc_/.test(t.className + ' ' + t.id) || !!t.closest('[eventproxy]');
     if (cols < 2 && !smart) continue;
+    let owner = t;
+    while (owner && !owner.id) owner = owner.parentElement;
+    const name = owner ? '#' + owner.id : 'table';
+    if (rows.length < min) { skipped.push(name); continue; }
     let headers = [...t.querySelectorAll('th')].filter(vis).map(cellText);
     if (!headers.length) {
       for (let p = t.parentElement, d = 0; p && d < 8 && !headers.length; p = p.parentElement, d++) {
@@ -421,13 +449,52 @@ kd.grids = (scope, main) => {
         headers = uniq.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(cellText);
       }
     }
-    let owner = t;
-    while (owner && !owner.id) owner = owner.parentElement;
-    grids.push({ name: owner ? '#' + owner.id : 'table', headers, rows, cols });
+    grids.push({ name, headers, rows, cols });
   }
-  return { grids };
+  return { grids, skipped };
 };
-kd.snapshot = (scope, withClickable, main, withImages, withGrids) => {
+kd.cellOf = (scope, rowText, col) => {
+  const root = scope ? kd.scopeEl(scope) : document;
+  if (!root) return { error: 'No container matches grid: ' + scope };
+  const q = clean(rowText).toLowerCase();
+  const norm = (c) => clean(c.innerText ?? c.textContent).toLowerCase();
+  let best = null;
+  for (const t of kd.gridTables(root)) {
+    if (!vis(t)) continue;
+    for (const r of t.rows) {
+      if (!vis(r)) continue;
+      const cells = [...r.cells];
+      const hit = cells.find((c) => norm(c) === q) || cells.find((c) => norm(c).includes(q));
+      if (!hit) continue;
+      const exact = norm(hit) === q;
+      if (!best || (exact && !best.exact)) best = { hit, cells, exact, t };
+    }
+  }
+  if (!best) return { error: 'No row with a cell "' + rowText + '" in ' + (scope || 'the page') };
+  let target = best.hit;
+  if (col) {
+    const want = col.toLowerCase();
+    const heads = [...document.querySelectorAll('[class*=headerButton],th')].filter((h) => vis(h) && clean(h.innerText).toLowerCase() === want);
+    const centers = heads.map((h) => { const b = h.getBoundingClientRect(); return b.left + b.width / 2; });
+    target = null;
+    for (const x of centers) {
+      target = best.cells.find((c) => { const b = c.getBoundingClientRect(); return b.left <= x && b.right >= x; });
+      if (target) break;
+    }
+    if (!target) return { error: 'No column "' + col + '" in that row' };
+  }
+  return { ref: kd.ref(target) };
+};
+kd.editor = (ref) => {
+  const a = document.activeElement;
+  if (a && a !== document.body && a.matches('input,textarea,[contenteditable]') && vis(a)) return { ref: kd.ref(a) };
+  const cell = ref ? kd.byRef(ref) : null;
+  const top = cell && cell.closest('table') && cell.closest('table').parentElement;
+  const scope = top || document;
+  const f = [...scope.querySelectorAll('input:not([type=hidden]):not([type=checkbox]),textarea')].filter(vis).pop();
+  return f ? { ref: kd.ref(f) } : { error: 'No editor appeared after clicking the cell' };
+};
+kd.snapshot = (scope, withClickable, main, withImages, withGrids, minRows) => {
   kd.reset();
   const root = kd.rootOf(scope, main);
   if (!root) return { error: 'No container matches scope: ' + scope };
@@ -448,8 +515,8 @@ kd.snapshot = (scope, withClickable, main, withImages, withGrids) => {
       const value = isButton ? undefined : type === 'password' ? (f.value ? '***' : '') : type === 'checkbox' || type === 'radio' ? (f.checked ? 'checked' : 'unchecked') : String(f.value ?? '');
       return { tag, type, name: f.getAttribute('name') || undefined, label: isButton ? clean(f.textContent || f.value) : labelOf(f), value, selector: css(f), ref: kd.ref(f) };
     }),
-    clickable: withClickable ? kd.collect('click', root).filter((el) => textOf(el) || el.matches('input,select,textarea')).slice(0, 400).map((el) => ({ ref: kd.ref(el), tag: el.tagName.toLowerCase(), text: cut(textOf(el), 80), state: stateOf(el), sig: el.tagName + (el.type ? '[' + el.type + ']' : '') + '.' + (typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') })) : undefined,
-    grids: withGrids ? kd.grids(scope, main).grids : undefined,
+    clickable: withClickable ? (() => { const cl = kd.collect('click', root); return [...cl, ...kd.collect('icon', root).filter((e) => !cl.includes(e))]; })().filter((el) => textOf(el) || iconOf(el) || el.matches('input,select,textarea')).slice(0, 400).map((el) => ({ ref: kd.ref(el), tag: el.tagName.toLowerCase(), text: textOf(el) ? cut(textOf(el), 80) : 'icon:' + iconOf(el), pos: textOf(el) ? undefined : rectOf(el), state: stateOf(el), sig: el.tagName + (el.type ? '[' + el.type + ']' : '') + '.' + (typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') })) : undefined,
+    grids: withGrids ? kd.grids(scope, main, minRows).grids : undefined, gridsSkipped: withGrids ? kd.grids(scope, main, minRows).skipped : undefined,
     images: withImages ? kd.images(scope, main) : undefined,
     challenge: kd.challenge() || undefined,
     text: clean(base?.innerText),
