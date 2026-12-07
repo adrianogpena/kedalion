@@ -1,0 +1,25 @@
+name: Spike S5
+on:
+  push:
+    branches: [spikes]
+    paths: ['s5/**', '.github/workflows/s5.yml']
+permissions:
+  contents: read
+jobs:
+  s5:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: sw_vers
+      - run: npm ci
+        working-directory: s5
+      - run: npx playwright install chromium webkit
+        working-directory: s5
+      - run: node check.mjs
+        working-directory: s5
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: s5-result
+          path: s5/result.json

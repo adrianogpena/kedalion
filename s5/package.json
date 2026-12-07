@@ -1,0 +1,6 @@
+{
+  "name": "kedalion-spike-s5",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright": "1.65.2" }
+}
