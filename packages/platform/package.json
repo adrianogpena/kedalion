@@ -1,0 +1,7 @@
+{
+  "name": "@kedalion/platform",
+  "private": true,
+  "type": "module",
+  "exports": { "./*": "./src/*.ts" },
+  "dependencies": { "@kedalion/core": "workspace:*", "webview-bun": "2.4.0" }
+}

@@ -1,0 +1,6 @@
+node_modules
+app/web/dist
+*.kd-tmp
+.env*
+coverage
+*.log
