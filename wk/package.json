@@ -1,0 +1,7 @@
+{
+  "name": "kedalion-spike-wk",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "bun run.ts" },
+  "dependencies": { "webview-bun": "2.4.0" }
+}

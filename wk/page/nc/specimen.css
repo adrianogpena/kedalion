@@ -1,0 +1,18 @@
+@layer nc.utilities{
+.nc-trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-mono{font-family:var(--font-mono);font-size:.92em}
+.nc-toasts.spec{position:static;display:flex;inline-size:100%;max-inline-size:460px;align-items:flex-start}
+dialog.spec[open]{position:static;margin:0;inset:auto;width:100%;max-width:460px;max-height:none}
+.spec-wrap{display:flex;justify-content:center;padding:var(--sp-4);background:var(--scrim);border-radius:var(--r-3)}
+.nc-top .nc-depths{flex-wrap:nowrap;gap:var(--sp-1);align-items:center}
+.nc-top .nc-depths legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nc-top .nc-depths label{grid-auto-flow:column;padding:var(--sp-1) var(--sp-2);gap:var(--sp-2);font-size:var(--t-xs)}
+.nc-top .nc-depth-swatch{width:18px;height:14px}
+.nc-top .nc-check{font-size:var(--t-xs)}
+.spec-h{margin-top:var(--sp-4)}
+.spec-sec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--sp-4);align-items:start}
+.nc-field.bad .nc-input{border-color:var(--crit)}
+.row{display:flex;align-items:center;gap:var(--sp-2)}
+.spec-pad{padding:var(--sp-4)}
+}
+.nc-main{position:relative}
