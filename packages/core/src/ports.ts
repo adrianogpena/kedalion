@@ -59,6 +59,27 @@ export interface StorePort {
   swapRestorePending(home: string): SwapResult;
 }
 
+/** Writes config.json (atomic, mode 0600); implemented by the store package. */
+export interface ConfigWriter {
+  write(file: string, value: unknown): void | Promise<void>;
+}
+
+export interface ToastInput {
+  title?: string;
+  body: string;
+  path?: string;
+  url?: string;
+  scope?: string;
+  launch?: string;
+  force?: boolean;
+}
+
+/** OS services the core context needs: the browser and the toast. */
+export interface DesktopPort {
+  openExternal(url: string): void | Promise<void>;
+  notify(view: string, toast: ToastInput): void;
+}
+
 export class DbUnreadable extends Error {
   override name = "DbUnreadable";
 }
