@@ -1,9 +1,0 @@
-.agents-panel-scratchpad { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.agents-panel-scratchpad { overflow: auto; }
-.agents-scratchpad { display: flex; flex-direction: column; gap: 6px; padding: 8px; min-height: 0; }
-.agents-scratchpad-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.agents-scratchpad-todo { display: flex; align-items: center; gap: 6px; }
-.agents-scratchpad-todo[data-done='true'] .agents-scratchpad-text { text-decoration: line-through; opacity: 0.6; }
-.agents-scratchpad-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.agents-scratchpad-add { display: flex; gap: 4px; }
-.agents-scratchpad-input { flex: 1; min-width: 0; }
