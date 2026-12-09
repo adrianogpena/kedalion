@@ -1,0 +1,55 @@
+// The shell-host interface: what the app shell needs from a native window layer. The app shell (build step 7) wires an
+// implementation in: win/window.ts (a Worker per window), mac/window.ts (main-thread window).
+// Not here: toasts are notifier.ts, the quit guard is core's. This interface only reports the OS signals (window closed,
+// webview crashed, end of session) and the shell decides what to do.
+import type { EndOfSessionHandler } from "./end-of-session";
+
+/** Window geometry in virtual-screen pixels; `w`/`h` are the restored size when `maximized`. */
+export interface WindowPlacement {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  maximized: boolean;
+}
+
+export interface OpenWindowOptions {
+  /** Unique per window; a pop-out uses its view id. */
+  id: string;
+  url: string;
+  title: string;
+  /** Path to a .ico file for the title bar and taskbar (Windows). */
+  icon?: string;
+  /** Restored on open. Omitted: the default size, centred by the OS. */
+  placement?: WindowPlacement;
+}
+
+export interface WindowHandle {
+  readonly id: string;
+  /** Brings the window to the front. No-op until the native window exists. */
+  focus(): void;
+  show(): void;
+  /** Asks the window to close (same path as the user's close button: onClose fires after). */
+  close(): void;
+  setTitle(title: string): void;
+  /** Zoom factor of the page (1 = 100%). Windows only; elsewhere ignored. */
+  setZoom(factor: number): void;
+  /** Last known geometry: live while the window exists, the one at close afterwards. */
+  placement(): WindowPlacement;
+  /** Runs once the window is gone (immediately if it already is). */
+  onClose(cb: () => void): void;
+  /** Runs when the webview's process died (the window may stay on screen, blank). */
+  onCrash(cb: () => void): void;
+}
+
+export interface ShellHost {
+  /** False where no native window can be created (headless). */
+  readonly supportsNativeWindow: boolean;
+  openWindow(opts: OpenWindowOptions): WindowHandle;
+  /** Registers the OS logoff/shutdown handler: `query()` resolving means the session may end, rejecting vetoes it; `end(confirmed)` follows. */
+  onEndOfSession(handler: EndOfSessionHandler): void;
+  /** A blocking error box (Windows) or stderr, for failures before any window exists. */
+  showError(title: string, message: string): void;
+}
+
+export type { EndOfSessionHandler };
