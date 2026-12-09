@@ -20,8 +20,21 @@ export interface VaultPort {
   values(): string[];
 }
 
+export interface ServeOptions {
+  port: number;
+  fetch(req: Request, server: unknown): Response | undefined | Promise<Response | undefined>;
+  websocket?: unknown;
+}
+
+export interface ServerHandle {
+  port: number;
+  stop(): void;
+}
+
 export interface PlatformPort {
   paths: { appHome: string; downloads: string };
+  /** Binds 127.0.0.1 only; port 0 picks a free port. A busy port rejects with `code: "EADDRINUSE"`. */
+  serve(opts: ServeOptions): ServerHandle | Promise<ServerHandle>;
   json: {
     read<T>(file: string, accept?: (value: unknown) => value is T): T | undefined;
     write(file: string, value: unknown, opts?: { mode?: number }): void;
