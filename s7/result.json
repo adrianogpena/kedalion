@@ -1,0 +1,142 @@
+{
+  "files": 1000,
+  "lines": 295309,
+  "bun": "1.4.5",
+  "busy": 0,
+  "lagP95Ms": 2848.16,
+  "totalsEqual": true,
+  "chunk": 25,
+  "mode": "post",
+  "pass": false,
+  "runs": [
+    {
+      "first": {
+        "chunk": 100,
+        "mode": "write",
+        "ms": 1156,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 29,
+        "lagP50Ms": 1.17,
+        "lagP95Ms": 128.34,
+        "lagMaxMs": 138.85,
+        "ticks": 30
+      },
+      "second": {
+        "chunk": 100,
+        "mode": "write",
+        "ms": 1598,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 26,
+        "lagP50Ms": 1.21,
+        "lagP95Ms": 134.67,
+        "lagMaxMs": 151.35,
+        "ticks": 27
+      },
+      "before": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "after": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "totalsEqual": true,
+      "toolCalls": 55,
+      "fail": true
+    },
+    {
+      "first": {
+        "chunk": 25,
+        "mode": "write",
+        "ms": 3418,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 24,
+        "lagP50Ms": 1.02,
+        "lagP95Ms": 1077.58,
+        "lagMaxMs": 1184.05,
+        "ticks": 25
+      },
+      "second": {
+        "chunk": 25,
+        "mode": "write",
+        "ms": 5593,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 4,
+        "lagP50Ms": 1.02,
+        "lagP95Ms": 5437.97,
+        "lagMaxMs": 5437.97,
+        "ticks": 5
+      },
+      "before": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "after": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "totalsEqual": true,
+      "toolCalls": 28,
+      "fail": true
+    },
+    {
+      "first": {
+        "chunk": 25,
+        "mode": "post",
+        "ms": 2868,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 1,
+        "lagP50Ms": 2848.16,
+        "lagP95Ms": 2848.16,
+        "lagMaxMs": 2848.16,
+        "ticks": 2
+      },
+      "second": {
+        "chunk": 25,
+        "mode": "post",
+        "ms": 5184,
+        "busy": 0,
+        "other": 0,
+        "toolRows": 1,
+        "lagP50Ms": 5163.06,
+        "lagP95Ms": 5163.06,
+        "lagMaxMs": 5163.06,
+        "ticks": 2
+      },
+      "before": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "after": {
+        "msgs": 124876,
+        "msgIn": 316380959,
+        "msgOut": 127032761,
+        "dayIn": 316380959,
+        "dayOut": 127032761
+      },
+      "totalsEqual": true,
+      "toolCalls": 2,
+      "fail": true
+    }
+  ]
+}
