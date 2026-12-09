@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "info": {
+    "harnessPid": 35760,
+    "edgePid": 37792,
+    "product": "Edg/158.0.4370.61",
+    "job": true
+  },
+  "edgeAliveBefore": true,
+  "edgeAliveAfterHarnessKilled": false,
+  "stepMs": 4929
+}

@@ -1,0 +1,29 @@
+{
+  "pass": false,
+  "note": "Bun.spawn extra stdio gives only numeric ids that are not usable fds; node:child_process is the channel",
+  "probe": {
+    "bun": "1.4.5",
+    "spawned": true,
+    "stdioKeys": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "stdioTypes": [
+      "null",
+      "null",
+      "null",
+      "Number",
+      "Number"
+    ],
+    "fds": [
+      488,
+      476
+    ],
+    "write": "EBADF: bad file descriptor, write",
+    "answer": "readerr EBADF: bad file descriptor, read"
+  },
+  "stepMs": 91
+}

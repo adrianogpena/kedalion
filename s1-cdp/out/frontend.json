@@ -1,0 +1,47 @@
+{
+  "edgeDir": "C:/Program Files (x86)/Microsoft/Edge/Application",
+  "inspectorFolder": false,
+  "files": {
+    "/devtools/inspector.html": {
+      "status": 200,
+      "type": "text/html",
+      "bytes": 1196
+    },
+    "/devtools/devtools_app.html": {
+      "status": 200,
+      "type": "text/html",
+      "bytes": 1202
+    },
+    "/devtools/js_app.html": {
+      "status": 200,
+      "type": "text/html",
+      "bytes": 1190
+    },
+    "/devtools/inspector.js": {
+      "status": 200,
+      "type": "text/javascript",
+      "bytes": 0
+    },
+    "/devtools/devtools_compatibility.js": {
+      "status": 200,
+      "type": "text/javascript",
+      "bytes": 76941
+    }
+  },
+  "packaged": {
+    "resources.pak": 37612814,
+    "msedge.dll": 385876808,
+    "msedge_100_percent.pak": 1180010,
+    "Edge.dat": 12288
+  },
+  "servedByPortModeEdge": true,
+  "viewerProbe": "{\"title\":\"DevTools - data:text/html,<title>debugged</title><h1>hello</h1>\",\"panes\":2,\"body\":\"DevTools is undocked\",\"shadow\":true}",
+  "relayed": {
+    "toBrowser": 65,
+    "toFrontend": 36
+  },
+  "loadedAgainstPipeRelay": true,
+  "pass": true,
+  "note": "no resources/inspector folder: frontend is packed in msedge.dll/pak; assets are obtained only through a port-mode Edge /devtools/ route (or the DevTools frontend of a spawned port-mode helper)",
+  "stepMs": 10679
+}

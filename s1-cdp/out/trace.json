@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "recordedSeconds": 60.12,
+  "endToCompleteMs": 7734,
+  "dataCollectedChunks": 2671,
+  "dataCollectedChars": 76688087,
+  "pingsDuringTrace": 60,
+  "tracingComplete": true,
+  "errors": [],
+  "stepMs": 79197
+}

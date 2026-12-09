@@ -1,0 +1,9 @@
+{
+  "pass": true,
+  "foreignOrigin": "refused",
+  "noOrigin": "accepted: {\"id\":1,\"result\":{\"protocolVersion\":\"1.3\",\"product\":\"Edg/158",
+  "noOriginAccepted": true,
+  "jsonVersionWithForeignOrigin": 200,
+  "port": "50322",
+  "stepMs": 1172
+}

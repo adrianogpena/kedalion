@@ -1,0 +1,8 @@
+{
+  "pass": true,
+  "how": "auto",
+  "frameText": "inner",
+  "crossOrigin": "127.0.0.1:54531 -> localhost:54530",
+  "errors": [],
+  "stepMs": 1337
+}
