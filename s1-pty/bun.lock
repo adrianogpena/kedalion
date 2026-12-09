@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "kedalion-spike-s1-pty",
+      "dependencies": {
+        "oracledb": "26.1.0",
+      },
+    },
+  },
+  "packages": {
+    "oracledb": ["oracledb@26.1.0", "", { "hasInstallScript": true }, "sha512-pfxAMA9WrUU/vjTpbWEvB3y/XyKz5dnJRgcGnMDWVJricDqXUt1vjrYmPGiBesQrlOBbJMw+HD29aLdANnzu+Q=="],
+  }
+}
