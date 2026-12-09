@@ -1,0 +1,115 @@
+{
+ "date": "2026-12-09T16:19:18.961Z",
+ "bun": "1.4.5",
+ "webviewBun": "2.4.0",
+ "windowHandle": {
+  "viaUnsafeWindowHandle": true
+ },
+ "endSession": {
+  "simulatedOnWorker": true,
+  "arrivedOnThread": "worker",
+  "queryEndSession": {
+   "returned": 1,
+   "result": 1
+  },
+  "endSessionCancelled": {
+   "returned": 1,
+   "result": 0
+  },
+  "windowSurvivedSimulation": true,
+  "realLogoff": "pending: user runs run-logoff.cmd (g8 instructions)"
+ },
+ "userClose": {
+  "logged": [
+   "WM_CLOSE"
+  ],
+  "onlyWmClose": true,
+  "runReturned": true
+ },
+ "webview2Crash": {
+  "processFailedFired": true,
+  "kinds": [
+   0
+  ],
+  "subscribed": true,
+  "isWindowAfterKill": 1,
+  "runReturnedAfterKill": false,
+  "wsClosedAfterKill": true
+ },
+ "toast": {
+  "aumid": "Kedalion.Spike",
+  "installed": true,
+  "getStartApps": "",
+  "toast": {
+   "code": 0,
+   "out": "setting=Enabled shown",
+   "err": "#< CLIXML\r\n<Objs Version=\"1.1.0.1\" xmlns=\"http://schemas.microsoft.com/powershell/2004/04\"><Obj S=\"progress\" RefId=\"0\"><TN RefId=\"0\"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N=\"SourceId\">1</I64><PR N=\"Record\"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>"
+  },
+  "removed": {
+   "key": true,
+   "links": [
+    true,
+    true
+   ]
+  },
+  "startAppsAfter": "1"
+ },
+ "phases": {
+  "endsession": {
+   "mode": "endsession",
+   "hwnd": "200116",
+   "wsOpened": 1,
+   "queryEndSession": {
+    "returned": 1,
+    "result": 1
+   },
+   "endSessionCancelled": {
+    "returned": 1,
+    "result": 0
+   },
+   "isWindowAfter": 1,
+   "closedAfter": false
+  },
+  "close": {
+   "mode": "close",
+   "hwnd": "200096",
+   "wsOpened": 1,
+   "postClose": 1,
+   "closedAfter": true,
+   "isWindowAfter": 0
+  },
+  "crash": {
+   "mode": "crash",
+   "hwnd": "200028",
+   "wsOpened": 1,
+   "childPids": [
+    "40348"
+   ],
+   "taskkillExit": [
+    0
+   ],
+   "wsClosedAfterKill": true,
+   "isWindowAfter": 1,
+   "runReturned": false,
+   "runReturnedAfter1s": false
+  },
+  "toast": {
+   "aumid": "Kedalion.Spike",
+   "installed": true,
+   "getStartApps": "",
+   "toast": {
+    "code": 0,
+    "out": "setting=Enabled shown",
+    "err": "#< CLIXML\r\n<Objs Version=\"1.1.0.1\" xmlns=\"http://schemas.microsoft.com/powershell/2004/04\"><Obj S=\"progress\" RefId=\"0\"><TN RefId=\"0\"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N=\"SourceId\">1</I64><PR N=\"Record\"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>"
+   },
+   "removed": {
+    "key": true,
+    "links": [
+     true,
+     true
+    ]
+   },
+   "startAppsAfter": "1"
+  }
+ }
+}
