@@ -5,6 +5,7 @@ import { z } from "zod";
 import { destructiveStatements } from "./destructive";
 import { checkSaveTo, clamp, jsonRows, planText, saveFile, tsv, tsvRow, writeReason } from "./format";
 import { sqlSessions } from "./host";
+import { appendSqlLog } from "./log";
 import { clearSchemaCache, currentOwner, MAX_TABLE_NAMES, queryExplain, querySchema, queryTable, splitName, tableNames, type TableDetails } from "./introspect";
 import { prepareSql, statementKind } from "./prepare";
 import type { SessionManager } from "./sessions";
@@ -74,11 +75,11 @@ async function withHints(e: unknown, p: Picked, sql: string, signal: AbortSignal
 }
 
 function record(ctx: ToolCtx, p: Picked, sql: string, write: boolean, started: number, rows: number | null, error: string | null): void {
-  try {
-    p.store.sqlLog.append({ source: "mcp", caller: ctx.caller.launchId ?? "anonymous", write, connectionId: p.conn.id, sql, at: started, ms: Date.now() - started, rows, error });
-  } catch (e) {
-    ctx.log.warn(`sql_log append failed: ${e instanceof Error ? e.message : String(e)}`);
-  }
+  appendSqlLog(
+    p.store,
+    { source: "mcp", caller: ctx.caller.launchId ?? "anonymous", write, connectionId: p.conn.id, sql, at: started, ms: Date.now() - started, rows, error },
+    (m) => ctx.log.warn(m),
+  );
 }
 
 const plural = (n: number) => `${n} row${n === 1 ? "" : "s"}`;

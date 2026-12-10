@@ -45,6 +45,8 @@ export interface UiRun {
 export interface UiStatus {
   connected: boolean;
   pending: boolean;
+  /** A statement is executing or a result stream is open. */
+  busy: boolean;
   /** Epoch ms of the first uncommitted change. */
   since: number | null;
 }
@@ -78,6 +80,7 @@ interface UiSession {
   conn: DbConnection | null;
   tail: Promise<void>;
   since: number | null;
+  holders: number;
 }
 
 const MCP_CONNECTIONS = 2;
@@ -257,7 +260,7 @@ export class SessionManager {
   private session(id: string): UiSession {
     let s = this.uis.get(id);
     if (!s) {
-      s = { conn: null, tail: Promise.resolve(), since: null };
+      s = { conn: null, tail: Promise.resolve(), since: null, holders: 0 };
       this.uis.set(id, s);
     }
     return s;
@@ -267,7 +270,16 @@ export class SessionManager {
     const prev = s.tail;
     let release!: () => void;
     s.tail = new Promise<void>((r) => (release = r));
-    return prev.then(() => release);
+    s.holders++;
+    return prev.then(() => {
+      let freed = false;
+      return () => {
+        if (freed) return;
+        freed = true;
+        s.holders--;
+        release();
+      };
+    });
   }
 
   /** The session's connection; a lost one with pending changes is reported once, never silently replaced. */
@@ -312,7 +324,7 @@ export class SessionManager {
         if (!stmt) return { kind: "empty", result: null };
         const kind = statementKind(stmt);
         const conn = await this.uiConn(s, creds);
-        const result = await this.guard(conn, creds, stmt, opts, () => conn.execute(stmt, [], opts));
+        const result = await this.guard(conn, creds, stmt, opts, () => conn.execute(stmt, opts?.binds ?? [], opts));
         this.track(s, kind);
         return { kind, result };
       }),
@@ -333,7 +345,7 @@ export class SessionManager {
         const stmt = prepareSql(sql);
         if (!stmt) throw new AppError("invalid", "empty", "The statement is empty.");
         const conn = await this.uiConn(s, creds);
-        const stream = await this.guard(conn, creds, stmt, opts, () => conn.queryStream(stmt, [], opts));
+        const stream = await this.guard(conn, creds, stmt, opts, () => conn.queryStream(stmt, opts?.binds ?? [], opts));
         const rows = (async function* () {
           try {
             yield* stream.rows;
@@ -368,7 +380,7 @@ export class SessionManager {
 
     status: (connectionId: string): UiStatus => {
       const s = this.uis.get(connectionId);
-      return { connected: !!s?.conn, pending: s?.since != null, since: s?.since ?? null };
+      return { connected: !!s?.conn, pending: s?.since != null, busy: (s?.holders ?? 0) > 0, since: s?.since ?? null };
     },
 
     /** Rolls back and closes the session. */
@@ -419,6 +431,17 @@ export class SessionManager {
     this.pools.delete(connectionId);
     for (const slot of pool?.slots ?? []) if (slot.conn) quiet(slot.conn.close());
     await this.closeUi(connectionId);
+  }
+
+  /** Rolls back and closes every `ui` session. */
+  async closeUis(): Promise<void> {
+    for (const id of [...this.uis.keys()]) await this.closeUi(id);
+  }
+
+  /** Opens and closes a connection with the given credentials (the Settings > Data test). */
+  async test(creds: SessionCreds): Promise<void> {
+    const conn = await this.open(creds);
+    await conn.close().catch(() => {});
   }
 
   async closeAll(): Promise<void> {

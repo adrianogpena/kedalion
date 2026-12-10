@@ -91,8 +91,7 @@ export class FakeConnection implements DbConnection {
   }
 
   async queryStream(sql: string) {
-    await this.execute(sql);
-    const rows = this.rows;
+    const rows = (await this.execute(sql)).rows;
     return {
       columns: [{ name: "C", type: "number" as const, timestamp: false }],
       rows: (async function* () {

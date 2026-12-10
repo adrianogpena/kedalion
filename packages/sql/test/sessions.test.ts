@@ -232,11 +232,11 @@ describe("ui session", () => {
   test("DML sets pending with an age, commit clears it", async () => {
     let now = 1000;
     mgr = new SessionManager({ creds: async () => creds(), connect: driver.connect, now: () => now });
-    expect(mgr.ui.status("c1")).toEqual({ connected: false, pending: false, since: null });
+    expect(mgr.ui.status("c1")).toEqual({ connected: false, pending: false, busy: false, since: null });
     await mgr.ui.run("c1", "insert into t values (1)");
     now = 5000;
     await mgr.ui.run("c1", "update t set a = 2");
-    expect(mgr.ui.status("c1")).toEqual({ connected: true, pending: true, since: 1000 });
+    expect(mgr.ui.status("c1")).toEqual({ connected: true, pending: true, busy: false, since: 1000 });
     expect(mgr.pending()).toEqual([{ connectionId: "c1", since: 1000 }]);
     await mgr.ui.commit("c1");
     expect(mgr.ui.status("c1").pending).toBe(false);

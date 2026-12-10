@@ -20,6 +20,8 @@ export interface ExecResult {
 export interface ExecOpts {
   maxRows?: number;
   signal?: AbortSignal;
+  /** Positional bind values. */
+  binds?: unknown[];
 }
 
 export interface RowStream {
