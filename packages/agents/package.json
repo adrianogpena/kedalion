@@ -1,0 +1,19 @@
+{
+  "name": "@kedalion/agents",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/proc": "workspace:*",
+    "@kedalion/store": "workspace:*",
+    "@kedalion/terminal": "workspace:*",
+    "@kedalion/git": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

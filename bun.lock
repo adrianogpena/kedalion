@@ -9,6 +9,19 @@
         "typescript": "7.0.2",
       },
     },
+    "packages/agents": {
+      "name": "@kedalion/agents",
+      "dependencies": {
+        "@kedalion/contract": "workspace:*",
+        "@kedalion/core": "workspace:*",
+        "@kedalion/git": "workspace:*",
+        "@kedalion/platform": "workspace:*",
+        "@kedalion/proc": "workspace:*",
+        "@kedalion/store": "workspace:*",
+        "@kedalion/terminal": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "packages/cdp": {
       "name": "@kedalion/cdp",
       "dependencies": {
@@ -169,6 +182,8 @@
   },
   "packages": {
     "7z-wasm": ["7z-wasm@1.2.0", "", { "dependencies": { "readline-sync": "^1.4.10" }, "bin": { "7z-wasm": "bin/cli" } }, "sha512-AZjtWXFleAe5nQ27JYISs70cICjO0zZr4LU45I9pXKcrhG0qiEWgq3Vjwr9JHHihFLuqgc7uSHYVn/z3vXCjdw=="],
+
+    "@kedalion/agents": ["@kedalion/agents@workspace:packages/agents"],
 
     "@kedalion/cdp": ["@kedalion/cdp@workspace:packages/cdp"],
 
