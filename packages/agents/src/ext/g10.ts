@@ -1,7 +1,11 @@
 // g10: statusline wrapper script text, launcher files, installer.
 // Spec: agents.md L135-147 (§ Statusline wrapper and installer).
 // OLD: kedalion/packages/view-agents/src/statusline/script.mjs.txt, statusline/index.ts, server/statusline-install.ts and tests.
-import { notImplemented } from "../skeleton";
+import { createInstaller, type InstallerDeps } from "../statusline/install";
+import { STATUSLINE_SCRIPT, STATUSLINE_SCRIPT_FILE } from "../statusline/script-text";
+
+export { launcherFile, launcherText, writeStatuslineFiles } from "../statusline/launcher";
+export { STATUSLINE_SCRIPT_FILE };
 
 export type InstallError = "unknownAccount" | "notRegistered" | "sharedSettings" | "invalidSettings" | "writeFailed";
 
@@ -21,14 +25,22 @@ export interface StatuslineInstaller {
 }
 
 export function statuslineScript(): string {
-  return notImplemented("g10");
+  return STATUSLINE_SCRIPT;
 }
 
-export function createStatuslineInstaller(_deps: {
+/**
+ * Files live in `<home>/statusline/`; the spool the ingest reads is `<home>/statusline/spool/spool.jsonl`.
+ * `register` allows a data home other than `defaultHome` (default `appHome()`); otherwise install/uninstall give `notRegistered`.
+ */
+export function createStatuslineInstaller(deps: {
   home: string;
   accountDir(account: string): string | undefined;
   execPath: string;
   platform?: NodeJS.Platform;
+  register?: boolean;
+  defaultHome?: string;
+  now?: () => Date;
 }): StatuslineInstaller {
-  return notImplemented("g10");
+  const full: InstallerDeps = deps;
+  return createInstaller(full);
 }
