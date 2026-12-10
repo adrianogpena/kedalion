@@ -3,17 +3,13 @@
 // files `getFiles(): FilesService` files-service.ts:55 (`rootOfPath`, `fs.locate`). Static routes over a getter (pattern core/src/module.ts:9-25).
 // OLD: kedalion/packages/view-browser/src/server/routes.ts (342 lines).
 // Design input: plans/_archive/kedalion-redesign-p2-orch-superseded/g52-browser-module.md (Step 1).
+// Code in ../routes; this file is the exported surface.
 import type { RouteImpl } from "@kedalion/core";
-import { notImplemented } from "../skeleton";
-import type { BrowserService } from "../types";
-import type { BrowserStores } from "./g1";
-import type { BrowserSockets } from "./g15";
+import { createBrowserRoutes, type RouteDeps } from "../routes";
 
-export interface RouteDeps {
-  service(): BrowserService;
-  stores(): BrowserStores;
-  sockets(): BrowserSockets;
-}
-export function browserRoutes(_deps: RouteDeps): RouteImpl[] {
-  return notImplemented("g16");
+export type { RouteDeps } from "../routes";
+export { RULE_DELAY_MAX_MS } from "../routes";
+
+export function browserRoutes(deps: RouteDeps): RouteImpl[] {
+  return createBrowserRoutes(deps);
 }
