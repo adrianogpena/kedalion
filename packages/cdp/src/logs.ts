@@ -267,11 +267,24 @@ export interface NetworkLog {
   preserve: boolean;
   /** Rough memory estimate of the kept entries with their headers, bodies and frames, in bytes (for the EventStore budget). */
   byteSize(): number;
+  /** Entries whose request or response text is still in memory, oldest first (spill candidates). */
+  residentBodies(): { id: number; bytes: number }[];
+  /** Moves the recorded texts of entry `id` to the spill store; returns the bytes freed (0 without a spill store or nothing to move). */
+  spill(id: number): number;
   on(event: "entry", cb: (e: NetworkEntry) => void): () => void;
   dispose(): void;
 }
 
+/** Store for the recorded texts that no longer fit the in-memory budget; synchronous. */
+export interface BodySpill {
+  put(key: string, text: string): void;
+  get(key: string): string | undefined;
+  drop(key: string): void;
+}
+
 interface Extra {
+  /** The recorded texts live in the spill store. */
+  spilled?: boolean;
   start: number;
   requestHeaders: Record<string, string>;
   responseHeaders: Record<string, string>;
@@ -295,7 +308,28 @@ const blockedLines = (kind: string, list: any): string[] =>
 
 const headersSize = (h: Record<string, string> | undefined) => Object.entries(h ?? {}).reduce((n, [k, v]) => n + (k.length + String(v).length) * 2, 0);
 
-export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {}): NetworkLog {
+export function createNetworkLog(session: CdpSession, opts: { cap?: number; spill?: BodySpill } = {}): NetworkLog {
+  const spill = opts.spill;
+  const spillKey = (id: number) => String(id);
+  /** Recorded texts of an entry, read back from the spill store when moved there. */
+  const texts = (id: number, x: Extra): { postData?: string; body?: string } => {
+    if (!x.spilled || !spill) return { ...(x.postData !== undefined ? { postData: x.postData } : {}), ...(x.body !== undefined ? { body: x.body } : {}) };
+    try {
+      const raw = spill.get(spillKey(id));
+      return raw ? (JSON.parse(raw) as { postData?: string; body?: string }) : {};
+    } catch {
+      return {};
+    }
+  };
+  const dropSpilled = (id: number, x: Extra | undefined) => {
+    if (!x?.spilled || !spill) return;
+    x.spilled = false;
+    try {
+      spill.drop(spillKey(id));
+    } catch {
+      // already gone
+    }
+  };
   const byRequest = new Map<string, NetworkEntry>();
   const extras = new Map<number, Extra>();
   const info = new Map<string, ExtraInfo>();
@@ -305,6 +339,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
     return i;
   };
   const ring = new Ring<NetworkEntry>(opts.cap ?? NETWORK_CAP, (e) => {
+    dropSpilled(e.id, extras.get(e.id));
     extras.delete(e.id);
     if (byRequest.get(e.requestId) === e) {
       byRequest.delete(e.requestId);
@@ -312,6 +347,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
     }
   });
   const reset = () => {
+    for (const [id, x] of extras) dropSpilled(id, x);
     ring.clear();
     byRequest.clear();
     extras.clear();
@@ -356,7 +392,8 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
       if (e.mime) d.mime = e.mime;
       if (x.frames?.length) d.frames = [...x.frames];
       if (extra?.blocked.length) d.blockedCookies = [...extra.blocked];
-      if (x.postData !== undefined) d.postData = x.postData;
+      const recordedText = texts(id, x);
+      if (recordedText.postData !== undefined) d.postData = recordedText.postData;
       else if (x.hasPostData) {
         try {
           d.postData = (await session.send("Network.getRequestPostData", { requestId: e.requestId })).postData;
@@ -378,14 +415,38 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
         } catch {
           // body not available (redirect, evicted, page navigated away)
         }
-        if (d.body === undefined && !d.base64 && x.body !== undefined) d.body = x.body;
+        if (d.body === undefined && !d.base64 && recordedText.body !== undefined) d.body = recordedText.body;
       }
       return d;
     },
     recorded(id) {
       const x = extras.get(id);
       if (!x) return undefined;
-      return { ...(x.postData !== undefined ? { postData: x.postData } : {}), ...(x.body !== undefined ? { body: x.body } : {}) };
+      return texts(id, x);
+    },
+    residentBodies() {
+      const out: { id: number; bytes: number }[] = [];
+      for (const e of ring.items) {
+        const x = extras.get(e.id);
+        const bytes = ((x?.postData?.length ?? 0) + (x?.body?.length ?? 0)) * 2;
+        if (x && !x.spilled && bytes > 0) out.push({ id: e.id, bytes });
+      }
+      return out;
+    },
+    spill(id) {
+      const x = extras.get(id);
+      if (!spill || !x || x.spilled) return 0;
+      const bytes = ((x.postData?.length ?? 0) + (x.body?.length ?? 0)) * 2;
+      if (bytes === 0) return 0;
+      try {
+        spill.put(spillKey(id), JSON.stringify({ ...(x.postData !== undefined ? { postData: x.postData } : {}), ...(x.body !== undefined ? { body: x.body } : {}) }));
+      } catch {
+        return 0;
+      }
+      x.spilled = true;
+      delete x.postData;
+      delete x.body;
+      return bytes;
     },
     clear: reset,
     byteSize() {
@@ -404,6 +465,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
     on: (_event, cb) => ring.on(cb),
     dispose() {
       for (const off of offs) off();
+      for (const [id, x] of extras) dropSpilled(id, x);
     },
   };
   const offs = [
@@ -505,7 +567,10 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
         void (async () => {
           try {
             const r = await session.send("Network.getResponseBody", { requestId: p.requestId });
-            if (!r?.base64Encoded && typeof r?.body === "string") x.body = r.body.slice(0, RECORD_BODY_LIMIT);
+            if (!r?.base64Encoded && typeof r?.body === "string") {
+              x.body = r.body.slice(0, RECORD_BODY_LIMIT);
+              if (spill) ring.emit(e);
+            }
           } catch {
             // body not available
           }
@@ -522,6 +587,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number } = {
       if (!isMainNavigation(p) || net.preserve) return;
       const keep = ring.items.filter((e) => e.requestId === p.frame.loaderId);
       const kept = keep.map((e) => [e, extras.get(e.id)!] as const);
+      for (const [e, x] of kept) if (x.spilled) extras.delete(e.id);
       const keptInfo = keep.map((e) => [e.requestId, info.get(e.requestId)] as const);
       reset();
       for (const [rid, i] of keptInfo) if (i) info.set(rid, i);
