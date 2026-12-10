@@ -1,5 +1,5 @@
 import { spawn as nodeSpawn } from "node:child_process";
-import type { Readable } from "node:stream";
+import type { Readable, Writable } from "node:stream";
 import { killTree, killTreeSync } from "@kedalion/platform/process";
 import { assertNotBatch } from "./run";
 
@@ -9,6 +9,8 @@ export interface SpawnOptions {
   detached?: boolean;
   /** Starts the child as leader of its own process group (POSIX), so a tree kill reaches its children. */
   processGroup?: boolean;
+  /** Per fd: "pipe" or "ignore"; default three pipes. Extra entries (fd 3, 4, ...) are pipes read/written through `Child.stdio`. */
+  stdio?: ("pipe" | "ignore")[];
 }
 
 /** Text output of a child: subscribe with `onData`, or iterate (not both). */
@@ -22,6 +24,8 @@ export interface Child {
   readonly pid: number | undefined;
   readonly stdout: Output;
   readonly stderr: Output;
+  /** Raw node streams by fd index (null when ignored). */
+  readonly stdio: readonly (Readable | Writable | null)[];
   /** Set when the program could not start (the exit event then reports code null). */
   readonly error: Error | undefined;
   /** Fires once; a subscriber added after the exit is called right away with the same values. */
@@ -33,7 +37,13 @@ export interface Child {
   endInput(): void;
 }
 
-function output(stream: Readable): Output {
+const EMPTY: Output = {
+  onData: () => () => {},
+  [Symbol.asyncIterator]: async function* () {},
+};
+
+function output(stream: Readable | null | undefined): Output {
+  if (!stream) return EMPTY;
   stream.setEncoding("utf8");
   stream.on("error", () => {});
   return {
@@ -60,11 +70,12 @@ export function spawn(cmd: string, args: readonly string[] = [], opts: SpawnOpti
     shell: false,
     windowsHide: true,
     detached: opts.detached === true || (opts.processGroup === true && posix),
-    stdio: ["pipe", "pipe", "pipe"],
+    stdio: opts.stdio ?? ["pipe", "pipe", "pipe"],
   });
   const stdout = output(child.stdout);
   const stderr = output(child.stderr);
-  child.stdin.on("error", () => {});
+  child.stdin?.on("error", () => {});
+  for (const s of child.stdio) s?.on("error", () => {});
 
   let exited: { code: number | null; signal: NodeJS.Signals | null } | undefined;
   let spawnError: Error | undefined;
@@ -98,6 +109,7 @@ export function spawn(cmd: string, args: readonly string[] = [], opts: SpawnOpti
     },
     stdout,
     stderr,
+    stdio: child.stdio as readonly (Readable | Writable | null)[],
     get error() {
       return spawnError;
     },
@@ -116,10 +128,10 @@ export function spawn(cmd: string, args: readonly string[] = [], opts: SpawnOpti
       if (child.pid !== undefined && !exited) killTreeSync(child.pid);
     },
     write(data) {
-      child.stdin.write(data);
+      child.stdin?.write(data);
     },
     endInput() {
-      child.stdin.end();
+      child.stdin?.end();
     },
   };
 }
