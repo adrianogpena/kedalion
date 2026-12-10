@@ -1,4 +1,3 @@
-/// <reference path="../../sql/src/oracledb.d.ts" />
 import { topic } from "@kedalion/contract";
 import { defineModule } from "@kedalion/core";
 import { httpHost, httpRoutes } from "@kedalion/http";

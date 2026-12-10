@@ -104,8 +104,12 @@ describe("rest_send", () => {
     const ok = textOf(await sendTool({ url: `${base}/json`, query: { a: "x y" }, expectStatus: "2xx", expectJson: { "$.status": "ok", "$.items[0].id": 7 } }));
     expect(ok).toContain("/json?a=x%20y");
     expect(ok.split("\n").at(-1)).toBe("ASSERT PASS (3/3)");
-    const msg = await failure(sendTool({ url: `${base}/json`, expectStatus: "404", expectBody: "zzz" }));
-    expect(msg).toContain("ASSERT FAIL (0/2 passed): status 200, expected 404; body does not contain \"zzz\"");
+    const bad = await sendTool({ url: `${base}/json`, expectStatus: "404", expectBody: "zzz" });
+    expect(bad.constructor.name).toBe("ToolErrorResult");
+    const msg = textOf(bad);
+    expect(msg).toStartWith("200 OK");
+    expect(msg).not.toContain("assert_failed");
+    expect(msg.split("\n").at(-1)).toBe("ASSERT FAIL (0/2 passed): status 200, expected 404; body does not contain \"zzz\"");
   });
 
   test("a long body is cut with the id and rest_body reads on", async () => {

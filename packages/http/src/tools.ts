@@ -1,7 +1,7 @@
 import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute } from "node:path";
 import { AppError, tool } from "@kedalion/contract";
-import type { ToolCtx } from "@kedalion/mcp";
+import { toolError, type ToolCtx } from "@kedalion/mcp";
 import { z } from "zod";
 import { assert } from "./assert";
 import { bodyStore, shownText, viewBody } from "./body-store";
@@ -137,7 +137,7 @@ export const restSend = tool<ToolCtx, typeof sendInput>({
     const result = assert(a, res, text);
     if (result.line) lines.push(result.line);
     const out = lines.filter((l) => l !== "").join("\n");
-    if (result.failed.length) throw new AppError("invalid", "assert_failed", out);
+    if (result.failed.length) return toolError(out);
     return { text: out, hint: `Use select, grep or rest_body id=${res.id}.` };
   },
 });
