@@ -1,9 +1,17 @@
 // g7: the one trace normaliser (replaces OLD server/chat/normalize.ts), classify, shell files, extras, subagents, trace cache.
 // Spec: agents.md L286-292 (§ Insight server side), L315-323 (§ Not ported); agents-transcript.md L18-46 (§ Views, § Behaviour: what the steps feed).
-// OLD: kedalion/packages/view-agents/src/server/trace.ts (parseTrace L116-236, readTraceFull L241), trace-extras.ts,
-// subagents.ts, classify.ts, shell-files.ts and tests; types protocol.ts L355-575.
-import { notImplemented } from "../skeleton";
+// Code lives in ../trace/; this file is the exported surface.
+import { z } from "zod";
+import { createCache, TRACE_CACHE_BYTES } from "../trace/cache";
+import { createParser, parseTraceText, readTraceFile } from "../trace/parser";
+import { subagentFile as subagentFileImpl, subagentsOf as subagentsOfImpl } from "../trace/subagents";
 import type { TailParser } from "./g6";
+
+export { areaOf, clean, cleanText, hostOf, redactCredentials, safeUrl, shellArea } from "../trace/classify";
+export { mcpLabel, noticeOf, userMarker, workflowMeta } from "../trace/extras";
+export { shellFileOps } from "../trace/shell-files";
+export { parseJournal, summarize } from "../trace/subagents";
+export type { TraceArea } from "../trace/types";
 
 export interface TraceStep {
   kind: "user" | "assistant" | "tool" | "thinking";
@@ -29,30 +37,44 @@ export interface TraceParser extends TailParser {
   cwd(): string | undefined;
 }
 
-export function createTraceParser(_opts?: { windowOf?: (model: string) => number | undefined; costOf?: CostOf }): TraceParser {
-  return notImplemented("g7");
+export const traceStepSchema = z.looseObject({
+  kind: z.enum(["user", "assistant", "tool", "thinking"]),
+  label: z.string(),
+});
+
+export const subagentInfoSchema = z.looseObject({
+  agentId: z.string(),
+  runId: z.string().optional(),
+  label: z.string(),
+  status: z.enum(["running", "done", "failed", "stopped"]),
+  prompt: z.string(),
+  result: z.string().nullable(),
+});
+
+export function createTraceParser(opts?: { windowOf?: (model: string) => number | undefined; costOf?: CostOf }): TraceParser {
+  return createParser(opts ?? {});
 }
 
-export function parseTrace(_jsonl: string, _opts?: { costOf?: CostOf }): TraceStep[] {
-  return notImplemented("g7");
+export function parseTrace(jsonl: string, opts?: { costOf?: CostOf; windowOf?: (model: string) => number | undefined }): TraceStep[] {
+  return parseTraceText(jsonl, opts ?? {}).steps;
 }
 
-export function readTraceFull(_file: string, _opts?: { costOf?: CostOf }): { steps: TraceStep[]; cwd?: string } {
-  return notImplemented("g7");
+export function readTraceFull(file: string, opts?: { costOf?: CostOf; windowOf?: (model: string) => number | undefined }): { steps: TraceStep[]; cwd?: string } {
+  return readTraceFile(file, opts ?? {});
 }
 
-export function subagentsOf(_sessionFile: string, _opts: { sessionRunning: boolean }): SubagentInfo[] {
-  return notImplemented("g7");
+export function subagentsOf(sessionFile: string, opts: { sessionRunning: boolean; costOf?: CostOf; windowOf?: (model: string) => number | undefined }): SubagentInfo[] {
+  return subagentsOfImpl(sessionFile, { sessionRunning: opts.sessionRunning, parse: { costOf: opts.costOf, windowOf: opts.windowOf } });
 }
 
-export function subagentFile(_sessionFile: string, _agentId: string, _runId?: string): string | null {
-  return notImplemented("g7");
+export function subagentFile(sessionFile: string, agentId: string, runId?: string): string | null {
+  return subagentFileImpl(sessionFile, agentId, runId);
 }
 
 export interface TraceCache {
   get(path: string, opts?: { costOf?: CostOf }): { steps: TraceStep[]; cwd?: string };
 }
 
-export function createTraceCache(_maxBytes?: number): TraceCache {
-  return notImplemented("g7");
+export function createTraceCache(maxBytes: number = TRACE_CACHE_BYTES): TraceCache {
+  return createCache(maxBytes);
 }
