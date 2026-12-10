@@ -1,4 +1,10 @@
+export * from "./destructive";
 export * from "./driver";
 export * from "./errors";
+export * from "./format";
+export * from "./host";
+export * from "./introspect";
 export * from "./prepare";
 export * from "./sessions";
+export * from "./suggest";
+export { setConfirmWait, sqlTools } from "./tools";

@@ -26,6 +26,11 @@ export interface RunOpts extends ExecOpts {
   totalMs?: number;
 }
 
+export interface WriteOpts extends RunOpts {
+  /** Total rows affected that the statements must report; a mismatch rolls back. */
+  expectRows?: number;
+}
+
 export interface ReadResult extends ExecResult {
   readOnlyAccount: boolean;
   /** `READ_ONLY_NOTE` when the connection is not marked read-only, else null. */
@@ -76,6 +81,10 @@ interface UiSession {
 }
 
 const MCP_CONNECTIONS = 2;
+
+/** Columns: id, parent_id, depth, operation, options, object_owner, object_name, cost, cardinality, access_predicates, filter_predicates. */
+const PLAN_QUERY =
+  "SELECT id, parent_id, depth, operation, options, object_owner, object_name, cost, cardinality, access_predicates, filter_predicates FROM plan_table ORDER BY id";
 
 const quiet = (p: Promise<unknown>): void => void p.catch(() => {});
 
@@ -200,8 +209,8 @@ export class SessionManager {
     });
   }
 
-  /** Atomic write: every statement, then commit; any failure rolls back. */
-  async write(connectionId: string, statements: string[], opts?: RunOpts): Promise<ExecResult[]> {
+  /** Atomic write: every statement, then commit; any failure rolls back. `expectRows` is checked before the commit. */
+  async write(connectionId: string, statements: string[], opts?: WriteOpts): Promise<ExecResult[]> {
     const prepared = statements.map(prepareSql);
     if (prepared.length === 0 || prepared.some((s) => !s)) throw new AppError("invalid", "empty", "The statement is empty.");
     return this.lease(connectionId, async (conn, creds, mark) => {
@@ -210,6 +219,10 @@ export class SessionManager {
         const results = await this.guard(conn, creds, prepared.join(";\n"), opts, async () => {
           const out: ExecResult[] = [];
           for (const s of prepared) out.push(await conn.execute(s, [], opts));
+          const total = out.reduce((n, r) => n + r.rowsAffected, 0);
+          if (opts?.expectRows !== undefined && total !== opts.expectRows) {
+            throw new AppError("internal", "sql_rows_mismatch", `${total} rows affected, expected ${opts.expectRows}; rolled back, nothing changed.`);
+          }
           await conn.commit();
           return out;
         });
@@ -231,7 +244,7 @@ export class SessionManager {
     try {
       return await this.guard(conn, creds, stmt, opts, async () => {
         await conn.execute(`EXPLAIN PLAN FOR ${stmt}`);
-        return conn.execute("SELECT plan_table_output FROM TABLE(DBMS_XPLAN.DISPLAY())", [], opts);
+        return conn.execute(PLAN_QUERY, [], opts);
       });
     } finally {
       await conn.rollback().catch(() => {});

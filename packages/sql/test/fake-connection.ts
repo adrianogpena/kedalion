@@ -34,6 +34,8 @@ export class FakeConnection implements DbConnection {
   breaks = 0;
   failNext: Error | null = null;
   rows: unknown[][] = [[1]];
+  /** Rows for a query, by statement text; undefined falls back to `rows`. */
+  respond: ((sql: string) => unknown[][] | undefined) | null = null;
   private gate: Gate | null = null;
   private active: Gate | null = null;
 
@@ -85,7 +87,7 @@ export class FakeConnection implements DbConnection {
     }
     if (/autonomous_fn\(/i.test(sql)) this.autonomousCommits++;
     if (/set_state\(/i.test(sql)) this.sessionState.push("changed");
-    return result(this.rows);
+    return result(this.respond?.(sql) ?? this.rows);
   }
 
   async queryStream(sql: string) {
@@ -134,6 +136,7 @@ export interface FakeDriver {
   /** Connections not yet closed. */
   open(): FakeConnection[];
   failConnect: Error | null;
+  respond: ((sql: string) => unknown[][] | undefined) | null;
 }
 
 export function createFakeDriver(): FakeDriver {
@@ -141,11 +144,13 @@ export function createFakeDriver(): FakeDriver {
     conns: [],
     creds: [],
     failConnect: null,
+    respond: null,
     open: () => d.conns.filter((c) => !c.closed),
     connect: async (creds) => {
       if (d.failConnect) throw d.failConnect;
       d.creds.push(creds);
       const c = new FakeConnection();
+      c.respond = (sql) => d.respond?.(sql);
       d.conns.push(c);
       return c;
     },
