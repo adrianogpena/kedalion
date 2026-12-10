@@ -220,6 +220,15 @@ describe("rpc", () => {
   });
 });
 
+describe("unauthenticated prefix outside /api", () => {
+  test("a non-api prefix key reaches its handler without a token or origin check", async () => {
+    const { server } = make({ unauthenticated: { "/mcp/*": (_req, url) => new Response(url.pathname) } });
+    const res = await call(server, "/mcp/data", { method: "POST", headers: { origin: "http://evil.example" } });
+    expect(await res?.text()).toBe("/mcp/data");
+    expect((await call(server, "/mcpx"))?.status).toBe(404);
+  });
+});
+
 describe("stream routes", () => {
   test("ndjson lines end with $end", async () => {
     const { server, closed } = make();

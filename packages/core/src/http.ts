@@ -30,7 +30,7 @@ export interface ServerDeps {
   state?: { ready: boolean };
   auth?: Auth;
   routes?: RouteImpl[];
-  /** Keys ending `/*` match a prefix; each handler checks its own credential. */
+  /** Keys ending `/*` match a prefix (also outside `/api/`, e.g. `/mcp/*`: no origin check there); each handler checks its own credential. */
   unauthenticated?: Record<string, UnauthHandler>;
   /** Ticketed WebSocket paths (the terminal and screencast sockets). */
   sockets?: Record<string, SocketUpgrade>;
@@ -260,6 +260,10 @@ export function createServer(deps: ServerDeps): Server {
           return new Response("Starting", { status: 503, headers: { "Retry-After": "1" } });
         }
         if (isApi) return await handleApi(req, url, server);
+        if (!isApi) {
+          const key = matchKey(Object.keys(unauth), url.pathname);
+          if (key !== undefined) return await unauth[key]!(req, url);
+        }
         if (deps.static) return await deps.static(req, url);
         return new Response("Not found", { status: 404 });
       } catch (e) {
