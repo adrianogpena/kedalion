@@ -1,0 +1,158 @@
+import { AppError } from "@kedalion/contract";
+import { defineModule, type ModuleContext } from "@kedalion/core";
+import { setInstructions } from "@kedalion/mcp/status";
+import { downloads } from "@kedalion/platform/paths";
+import { getBrowserService, setBrowserService } from "./holder";
+import { browserMigrations, browserSettings, readBrowserConfig, type BrowserStores } from "./ext/g1";
+import { createKnowledgeHint, clearStepMarks, type KnowledgeHint, type StepLog } from "./ext/g10";
+import { dropNetworkMarks } from "./ext/g13";
+import { createBrowserSockets, type BrowserSockets, type BrowserTicketPort } from "./ext/g15";
+import { browserRoutes } from "./ext/g16";
+import { browserInstructions, integrationsSettings } from "./ext/g14";
+import { installPageLib } from "./ext/g6";
+import { setTargetStore } from "./ext/g9";
+import { createBrowserService } from "./ext/g5";
+import {
+  bindBrowserRuntime,
+  browserDebugState,
+  browserRuntimeOptions,
+  browserServiceHooks,
+  browserToolSet,
+  createRuntimeParts,
+} from "./ext/g17";
+import type { BrowserService, PageToolDeps } from "./types";
+
+interface Live {
+  mctx: ModuleContext;
+  stores: BrowserStores;
+  stepLog: StepLog;
+  hint: KnowledgeHint;
+  service: BrowserService;
+  sockets: BrowserSockets;
+  offs: Array<() => void>;
+}
+
+let live: Live | undefined;
+
+const need = (): Live => {
+  if (!live) throw new AppError("internal", "browser_unavailable", "The browser is not running");
+  return live;
+};
+
+const tickets: BrowserTicketPort = {
+  issue() {
+    const t = browserRuntimeOptions().tickets;
+    if (!t) throw new AppError("internal", "notReady", "The browser socket is not ready.");
+    return t.issue();
+  },
+};
+
+const deps: PageToolDeps = {
+  titleOf: (id) => browserRuntimeOptions().titleOf?.(id),
+  isLaunchLive: (id) => browserRuntimeOptions().isLaunchLive?.(id) ?? false,
+  knowledgeHint: (caller, origin) => live?.hint.hint(caller, origin) ?? "",
+  now: () => Date.now(),
+};
+
+type ConfirmAsk = NonNullable<Parameters<typeof browserRoutes>[0]["confirm"]>;
+
+const routes = browserRoutes({
+  service: () => getBrowserService(),
+  stores: () => need().stores,
+  sockets: () => need().sockets,
+  confirm: ((...a: Parameters<ConfirmAsk>) => need().mctx.confirm.ask(...a)) as ConfirmAsk,
+  knowledgeSites: () => (live ? readBrowserConfig(live.mctx.config.get()).knowledgeSites : []),
+});
+
+/** The `browser` module: Chromium service, tabs, step log, site knowledge, UI routes and sockets, and the `kedalion-browser` MCP tools. */
+export const browserModule = defineModule({
+  id: "browser",
+  routes,
+  settings: { ...browserSettings(), ...integrationsSettings() },
+  migrations: browserMigrations(),
+  tools: browserToolSet(deps),
+  start(mctx: ModuleContext) {
+    const { stores, stepLog } = createRuntimeParts(mctx.db);
+    const settings = () => readBrowserConfig(mctx.config.get());
+    bindBrowserRuntime({ stores, stepLog, config: () => mctx.config.get() });
+    setTargetStore(stores.targets);
+
+    const service = createBrowserService({
+      db: mctx.db,
+      home: mctx.home,
+      downloadsDir: () => downloads(),
+      settings,
+      isApproved: (key) => mctx.ctx.approvals.isApproved(key),
+      notify: (view, toast) => void mctx.ctx.notifications.notify(view, toast),
+      log: mctx.log,
+      titleOf: deps.titleOf,
+      isLaunchLive: deps.isLaunchLive,
+      now: deps.now,
+    }, browserServiceHooks());
+    const hint = createKnowledgeHint(stores, settings);
+    const offs: Array<() => void> = [];
+
+    offs.push(
+      service.onTabAttach(async (id, session) => {
+        await installPageLib(session).catch((e) => mctx.log.warn(`page library not installed on ${id}: ${String(e)}`));
+        await browserDebugState.attach(id, session);
+      }),
+    );
+    let known = new Set<string>();
+    offs.push(
+      service.onEvent((e) => {
+        if (e.type !== "tabs") return;
+        const now = new Set(e.tabs.map((t) => t.id));
+        for (const id of known) if (!now.has(id)) browserDebugState.drop(id);
+        known = now;
+      }),
+    );
+    service.setPausedProbe((id) => browserDebugState.paused(id));
+    setInstructions("kedalion-browser", browserInstructions);
+
+    const sockets = createBrowserSockets(() => service, tickets);
+    live = { mctx, stores, stepLog, hint, service, sockets, offs };
+    setBrowserService(service);
+
+    try {
+      offs.push(
+        mctx.ctx.subscribe("launch.ended", (data) => {
+          const id = (data as { launchId?: unknown } | undefined)?.launchId;
+          if (typeof id !== "string") return;
+          service.launchEnded(id);
+          stepLog.clear(id);
+          clearStepMarks(id);
+          hint.forget(id);
+          dropNetworkMarks(id);
+        }),
+      );
+    } catch (e) {
+      mctx.log.warn(`launch.ended not subscribed: ${String(e)}`);
+    }
+  },
+  async onQuit() {
+    const l = live;
+    if (!l) return;
+    for (const off of l.offs) off();
+    l.sockets.close();
+    try {
+      await l.service.stop({ clean: true });
+    } finally {
+      l.stepLog.prune();
+      setBrowserService(undefined);
+      bindBrowserRuntime(undefined);
+      live = undefined;
+    }
+  },
+  async restore() {
+    const l = live;
+    if (!l) return;
+    await l.service.restoreTabs();
+    try {
+      const open = new Set(l.mctx.db.all<{ id: string }>("select id from launch where ended_at is null").map((r) => r.id));
+      l.stepLog.prune((caller) => caller === "anonymous" || open.has(caller));
+    } catch (e) {
+      l.mctx.log.warn(`step rows not pruned: ${String(e)}`);
+    }
+  },
+});
