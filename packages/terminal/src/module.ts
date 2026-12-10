@@ -1,0 +1,54 @@
+import { join } from "node:path";
+import { AppError } from "@kedalion/contract";
+import { defineModule, type ModuleContext } from "@kedalion/core";
+import { defaultLookup, openHolder, openRoutes, getCwdResolver } from "./open";
+import { collectLaunchers } from "./launchers";
+import { terminalHolder, sessionRoutes } from "./routes";
+import { createSessions, type Sessions } from "./sessions";
+import { readTerminalSettings, terminalSettings } from "./settings";
+import { createTerminalSocket, type TicketPort } from "./socket";
+
+let coreIssuer: TicketPort | undefined;
+
+/** Boot (P3) passes the core's `auth.issueTicket` here until `ModuleContext` carries an issuer. */
+export function setCoreTicketIssuer(p: TicketPort | undefined): void {
+  coreIssuer = p;
+}
+
+const tickets: TicketPort = {
+  issue() {
+    if (!coreIssuer) throw new AppError("internal", "notReady", "The terminal socket is not ready.");
+    return coreIssuer.issue();
+  },
+};
+
+let sessions: Sessions | undefined;
+
+/** The `terminal` module: PTY sessions, shells, profiles, shell integration and launchers. */
+export const terminalModule = defineModule({
+  id: "terminal",
+  routes: [...sessionRoutes, ...openRoutes],
+  settings: terminalSettings,
+  launchers: [],
+  start(mctx: ModuleContext) {
+    const settings = () => readTerminalSettings(mctx.config.get());
+    const issuer = (mctx as unknown as { tickets?: TicketPort }).tickets;
+    if (issuer) setCoreTicketIssuer(issuer);
+    sessions = createSessions({ max: 100, scrollback: () => settings().scrollback });
+    terminalHolder.set({ sessions, tickets });
+    createTerminalSocket({ sessions, tickets });
+    const launchers = collectLaunchers(mctx.registry.modules);
+    openHolder.set({
+      sessions,
+      settings,
+      lookup: () => ({ ...defaultLookup(), isApproved: (key) => mctx.ctx.approvals.isApproved(key) }),
+      launchers: () => launchers,
+      resolveCwd: getCwdResolver,
+      integrationDir: join(mctx.home, "shell"),
+      warn: (m) => mctx.log.warn(m),
+    });
+  },
+  onQuit() {
+    sessions?.closeAll();
+  },
+});
