@@ -76,3 +76,31 @@ test("a failing socket is dropped", () => {
 test("duplicate topic names are rejected", () => {
   expect(() => createTopicBus({ topics: [plain, plain] })).toThrow("Duplicate topic");
 });
+
+test("watch sees the subscriber count of each topic", () => {
+  const seen: [string, number][] = [];
+  const bus = createTopicBus({ topics: [plain, trace], watch: (n, c) => void seen.push([n, c]) });
+  const a = bus.connect(() => {});
+  const b = bus.connect(() => {});
+  a.message('{"op":"sub","topic":"agents.trace.s1"}');
+  b.message('{"op":"sub","topic":"agents.trace.s1"}');
+  a.message('{"op":"unsub","topic":"agents.trace.s1"}');
+  b.close();
+  expect(seen).toEqual([
+    ["agents.trace.s1", 1],
+    ["agents.trace.s1", 2],
+    ["agents.trace.s1", 1],
+    ["agents.trace.s1", 0],
+  ]);
+});
+
+test("a throwing send drops the subscriber and reports the new count", () => {
+  const seen: number[] = [];
+  const bus = createTopicBus({ topics: [plain], watch: (_n, c) => void seen.push(c) });
+  const c = bus.connect(() => {
+    throw new Error("closed");
+  });
+  c.message('{"op":"sub","topic":"status"}');
+  bus.publish("status", 1);
+  expect(seen).toEqual([1, 0]);
+});

@@ -31,6 +31,8 @@ export interface TopicBusOptions {
    */
   initial?: Record<string, (id?: string) => unknown>;
   log?: { error(message: string): void };
+  /** Called with the full topic name and the new subscriber count each time a subscription is added or dropped. */
+  watch?(name: string, count: number): void;
 }
 
 export interface Connection {
@@ -77,11 +79,19 @@ export function createTopicBus(opts: TopicBusOptions): TopicBus {
   };
 
   const frame = (m: ServerMessage) => JSON.stringify(m);
+  const watch = (name: string) => {
+    try {
+      opts.watch?.(name, subs.get(name)?.size ?? 0);
+    } catch (e) {
+      opts.log?.error(`topic watch failed for ${name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
 
   return {
     publish(name, data) {
       const set = subs.get(name);
       if (!set) return;
+      const before = set.size;
       const f = frame({ topic: name, data });
       for (const send of [...set]) {
         try {
@@ -92,6 +102,7 @@ export function createTopicBus(opts: TopicBusOptions): TopicBus {
         }
       }
       if (set.size === 0) subs.delete(name);
+      if (set.size !== before) watch(name);
     },
     subscriberCount: (name) => subs.get(name)?.size ?? 0,
     connect(send) {
@@ -102,6 +113,7 @@ export function createTopicBus(opts: TopicBusOptions): TopicBus {
         if (!set) return;
         set.delete(send);
         if (set.size === 0) subs.delete(name);
+        watch(name);
       };
       return {
         message(raw) {
@@ -121,6 +133,7 @@ export function createTopicBus(opts: TopicBusOptions): TopicBus {
           let set = subs.get(m.topic);
           if (!set) subs.set(m.topic, (set = new Set()));
           set.add(send);
+          watch(m.topic);
           const first = opts.initial?.[r.def.name]?.(r.id);
           if (first !== undefined) send(frame({ topic: m.topic, data: first }));
         },
