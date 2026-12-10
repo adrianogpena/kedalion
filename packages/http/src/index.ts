@@ -5,3 +5,6 @@ export * from "./log";
 export * from "./request";
 export * from "./resolve";
 export * from "./secrets";
+export * from "./routes";
+export * from "./tools";
+export { httpModule } from "./module";

@@ -59,8 +59,8 @@ export function grepLines(text: string, needle: string): string {
   return out.join("\n");
 }
 
-/** Pipeline: pretty text, `select`, `grep`, window. */
-export function viewBody(text: string, contentType: string, opts: ViewOptions = {}): BodyView {
+/** The text after `select` and `grep`, before the window (what `saveTo` writes). */
+export function shownText(text: string, contentType: string, opts: Pick<ViewOptions, "select" | "grep"> = {}): string {
   let shown = prettyBody(text, contentType);
   if (opts.select) {
     try {
@@ -71,6 +71,12 @@ export function viewBody(text: string, contentType: string, opts: ViewOptions = 
     }
   }
   if (opts.grep) shown = grepLines(shown, opts.grep) || `(no line contains "${opts.grep}")`;
+  return shown;
+}
+
+/** Pipeline: pretty text, `select`, `grep`, window. */
+export function viewBody(text: string, contentType: string, opts: ViewOptions = {}): BodyView {
+  const shown = shownText(text, contentType, opts);
   const start = clamp(opts.offset, 0, 0, shown.length);
   const limit = clamp(opts.limit, opts.defaultLimit ?? 6000, 100, 20_000);
   return { out: shown.slice(start, start + limit), total: shown.length, start, end: Math.min(start + limit, shown.length) };
