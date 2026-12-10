@@ -11,6 +11,7 @@
     "@kedalion/core": "workspace:*",
     "@kedalion/lex": "workspace:*",
     "@kedalion/mcp": "workspace:*",
+    "oracledb": "26.1.0",
     "zod": "4.6.7"
   }
 }
