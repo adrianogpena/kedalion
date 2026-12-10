@@ -1,5 +1,5 @@
 import { tokenize } from "@kedalion/lex";
-import { dictionary, lit, tableNames } from "./introspect";
+import { dictionary, lit, MAX_COLUMNS, tableNames } from "./introspect";
 import type { SessionManager } from "./sessions";
 
 export const MAX_SUGGESTIONS = 5;
@@ -78,7 +78,7 @@ export async function suggestForError(s: SessionManager, id: string, sql: string
     const bad = /"([^"]+)": invalid identifier/.exec(message)?.[1];
     if (/ORA-00904/.test(message) && bad && tables.length) {
       const list = [...new Set(tables.map((t) => t.name))].map(lit).join(", ");
-      const r = await dictionary(s, id, `select distinct column_name from all_tab_columns where table_name in (${list})`, signal, 5000);
+      const r = await dictionary(s, id, `select distinct column_name from all_tab_columns where table_name in (${list})`, signal, MAX_COLUMNS);
       return closest(bad, r.rows.map((x) => String(x[0])));
     }
   } catch {

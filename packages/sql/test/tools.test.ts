@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DataConnection } from "@kedalion/contract/data-store";
 import { createToolHarness } from "@kedalion/mcp/testing";
-import { destructiveStatements } from "../src/destructive";
 import { clearSchemaCache } from "../src/introspect";
 import { sqlSessions } from "../src/host";
 import { sqlModule } from "../src/module";
@@ -178,20 +177,6 @@ describe("destructive confirm", () => {
     expect(text(await h.call("sql_write", { connection: "Dev", sql: "delete from t where id = 1" }))).toContain("committed");
   });
 
-  test("the lex rule", () => {
-    expect(destructiveStatements("DROP TABLE t")).toHaveLength(1);
-    expect(destructiveStatements("delete from t where id in (select 1 from dual)")).toHaveLength(0);
-    expect(destructiveStatements("delete from t where (a = 1)")).toHaveLength(0);
-    expect(destructiveStatements("update t set a = (select 1 from x where y = 1)")).toHaveLength(1);
-    expect(destructiveStatements("update t set a = 'where'")).toHaveLength(1);
-    expect(destructiveStatements("alter table t drop column c")).toHaveLength(1);
-    expect(destructiveStatements("alter table t add c int")).toHaveLength(0);
-    expect(destructiveStatements("insert into t values (1)")).toHaveLength(0);
-    expect(destructiveStatements("select * from t for update")).toHaveLength(0);
-    expect(destructiveStatements("begin delete from t; commit; end;")).toEqual(["delete from t"]);
-    expect(destructiveStatements("begin if x then update t set a = 1 where b = 2; end if; end;")).toHaveLength(0);
-    expect(destructiveStatements("begin execute immediate 'drop table t'; end;")).toHaveLength(1);
-  });
 });
 
 const dict = (sql: string): unknown[][] | undefined => {

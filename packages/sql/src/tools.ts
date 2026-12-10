@@ -2,7 +2,7 @@ import { AppError, tool } from "@kedalion/contract";
 import type { DataConnection, DataStore } from "@kedalion/contract/data-store";
 import type { ToolCtx } from "@kedalion/mcp";
 import { z } from "zod";
-import { destructiveStatements } from "./destructive";
+import { destructiveStatements } from "@kedalion/lex";
 import { checkSaveTo, clamp, jsonRows, planText, saveFile, tsv, tsvRow, writeReason } from "./format";
 import { sqlSessions } from "./host";
 import { appendSqlLog } from "./log";

@@ -4,7 +4,9 @@ import type { PlanRow } from "./format";
 
 export const DICTIONARY_TIMEOUT_MS = 30_000;
 export const SCHEMA_CACHE_MS = 60_000;
-const MAX_COLUMN_ROWS = 20_000;
+/** Introspection caps (data.md): columns and owners per read, `truncated` when more exist. */
+export const MAX_COLUMNS = 200_000;
+export const MAX_OWNERS = 5_000;
 const MAX_TABLES = 500;
 const OWNER_SHOWN = 15;
 export const MAX_TABLE_NAMES = 10;
@@ -14,7 +16,7 @@ const LIKE_ESCAPE = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 const CURRENT_SCHEMA = "sys_context('USERENV', 'CURRENT_SCHEMA')";
 
 /** A dictionary read inside the read wrap with the 30 s limit and its error text. */
-export async function dictionary(s: SessionManager, id: string, sql: string, signal?: AbortSignal, maxRows = 5000): Promise<ReadResult> {
+export async function dictionary(s: SessionManager, id: string, sql: string, signal?: AbortSignal, maxRows = MAX_OWNERS): Promise<ReadResult> {
   try {
     return await s.withRead(id, sql, { maxRows, signal, totalMs: DICTIONARY_TIMEOUT_MS });
   } catch (e) {
@@ -53,7 +55,7 @@ export interface SchemaResult {
   total: number;
   /** At most `limit` tables, columns filled when asked. */
   tables: SchemaTable[];
-  /** The column list was cut by the server limit. */
+  /** The column list (200,000) or the owner list (5,000) was cut by the server limit. */
   truncated: boolean;
 }
 
@@ -100,26 +102,28 @@ async function fetchSchema(s: SessionManager, id: string, owner: string | undefi
   const hits = Number(counts.rows[0]?.[1] ?? 0);
   let owners: string[] = [];
   let moreOwners = false;
+  let ownersTruncated = false;
   if (owner === undefined) {
-    const r = await dictionary(s, id, "select username from all_users order by username", signal, 200);
+    const r = await dictionary(s, id, "select username from all_users order by username", signal, MAX_OWNERS);
     const others = r.rows.map((x) => str(x[0])).filter((o) => o !== resolved);
     owners = others.slice(0, OWNER_SHOWN);
+    ownersTruncated = r.truncated;
     moreOwners = others.length > OWNER_SHOWN || r.truncated;
   }
   const list = await dictionary(s, id, `select object_name, object_type ${objects} and ${filterCondition("object_name", filter)} order by object_name fetch first ${limit} rows only`, signal, limit);
   const tables: SchemaTable[] = list.rows.map((r) => ({ name: str(r[0]), kind: str(r[1]) === "VIEW" ? "view" : "table", columns: [] }));
-  let truncated = false;
+  let truncated = ownersTruncated;
   if (columns && tables.length) {
     const cols = await dictionary(
       s,
       id,
       `select table_name, column_name, data_type, nullable from all_tab_columns where owner = ${ownerLit} and table_name in (${tables.map((t) => lit(t.name)).join(", ")}) order by table_name, column_id`,
       signal,
-      MAX_COLUMN_ROWS,
+      MAX_COLUMNS,
     );
     const by = new Map(tables.map((t) => [t.name, t]));
     for (const [table, column, type, nullable] of cols.rows) by.get(str(table))?.columns.push({ name: str(column), type: str(type), nullable: nullable === "Y" });
-    truncated = cols.truncated;
+    truncated = truncated || cols.truncated;
   }
   return { owner: resolved, owners, moreOwners, hits, total, tables, truncated };
 }
