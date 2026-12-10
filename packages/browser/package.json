@@ -1,0 +1,18 @@
+{
+  "name": "@kedalion/browser",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/cdp": "workspace:*",
+    "@kedalion/mcp": "workspace:*",
+    "@kedalion/files": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

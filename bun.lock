@@ -22,6 +22,18 @@
         "zod": "4.6.7",
       },
     },
+    "packages/browser": {
+      "name": "@kedalion/browser",
+      "dependencies": {
+        "@kedalion/cdp": "workspace:*",
+        "@kedalion/contract": "workspace:*",
+        "@kedalion/core": "workspace:*",
+        "@kedalion/files": "workspace:*",
+        "@kedalion/mcp": "workspace:*",
+        "@kedalion/platform": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "packages/cdp": {
       "name": "@kedalion/cdp",
       "dependencies": {
@@ -184,6 +196,8 @@
     "7z-wasm": ["7z-wasm@1.2.0", "", { "dependencies": { "readline-sync": "^1.4.10" }, "bin": { "7z-wasm": "bin/cli" } }, "sha512-AZjtWXFleAe5nQ27JYISs70cICjO0zZr4LU45I9pXKcrhG0qiEWgq3Vjwr9JHHihFLuqgc7uSHYVn/z3vXCjdw=="],
 
     "@kedalion/agents": ["@kedalion/agents@workspace:packages/agents"],
+
+    "@kedalion/browser": ["@kedalion/browser@workspace:packages/browser"],
 
     "@kedalion/cdp": ["@kedalion/cdp@workspace:packages/cdp"],
 
