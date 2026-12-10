@@ -168,8 +168,7 @@ describe('tool', () => {
     expect(bad.ok).toBe(false);
     if (!bad.ok) {
       expect(bad.code).toBe('invalid_args');
-      expect(bad.message).toContain('"z"');
-      expect(bad.message).toContain('q, limit');
+      expect(bad.message).toBe('Unknown argument z. Valid: q, limit');
     }
     expect(validateArgs(t, {}).ok).toBe(false);
   });

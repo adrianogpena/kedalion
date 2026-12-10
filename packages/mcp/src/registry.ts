@@ -1,5 +1,4 @@
 import { AppError, toolJsonSchema, validateArgs } from "@kedalion/contract";
-import type { z } from "zod";
 import type { AnyTool, ModuleContext } from "@kedalion/core";
 import { MCP_SERVERS } from "./config";
 import { resolveProject, type ToolCaller, type ToolCtx } from "./context";
@@ -49,29 +48,25 @@ export function inFlightActing(): string[] {
   return [...inFlight.values()];
 }
 
-const article = (t: string) => (/^[aeiou]/.test(t) ? `an ${t}` : `a ${t}`);
-
 export function argErrorText(tool: AnyTool, args: unknown): string {
-  const r = tool.input.safeParse(args ?? {});
-  if (r.success) return "";
-  const valid = Object.keys(tool.input.shape).join(", ") || "(none)";
-  return (r.error.issues as z.core.$ZodIssue[])
-    .map((i) => {
-      const k = i.path.join(".");
-      if (i.code === "unrecognized_keys") {
-        return `Unknown argument ${i.keys.map((x: string) => [...i.path, x].join(".")).join(", ")}. Valid: ${valid}`;
-      }
-      if (i.code === "invalid_type") {
-        const input = i.path.reduce<unknown>((o, seg) => (o as Record<PropertyKey, unknown> | undefined)?.[seg], args);
-        return input === undefined ? `Missing argument: ${k}` : `Argument ${k} must be ${article(String(i.expected))}`;
-      }
-      if (i.code === "invalid_value") return `Argument ${k} must be one of: ${i.values.map(String).join(", ")}`;
-      return k ? `Argument ${k}: ${i.message}` : i.message;
-    })
-    .join("; ");
+  const v = validateArgs(tool, args);
+  return v.ok ? "" : v.message;
 }
 
-function textOf(value: unknown): { text: string; hint: string } | { content: McpContent[] } {
+class ToolErrorResult {
+  constructor(
+    readonly text: string,
+    readonly hint: string,
+  ) {}
+}
+
+/** Returned by a handler: an error result (`isError: true`) whose text is sent as is, without a `<code>: ` prefix; cap and hint apply like a normal result. */
+export function toolError(text: string, hint: string = DEFAULT_HINT): unknown {
+  return new ToolErrorResult(text, hint);
+}
+
+function textOf(value: unknown): { text: string; hint: string; isError?: boolean } | { content: McpContent[] } {
+  if (value instanceof ToolErrorResult) return { text: value.text, hint: value.hint, isError: true };
   if (typeof value === "string") return { text: value, hint: DEFAULT_HINT };
   if (value && typeof value === "object") {
     const o = value as { text?: unknown; hint?: unknown; content?: unknown };
@@ -160,7 +155,10 @@ export function createRegistryHost(mctx: ModuleContext): RegistryHost {
           const out = textOf(await tool.handler(ctx, v.args));
           result = "content" in out
             ? { content: out.content }
-            : { content: [{ type: "text", text: capText(out.text, out.hint) }] };
+            : {
+                ...(out.isError ? { isError: true } : {}),
+                content: [{ type: "text", text: capText(out.text, out.hint) }],
+              };
         }
       } catch (e) {
         const text = e instanceof AppError ? `${e.code}: ${e.message}` : e instanceof Error ? e.message : String(e);

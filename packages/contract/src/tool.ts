@@ -46,19 +46,24 @@ export function validateArgs<Ctx, S extends z.ZodObject>(
 ): ValidateResult<z.output<S>> {
   const r = t.input.safeParse(args ?? {});
   if (r.success) return { ok: true, args: r.data };
-  const keys = Object.keys(t.input.shape).join(', ') || '(none)';
-  const problems = r.error.issues
+  const valid = Object.keys(t.input.shape).join(', ') || '(none)';
+  const article = (w: string) => (/^[aeiou]/.test(w) ? `an ${w}` : `a ${w}`);
+  const message = r.error.issues
     .map((i) => {
-      const p = i.path.join('.');
+      const k = i.path.join('.');
       if (i.code === 'unrecognized_keys') {
-        return `unknown key ${i.keys.map((k) => `"${[...i.path, k].join('.')}"`).join(', ')}`;
+        return `Unknown argument ${i.keys.map((x) => [...i.path, x].join('.')).join(', ')}. Valid: ${valid}`;
       }
-      return p ? `${p}: ${i.message}` : i.message;
+      if (i.code === 'invalid_type') {
+        const input = i.path.reduce<unknown>(
+          (o, seg) => (o as Record<PropertyKey, unknown> | undefined)?.[seg],
+          args ?? {},
+        );
+        return input === undefined ? `Missing argument: ${k}` : `Argument ${k} must be ${article(String(i.expected))}`;
+      }
+      if (i.code === 'invalid_value') return `Argument ${k} must be one of: ${i.values.map(String).join(', ')}`;
+      return k ? `Argument ${k}: ${i.message}` : i.message;
     })
     .join('; ');
-  return {
-    ok: false,
-    code: 'invalid_args',
-    message: `Invalid arguments for ${t.name}: ${problems}. Valid keys: ${keys}.`,
-  };
+  return { ok: false, code: 'invalid_args', message };
 }
