@@ -38,7 +38,6 @@ export async function callKd<T>(session: CdpSession, body: string, opts: { timeo
       awaitPromise: true,
       returnByValue: true,
       userGesture: true,
-      replMode: true,
       generatePreview: true,
     };
     if (opts.frameContextId !== undefined) params.contextId = opts.frameContextId;
