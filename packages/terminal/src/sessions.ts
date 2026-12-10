@@ -49,6 +49,8 @@ export interface Sessions {
   info(id: string): SessionInfo;
   cwdOf(id: string): string;
   closeAll(): void;
+  /** Fires once per session when its pty ends, before viewers are told; `info.exited` is the code. */
+  onExit(cb: (info: SessionInfo, code: number | null) => void): () => void;
 }
 
 export const MAX_BUFFERED = 1024 * 1024;
@@ -115,6 +117,7 @@ function checkMeta(meta: Record<string, unknown> | undefined): void {
 
 export function createSessions({ spawn = spawnPty, max = 100, now = Date.now, scrollback }: SessionsOptions): Sessions {
   const entries = new Map<string, Entry>();
+  const exitListeners = new Set<(info: SessionInfo, code: number | null) => void>();
 
   const must = (id: string): Entry => {
     const e = entries.get(id);
@@ -233,6 +236,13 @@ export function createSessions({ spawn = spawnPty, max = 100, now = Date.now, sc
     pty.onExit((code) => {
       if (e.exited !== undefined) return;
       e.exited = code;
+      for (const cb of [...exitListeners]) {
+        try {
+          cb(info(e), code);
+        } catch {
+          // a listener must not break the session
+        }
+      }
       term.write("", () => {
         const frame = control({ type: "exit", code });
         for (const v of [...e.viewers]) {
@@ -322,6 +332,12 @@ export function createSessions({ spawn = spawnPty, max = 100, now = Date.now, sc
     },
     info: (id) => info(must(id)),
     cwdOf: (id) => must(id).cwd,
+    onExit(cb) {
+      exitListeners.add(cb);
+      return () => {
+        exitListeners.delete(cb);
+      };
+    },
     closeAll() {
       for (const id of [...entries.keys()]) close(id);
     },
