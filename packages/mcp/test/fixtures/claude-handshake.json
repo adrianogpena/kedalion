@@ -1,0 +1,142 @@
+{
+  "client": "claude-code/2.1.337",
+  "recordedBy": "spike M2 (kedalion-spikes/m2), claude -p with MCP_PROTOCOL_NEGOTIATION=auto, bearer replaced by <token>",
+  "steps": [
+    {
+      "name": "discover-probe",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "mcp-method": "server/discover",
+        "mcp-protocol-version": "2026-07-28",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": {
+        "jsonrpc": "2.0",
+        "id": "server-discover-probe-1",
+        "method": "server/discover",
+        "params": { "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { "name": "claude-code" } } }
+      }
+    },
+    {
+      "name": "initialize",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": {
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": { "roots": { "listChanged": true }, "elicitation": { "form": {}, "url": {} } },
+          "clientInfo": {
+            "name": "claude-code",
+            "title": "Claude Code",
+            "version": "2.1.337",
+            "description": "Anthropic's agentic coding tool",
+            "websiteUrl": "https://claude.com/claude-code"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 0
+      }
+    },
+    {
+      "name": "initialized",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": { "jsonrpc": "2.0", "method": "notifications/initialized" }
+    },
+    {
+      "name": "standalone-stream",
+      "method": "GET",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "mcp-protocol-version": "2025-11-25",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": null
+    },
+    {
+      "name": "tools-list",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": { "method": "tools/list", "jsonrpc": "2.0", "id": 1 }
+    },
+    {
+      "name": "tools-call",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+        "user-agent": "claude-code/2.1.337 (sdk-cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": {
+        "method": "tools/call",
+        "params": { "name": "echo", "arguments": { "text": "hi" }, "_meta": { "claudecode/toolUseId": "toolu_01AZMekJXN13oScebwmWpphH", "progressToken": 2 } },
+        "jsonrpc": "2.0",
+        "id": 2
+      }
+    },
+    {
+      "name": "cancelled",
+      "method": "POST",
+      "path": "/mcp/data",
+      "headers": {
+        "accept": "application/json, text/event-stream",
+        "accept-encoding": "identity",
+        "authorization": "Bearer <token>",
+        "connection": "keep-alive",
+        "content-type": "application/json",
+        "mcp-protocol-version": "2025-11-25",
+        "user-agent": "claude-code/2.1.337 (cli)",
+        "x-kedalion-session": "m2-sid"
+      },
+      "body": { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 2, "reason": "AbortError: user-cancel" } }
+    }
+  ]
+}
