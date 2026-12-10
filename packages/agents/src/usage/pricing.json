@@ -1,0 +1,8 @@
+[
+  { "match": "^claude-(3-opus|opus-4(-1)?(-\\d{8})?$)", "input": 15, "output": 75, "effective_from": "2000-01-01" },
+  { "match": "opus", "input": 5, "output": 25, "effective_from": "2000-01-01" },
+  { "match": "sonnet", "input": 3, "output": 15, "effective_from": "2000-01-01" },
+  { "match": "^claude-3-haiku", "input": 0.25, "output": 1.25, "effective_from": "2000-01-01" },
+  { "match": "^claude-3-5-haiku", "input": 0.8, "output": 4, "effective_from": "2000-01-01" },
+  { "match": "haiku", "input": 1, "output": 5, "effective_from": "2000-01-01" }
+]
