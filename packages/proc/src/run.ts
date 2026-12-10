@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { AppError } from "../../contract/src/errors";
+import { AppError } from "@kedalion/contract";
 import { killTree } from "@kedalion/platform/process";
 
 export const DEFAULT_CAP = 16 * 1024 * 1024;

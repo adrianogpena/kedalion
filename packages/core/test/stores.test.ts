@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openDb } from "../../platform/src/sqlite";
+import { openDb } from "@kedalion/platform/sqlite";
 import { coreMigration1, CORE_TABLES } from "../src/migrations/core-1";
 import { createContext, createNotifier } from "../src/context";
 import { collectQuitGuards, createCoreModule, quitBlockers } from "../src/core-module";

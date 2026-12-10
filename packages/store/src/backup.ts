@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 import { join } from "node:path";
-import { AppError } from "../../contract/src/index";
+import { AppError } from "@kedalion/contract";
 import type { Db } from "@kedalion/core/ports";
 import { openDb, openReadOnly } from "@kedalion/platform/sqlite";
 

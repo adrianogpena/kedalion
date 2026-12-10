@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AppError } from "../../contract/src/index";
+import { AppError } from "@kedalion/contract";
 import type { RouteImpl } from "@kedalion/core";
 import { createStoreModule, migrate, openStoreDb } from "../src";
 

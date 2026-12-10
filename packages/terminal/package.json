@@ -1,0 +1,17 @@
+{
+  "name": "@kedalion/terminal",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@xterm/addon-serialize": "0.14.0",
+    "@xterm/headless": "6.0.0",
+    "zod": "4.6.7"
+  }
+}

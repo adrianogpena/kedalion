@@ -1,0 +1,16 @@
+{
+  "name": "@kedalion/sql",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/lex": "workspace:*",
+    "@kedalion/mcp": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

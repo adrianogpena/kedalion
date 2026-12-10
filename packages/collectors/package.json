@@ -1,0 +1,14 @@
+{
+  "name": "@kedalion/collectors",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

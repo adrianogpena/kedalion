@@ -1,4 +1,4 @@
-import { route } from "../../contract/src/index";
+import { route } from "@kedalion/contract";
 import { defineModule, type ModuleDef, type RouteImpl } from "@kedalion/core";
 import type { Db } from "@kedalion/core/ports";
 import { z } from "../../contract/node_modules/zod";

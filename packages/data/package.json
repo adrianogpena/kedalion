@@ -1,0 +1,20 @@
+{
+  "name": "@kedalion/data",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/http": "workspace:*",
+    "@kedalion/kube": "workspace:*",
+    "@kedalion/lex": "workspace:*",
+    "@kedalion/mcp": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/sql": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

@@ -2,6 +2,14 @@
   "name": "@kedalion/store",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" },
-  "dependencies": { "@kedalion/core": "workspace:*", "@kedalion/platform": "workspace:*" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/core": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/contract": "workspace:*",
+    "zod": "4.6.7"
+  }
 }
