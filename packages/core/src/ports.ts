@@ -49,6 +49,8 @@ export interface PlatformPort {
 export interface SwapResult {
   swapped: boolean;
   error?: string;
+  /** Toast text when an invalid restore folder was skipped (not a start error). */
+  notice?: string;
 }
 
 export interface StorePort {

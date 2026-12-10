@@ -1,6 +1,6 @@
 import { decide, readFlags, writeStart, type Decision } from "./crash";
 import type { ModuleContext, ModuleDef } from "./registry";
-import { DbNewer, DbUnreadable, type Db, type Migration, type PlatformPort, type StorePort } from "./ports";
+import { DbNewer, DbUnreadable, type Db, type Migration, type PlatformPort, type StorePort, type ToastInput } from "./ports";
 
 export const STEP_NAMES = [
   "lock",
@@ -84,6 +84,8 @@ export interface BootDeps {
   /** Builds the `ModuleContext` of one module (shared context, vault, config, topic bus, registry; `log` = `log(module.id)`). */
   moduleContext?(ctx: HookContext, module: ModuleDef): ModuleContext | Promise<ModuleContext>;
   hooks?: Partial<Record<HookName, (ctx: HookContext) => void | Promise<void>>>;
+  /** Raises the one boot toast (the store's swap notice); the app wires it to the notifier. */
+  notify?(toast: ToastInput): void;
   print?(message: string): void;
   log?(message: string): void;
   state?: BootState;
@@ -137,7 +139,7 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
       }
     });
 
-    await step("swap", () => {
+    const swapNotice = await step("swap", () => {
       let result;
       try {
         result = deps.store.swapRestorePending(deps.home);
@@ -145,7 +147,15 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
         throw new StartupError(MSG.restoreMove(errText(e)));
       }
       if (result.error) throw new StartupError(MSG.restoreMove(result.error));
+      return result.notice;
     });
+    if (swapNotice) {
+      try {
+        deps.notify?.({ body: swapNotice });
+      } catch (e) {
+        deps.log?.(`swap notice not shown: ${errText(e)}`);
+      }
+    }
 
     const opened = await step("db", () => {
       try {

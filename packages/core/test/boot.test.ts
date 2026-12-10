@@ -89,6 +89,25 @@ test("hooks run in order after approvals", async () => {
   expect(ran).toEqual(["importer", "worker", "mcp"]);
 });
 
+test("swap notice is raised as one toast after the swap step", async () => {
+  const { deps, events } = setup();
+  deps.store.swapRestorePending = () => ({ swapped: false, notice: "The backup to restore could not be read; nothing was changed." });
+  const toasts: string[] = [];
+  deps.notify = (t) => void toasts.push(t.body);
+  const r = await boot(deps);
+  expect(r.status).toBe("started");
+  expect(toasts).toEqual(["The backup to restore could not be read; nothing was changed."]);
+  expect(events.indexOf("window")).toBeGreaterThan(-1);
+});
+
+test("no swap notice, no toast", async () => {
+  const { deps } = setup();
+  const toasts: string[] = [];
+  deps.notify = (t) => void toasts.push(t.body);
+  await boot(deps);
+  expect(toasts).toEqual([]);
+});
+
 test("backup before a pending migration", async () => {
   const { deps, events } = setup({ pending: true });
   await boot(deps);
