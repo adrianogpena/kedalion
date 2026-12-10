@@ -2,6 +2,7 @@ import { AppError } from "@kedalion/contract";
 import { randomHex } from "./auth";
 import type { Approvals } from "./approvals";
 import type { Log } from "./log";
+import type { ModuleStores } from "./module-stores";
 import { parseLink } from "./link";
 import type { DesktopPort, ToastInput } from "./ports";
 import type { Dialog, ProjectsStore, UiStateStore } from "./stores";
@@ -77,7 +78,7 @@ export interface CoreContext {
     openExternal(url: string): Promise<void>;
   };
   notifications: Notifier;
-  stores: { projects: ProjectsStore; uiState: UiStateStore; dialog: Dialog };
+  stores: { projects: ProjectsStore; uiState: UiStateStore; dialog: Dialog } & Partial<ModuleStores>;
   log: Log;
   caller: Caller;
   files: { registerRoot(path: string): void };
@@ -88,13 +89,15 @@ export interface CoreContext {
 export interface ContextSlots {
   registerRoot?: (path: string) => void;
   subscribe?: SubscribeFn;
+  /** Stores of modules, merged into `ctx.stores`. */
+  stores?: Partial<ModuleStores>;
 }
 
 export interface ContextDeps {
   origin(): string;
   desktop: Pick<DesktopPort, "openExternal">;
   notifications: Notifier;
-  stores: CoreContext["stores"];
+  stores: { projects: ProjectsStore; uiState: UiStateStore; dialog: Dialog };
   log: Log;
   approvals: Approvals;
   caller?: Caller;
@@ -129,7 +132,7 @@ export function createContext(deps: ContextDeps): ContextHandle {
       },
     },
     notifications: deps.notifications,
-    stores: deps.stores,
+    stores: { ...deps.stores },
     log: deps.log,
     caller: deps.caller ?? { kind: "system" },
     files: {
@@ -144,7 +147,13 @@ export function createContext(deps: ContextDeps): ContextHandle {
     },
     approvals: deps.approvals,
   };
-  return { ctx, fill: (s) => void Object.assign(slots, s) };
+  return {
+    ctx,
+    fill({ stores, ...rest }) {
+      Object.assign(slots, rest);
+      if (stores) Object.assign(ctx.stores, stores);
+    },
+  };
 }
 
 /** The same context for another caller. */

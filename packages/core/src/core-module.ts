@@ -171,9 +171,15 @@ export interface CoreModuleDeps {
   };
 }
 
-export function createCoreModule(deps: CoreModuleDeps): ModuleDef {
-  const { ctx, config } = deps;
-  const setTimer = deps.setTimer ?? ((fn, ms) => void setTimeout(fn, ms));
+const lazy = <T extends object>(get: () => T): T =>
+  new Proxy({} as T, { get: (_t, k) => Reflect.get(get(), k) });
+
+/** The core routes over deps that may arrive late (static module: filled in `start`). */
+export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
+  const deps = lazy(getDeps);
+  const ctx = lazy(() => getDeps().ctx);
+  const config = lazy(() => getDeps().config);
+  const setTimer: NonNullable<CoreModuleDeps["setTimer"]> = (fn, ms) => (getDeps().setTimer ?? ((f, t) => void setTimeout(f, t)))(fn, ms);
   const view = () => ({ config: config.get() as Record<string, unknown>, ...(config.readError() ? { error: config.readError() } : {}) });
   const ok = () => ({ ok: true as const });
 
@@ -275,6 +281,9 @@ export function createCoreModule(deps: CoreModuleDeps): ModuleDef {
       },
     },
   ];
+  return routes;
+}
 
-  return defineModule({ id: "core", routes });
+export function createCoreModule(deps: CoreModuleDeps): ModuleDef {
+  return defineModule({ id: "core", routes: createCoreRoutes(() => deps) });
 }

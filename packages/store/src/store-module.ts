@@ -37,7 +37,13 @@ export const backupExportVault = route({
 export const backupOpenFolder = route({ id: "backup.openFolder", input: z.object({}), output: z.object({ ok: z.literal(true) }) });
 
 export function createStoreModule(deps: StoreModuleDeps): ModuleDef {
-  const routes: RouteImpl[] = [
+  return defineModule({ id: "store", routes: createStoreRoutes(() => deps) });
+}
+
+/** The backup routes over deps that may arrive late (static module: filled in `start`). */
+export function createStoreRoutes(getDeps: () => StoreModuleDeps): RouteImpl[] {
+  const deps = new Proxy({} as StoreModuleDeps, { get: (_t, k) => Reflect.get(getDeps(), k) });
+  return [
     { def: backupList, handler: () => listBackups(deps.home) },
     {
       def: backupNow,
@@ -71,5 +77,4 @@ export function createStoreModule(deps: StoreModuleDeps): ModuleDef {
       },
     },
   ];
-  return defineModule({ id: "store", routes });
 }

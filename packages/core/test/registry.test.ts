@@ -12,7 +12,7 @@ const mod = () =>
   defineModule({ id: "a", routes: [{ def: r1, handler: () => null }], topics: [t1], tools: [read, write] });
 
 test("assembles routes, topics, tools and migrations", () => {
-  const reg = createRegistry([mod(), defineModule({ id: "b", migrations: [{ owner: "b", up: () => {} }] })]);
+  const reg = createRegistry([mod(), defineModule({ id: "b", migrations: [{ owner: "data", up: () => {} }] })]);
   expect(reg.routes.length).toBe(1);
   expect(reg.topics.map((t) => t.name)).toContain("a.events");
   expect(reg.topics.map((t) => t.name)).toContain("toast");

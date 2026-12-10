@@ -42,3 +42,16 @@ describe("store module", () => {
     db.close();
   });
 });
+
+describe("static store module", () => {
+  test("start fills the deps and routes answer", async () => {
+    const { createTestModuleContext } = await import("@kedalion/core/testing");
+    const { storeModule, storeHost } = await import("../src/module");
+    const m = createTestModuleContext({ home });
+    storeHost.set({ openFolder: () => {} });
+    await storeModule.start?.(m);
+    const list = storeModule.routes.find((r: RouteImpl) => r.def.id === "backup.list") as RouteImpl;
+    expect(await list.handler({}, {} as never)).toEqual([]);
+    m.dispose();
+  });
+});

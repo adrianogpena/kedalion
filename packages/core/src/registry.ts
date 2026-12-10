@@ -2,11 +2,34 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { coreTopics, type GroupShape, type RouteDef, type ToolDef, type TopicDef } from "@kedalion/contract";
+import type { ConfigStore } from "./config-store";
+import type { Confirm } from "./confirm";
+import type { ContextSlots, CoreContext, Unsubscribe } from "./context";
 import type { RouteImpl } from "./http";
-import type { Migration } from "./ports";
+import type { ModuleLog } from "./log";
+import { MIGRATION_ORDER } from "./migration-order";
+import type { Db, Migration, VaultPort } from "./ports";
 
 // biome-ignore lint: a module holds tools of any context and input type
 export type AnyTool = ToolDef<any, any>;
+
+/** What `start` gets: one object with everything a module needs after boot built the context. */
+export interface ModuleContext {
+  ctx: CoreContext;
+  db: Db;
+  home: string;
+  config: ConfigStore & { onChange(cb: (keys: string[]) => void): Unsubscribe };
+  topics: { publish(name: string, data: unknown): void };
+  vault: Pick<VaultPort, "get" | "set" | "remove">;
+  /** Logger of the module being started (`log(id)`). */
+  log: ModuleLog;
+  confirm: Confirm;
+  registry: Registry;
+  /** Fills the context slots (`files.registerRoot`, `subscribe`, extra `stores`). */
+  fill(slots: ContextSlots): void;
+}
+
+export type ModuleStart = (mctx: ModuleContext) => void | Promise<void>;
 
 export interface ModuleDef {
   readonly __kedalionModule: true;
@@ -17,6 +40,8 @@ export interface ModuleDef {
   readonly migrations: Migration[];
   readonly tools: AnyTool[];
   readonly workers: Record<string, unknown>;
+  /** Called once at boot, in registry order, after the context exists and before the server reports ready. */
+  readonly start?: ModuleStart;
   readonly quitGuard?: () => string | undefined | Promise<string | undefined>;
   readonly onQuit?: () => void | Promise<void>;
   readonly restore?: (ctx: unknown) => void | Promise<void>;
@@ -43,6 +68,7 @@ export function defineModule(def: ModuleInput): ModuleDef {
     migrations: def.migrations ?? [],
     tools: def.tools ?? [],
     workers: def.workers ?? {},
+    start: def.start,
     quitGuard: def.quitGuard,
     onQuit: def.onQuit,
     restore: def.restore,
@@ -95,8 +121,18 @@ export function createRegistry(modules: ModuleDef[]): Registry {
       if (group in out.settings) throw new Error(`Duplicate settings group ${group} (module ${m.id})`);
       out.settings[group] = shape;
     }
+    for (const mig of m.migrations) {
+      if (!(MIGRATION_ORDER as readonly string[]).includes(mig.owner)) {
+        throw new Error(`Migration owner ${mig.owner} (module ${m.id}) is not in MIGRATION_ORDER`);
+      }
+    }
     out.migrations.push(...m.migrations);
   }
+  const rank = (owner: string) => (MIGRATION_ORDER as readonly string[]).indexOf(owner);
+  out.migrations = out.migrations
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => rank(a.m.owner) - rank(b.m.owner) || a.i - b.i)
+    .map((x) => x.m);
   return out;
 }
 

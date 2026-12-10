@@ -1,4 +1,5 @@
 import { decide, readFlags, writeStart, type Decision } from "./crash";
+import type { ModuleContext, ModuleDef } from "./registry";
 import { DbNewer, DbUnreadable, type Db, type Migration, type PlatformPort, type StorePort } from "./ports";
 
 export const STEP_NAMES = [
@@ -8,6 +9,7 @@ export const STEP_NAMES = [
   "db",
   "migrate",
   "crash",
+  "modules",
   "importer",
   "approvals",
   "worker",
@@ -21,7 +23,7 @@ export const STEP_NAMES = [
   "restore",
 ] as const;
 export type StepName = (typeof STEP_NAMES)[number];
-export type HookName = Exclude<StepName, "lock" | "listen" | "swap" | "db" | "migrate" | "crash">;
+export type HookName = Exclude<StepName, "lock" | "listen" | "swap" | "db" | "migrate" | "crash" | "modules">;
 
 export const MSG = {
   restoreMove: (message: string) =>
@@ -77,6 +79,10 @@ export interface BootDeps {
   listen(): Promise<Listener>;
   openWindow(ctx: HookContext): void | Promise<void>;
   askCrashLoop?(ctx: HookContext): void | Promise<void>;
+  /** Modules to start (registry order). With it, step `modules` runs after `crash` and before the hooks. */
+  modules?: ModuleDef[];
+  /** Builds the `ModuleContext` of one module (shared context, vault, config, topic bus, registry; `log` = `log(module.id)`). */
+  moduleContext?(ctx: HookContext, module: ModuleDef): ModuleContext | Promise<ModuleContext>;
   hooks?: Partial<Record<HookName, (ctx: HookContext) => void | Promise<void>>>;
   print?(message: string): void;
   log?(message: string): void;
@@ -175,6 +181,14 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
     });
 
     const ctx: HookContext = { db: openDb, decision, uncleanCount };
+    if (deps.modules && deps.modules.length > 0) {
+      await step("modules", async () => {
+        if (!deps.moduleContext) throw new Error("boot: modules given without moduleContext");
+        for (const m of deps.modules ?? []) {
+          if (m.start) await m.start(await deps.moduleContext(ctx, m));
+        }
+      });
+    }
     const hookSteps: HookName[] = [
       "importer",
       "approvals",
