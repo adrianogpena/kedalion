@@ -1,0 +1,30 @@
+@layer nc.components {
+  .ov-host { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-toast, 50); }
+  .ov-host [hidden] { display: none; }
+  .ov-notice { position: absolute; inset: auto auto var(--sp-4) var(--sp-4); pointer-events: auto; }
+  .ov-errbar { position: absolute; inset: var(--sp-12) 0 auto 0; margin-inline: auto; width: min(26rem, 100% - var(--sp-8)); display: grid; gap: var(--sp-2); pointer-events: none; }
+  .ov-errbar > * { pointer-events: auto; }
+  .ov-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ov-files-body { display: flex; gap: var(--sp-4); min-height: calc(var(--u) * 120); }
+  .ov-files-side { display: flex; flex-direction: column; gap: var(--sp-1); flex: none; width: calc(var(--u) * 45); overflow: auto; }
+  .ov-files-side-head { font-size: var(--t-sm); color: var(--fg-muted); margin: var(--sp-2) 0 0; }
+  .ov-files-main { display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; min-width: 0; }
+  .ov-files-bar, .ov-files-mk { display: flex; gap: var(--sp-2); }
+  .ov-files-bar > input, .ov-files-mk > input { flex: 1; min-width: 0; }
+  .ov-files-list { list-style: none; margin: 0; padding: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+  .ov-files-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); cursor: default; }
+  .ov-files-row[aria-selected="true"] { background: var(--s3); }
+  .ov-files-row[data-hidden] { opacity: .55; }
+  .ov-files-note { margin: 0; color: var(--fg-muted); }
+  .ov-files-name { flex: 1; }
+  .ov-notifs { position: fixed; inset: 0 0 0 auto; width: min(calc(var(--u) * 110), 100%); background: var(--s2); border-inline-start: 1px solid var(--line); display: flex; flex-direction: column; z-index: var(--z-toast, 50); }
+  .ov-notifs[hidden] { display: none; }
+  .ov-notifs-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+  .ov-notifs-head h2 { flex: 1; font-size: var(--t-lg); }
+  .ov-notifs-list { list-style: none; margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; flex: 1; }
+  .ov-notif, .ov-notifs-empty { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+  .ov-notif[data-link] { cursor: pointer; }
+  .ov-notif-top { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .ov-notif-time { margin-inline-start: auto; color: var(--fg-muted); }
+  .ov-notif-body { margin: var(--sp-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+}

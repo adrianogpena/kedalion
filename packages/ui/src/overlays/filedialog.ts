@@ -1,0 +1,300 @@
+import { rpc, RpcError, type RouteShape } from "../core/rpc";
+import type { FileOptions } from "../core/services";
+import { overlaysStrings as S } from "../strings/overlays";
+import { el, icon, iconButton } from "./dom";
+
+export const FILE_CAP = 5000;
+
+export type Entry = { name: string; kind: "dir" | "file" | "link"; size?: number; mtime?: number; hidden?: boolean };
+export type Listing = { path: string; parent: string | null; entries: Entry[]; truncated?: boolean };
+export type Places = { start: string; drives?: string[]; places?: string[]; recents?: string[] };
+
+type Confirm = (opts: { title: string; message: string; ok?: string; danger?: boolean }) => Promise<{ ok: boolean }>;
+
+const call = <T>(id: string, input: unknown): Promise<T> => rpc<RouteShape>(id, input) as Promise<T>;
+
+export function joinPath(dir: string, name: string): string {
+  const sep = dir.includes("\\") ? "\\" : "/";
+  return dir.endsWith(sep) ? dir + name : dir + sep + name;
+}
+
+export function baseName(p: string): string {
+  const t = p.replace(/[\\/]+$/, "");
+  const i = Math.max(t.lastIndexOf("/"), t.lastIndexOf("\\"));
+  return i >= 0 ? t.slice(i + 1) || t : t;
+}
+
+const errText = (e: unknown, fallback: string): string => (e instanceof RpcError ? e.message : fallback);
+
+function sorted(entries: Entry[], foldersOnly: boolean): Entry[] {
+  const list = entries.slice(0, FILE_CAP).filter((e) => !foldersOnly || e.kind === "dir");
+  return list.sort((a, b) => {
+    const da = a.kind === "dir" ? 0 : 1;
+    const db = b.kind === "dir" ? 0 : 1;
+    return da - db || a.name.localeCompare(b.name);
+  });
+}
+
+/** Opens the in-app file dialog; resolves the picked path (already recorded with `dialog.commit`) or undefined. */
+export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Confirm): Promise<string | undefined> {
+  const mode = opts.mode;
+  return new Promise((resolve) => {
+    let settled = false;
+    let path = "";
+    let selected = "";
+    let busy = false;
+
+    const dlg = el("dialog", "nc-dialog ov-files", { "data-size": "lg", "aria-labelledby": "ov-file-title" });
+    const form = el("form", "", { method: "dialog" });
+    const head = el("header", "nc-dialog-head");
+    const title = opts.title ?? (mode === "save" ? S.fileSave : mode === "folder" ? S.fileFolder : S.fileOpen);
+    head.append(el("h2", "", { id: "ov-file-title" }, title));
+    const closeBtn = iconButton("x", S.close);
+    head.append(closeBtn);
+
+    const body = el("div", "nc-dialog-body ov-files-body");
+    const side = el("nav", "ov-files-side", { "aria-label": S.places });
+    const main = el("div", "ov-files-main");
+    const bar = el("div", "ov-files-bar");
+    const up = el("button", "nc-btn", { type: "button", "data-act": "up" }, S.up);
+    const pathInput = el("input", "nc-input", { type: "text", "aria-label": S.fileName, "data-role": "path", spellcheck: "false" });
+    const mk = el("button", "nc-btn", { type: "button", "data-act": "mkdir" }, S.newFolder);
+    bar.append(up, pathInput, mk);
+    const mkRow = el("div", "ov-files-mk");
+    mkRow.hidden = true;
+    const mkInput = el("input", "nc-input", { type: "text", "aria-label": S.newFolder, "data-role": "mkname" });
+    const mkGo = el("button", "nc-btn", { type: "button", "data-act": "mkgo" }, S.create);
+    mkRow.append(mkInput, mkGo);
+    const list = el("ul", "ov-files-list", { role: "listbox", "aria-label": title });
+    const note = el("p", "ov-files-note");
+    const error = el("p", "nc-field-error", { role: "alert" });
+    main.append(bar, mkRow, list, note, error);
+    body.append(side, main);
+
+    const foot = el("footer", "nc-dialog-foot");
+    const nameInput = el("input", "nc-input ov-files-name", {
+      type: "text",
+      "aria-label": mode === "folder" ? S.folderName : S.fileName,
+      placeholder: mode === "folder" ? S.folderName : S.fileName,
+      "data-role": "name",
+      spellcheck: "false",
+    });
+    if (mode === "open") nameInput.readOnly = true;
+    const cancel = el("button", "nc-btn", { type: "button", "data-act": "cancel" }, S.cancel);
+    const okLabel = mode === "save" ? S.save : mode === "folder" ? S.choose : S.open;
+    const ok = el("button", "nc-btn", { type: "submit", "data-act": "ok", "data-variant": "primary" }, okLabel);
+    foot.append(nameInput, cancel, ok);
+
+    form.append(head, body, foot);
+    dlg.append(form);
+
+    function end(result: string | undefined): void {
+      if (settled) return;
+      settled = true;
+      try {
+        if (dlg.open) dlg.close();
+      } catch {
+        // already closed
+      }
+      dlg.remove();
+      resolve(result);
+    }
+
+    function setError(text: string): void {
+      error.textContent = text;
+    }
+
+    function renderList(l: Listing): void {
+      list.replaceChildren();
+      const entries = sorted(l.entries, mode === "folder");
+      for (const e of entries) {
+        const li = el("li", "ov-files-row", { role: "option", "data-name": e.name, "data-kind": e.kind, tabindex: "-1" });
+        if (e.hidden) li.dataset.hidden = "";
+        li.append(icon(e.kind === "dir" ? "folder" : "file"), el("span", "ov-files-name-text", {}, e.name));
+        li.addEventListener("click", () => select(e));
+        li.addEventListener("dblclick", () => activate(e));
+        list.append(li);
+      }
+      note.textContent = l.truncated || l.entries.length > FILE_CAP ? S.truncated : entries.length === 0 ? S.emptyFolder : "";
+    }
+
+    function select(e: Entry): void {
+      for (const li of list.children) {
+        if ((li as HTMLElement).dataset.name === e.name) li.setAttribute("aria-selected", "true");
+        else li.removeAttribute("aria-selected");
+      }
+      if (e.kind === "dir") {
+        selected = e.name;
+        if (mode === "folder") nameInput.value = e.name;
+      } else if (mode !== "folder") {
+        selected = e.name;
+        nameInput.value = e.name;
+      }
+    }
+
+    function activate(e: Entry): void {
+      if (e.kind === "dir") void go(joinPath(path, e.name));
+      else if (mode === "open") {
+        selected = e.name;
+        nameInput.value = e.name;
+        void choose();
+      } else if (mode === "save") {
+        nameInput.value = e.name;
+      }
+    }
+
+    function renderSide(p: Places): void {
+      side.replaceChildren();
+      const groups: [string, string[]][] = [
+        [S.places, p.places ?? []],
+        [S.drives, p.drives ?? []],
+        [S.recents, p.recents ?? []],
+      ];
+      for (const [label, paths] of groups) {
+        if (paths.length === 0) continue;
+        side.append(el("h3", "ov-files-side-head", {}, label));
+        for (const target of paths) {
+          const b = el("button", "nc-btn", { type: "button", "data-variant": "quiet", "data-path": target }, baseName(target));
+          b.title = target;
+          b.addEventListener("click", () => void go(target));
+          side.append(b);
+        }
+      }
+    }
+
+    async function go(target: string): Promise<boolean> {
+      setError("");
+      try {
+        const l = await call<Listing>("dialog.list", { path: target });
+        path = l.path;
+        pathInput.value = l.path;
+        up.disabled = l.parent === null || l.parent === undefined;
+        up.dataset.parent = l.parent ?? "";
+        selected = "";
+        if (mode !== "save") nameInput.value = "";
+        renderList(l);
+        return true;
+      } catch (e) {
+        setError(errText(e, S.listFailed));
+        return false;
+      }
+    }
+
+    async function commit(target: string): Promise<void> {
+      try {
+        await call("dialog.commit", { mode, path: target, ...(opts.purpose ? { purpose: opts.purpose } : {}) });
+      } catch (e) {
+        setError(errText(e, S.listFailed));
+        return;
+      }
+      end(target);
+    }
+
+    async function choose(): Promise<void> {
+      if (busy || settled) return;
+      busy = true;
+      try {
+        setError("");
+        const name = nameInput.value.trim();
+        if (mode === "folder") {
+          await commit(name === "" ? path : joinPath(path, name));
+          return;
+        }
+        if (name === "") {
+          if (selected) await go(joinPath(path, selected));
+          return;
+        }
+        const target = joinPath(path, name);
+        if (mode === "open") {
+          const st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
+          if (st?.exists && st.kind === "dir") {
+            await go(target);
+            return;
+          }
+          await commit(target);
+          return;
+        }
+        const st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
+        if (st?.exists && st.kind === "dir") {
+          await go(target);
+          nameInput.value = "";
+          return;
+        }
+        if (st?.exists) {
+          const r = await confirm({ title: S.replaceTitle, message: S.replaceMessage(name), ok: S.replace, danger: true });
+          if (!r.ok) return;
+        }
+        await commit(target);
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function makeFolder(): Promise<void> {
+      const name = mkInput.value;
+      try {
+        const r = await call<{ path: string }>("dialog.mkdir", { parent: path, name });
+        mkRow.hidden = true;
+        mkInput.value = "";
+        await go(r.path);
+      } catch (e) {
+        setError(errText(e, S.listFailed));
+      }
+    }
+
+    closeBtn.addEventListener("click", () => end(undefined));
+    cancel.addEventListener("click", () => end(undefined));
+    dlg.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      end(undefined);
+    });
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) end(undefined);
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void choose();
+    });
+    up.addEventListener("click", () => {
+      if (up.dataset.parent) void go(up.dataset.parent);
+    });
+    pathInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      void go(pathInput.value.trim());
+    });
+    mk.addEventListener("click", () => {
+      mkRow.hidden = !mkRow.hidden;
+      if (!mkRow.hidden) mkInput.focus();
+    });
+    mkGo.addEventListener("click", () => void makeFolder());
+    mkInput.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      void makeFolder();
+    });
+
+    root.append(dlg);
+    try {
+      dlg.showModal();
+    } catch {
+      dlg.setAttribute("open", "");
+    }
+
+    void (async () => {
+      let p: Places;
+      try {
+        p = await call<Places>("dialog.places", { ...(opts.purpose ? { purpose: opts.purpose } : {}), ...(opts.start ? { start: opts.start } : {}) });
+      } catch (e) {
+        setError(errText(e, S.listFailed));
+        return;
+      }
+      if (settled) return;
+      renderSide(p);
+      await go(p.start);
+      nameInput.focus();
+    })();
+  });
+}
