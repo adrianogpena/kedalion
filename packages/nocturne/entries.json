@@ -11,5 +11,6 @@
   "banner", "error-alert", "hint", "toast-stack", "empty-states", "spinner", "status-dot", "status-badge", "count-badge",
   "dialog-and-stack", "confirm-flow", "popover-menu", "drawer", "blocking-overlay", "focus-and-inert", "shortcuts-overlay",
   "collapsible-section", "list-rows", "key-value-list", "chips", "table", "code-editor", "terminal-pane",
-  "diff-view", "line-diff", "file-viewers"
+  "diff-view", "line-diff", "file-viewers",
+  "tooltip", "popout-mark", "command-palette"
 ]

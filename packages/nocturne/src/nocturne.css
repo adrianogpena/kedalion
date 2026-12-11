@@ -198,6 +198,8 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--sp-4) 0}
 @media (prefers-color-scheme:dark){:root[data-theme="auto"] :where(img:not([data-keep],[src$=".svg"]),video){filter:brightness(.88) contrast(1.06)}}
 :root:not([data-theme="paper"],[data-theme="auto"]) :where(img:not([data-keep],[src$=".svg"]),video){filter:brightness(.88) contrast(1.06)}
 .nc-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.nc-clip{overflow:clip}
+.nc-scroll{overflow:auto;overscroll-behavior:contain}
 .nc-label{font-size:var(--t-xs);font-variant-caps:all-small-caps;letter-spacing:.06em;color:var(--fg-muted);font-weight:var(--w-strong)}
 .nc-num{font-variant-numeric:tabular-nums slashed-zero}
 }
@@ -269,7 +271,9 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--sp-4) 0}
 .nc-rail-foot a{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-md);padding:0 var(--sp-3);border-radius:var(--r-2);
   color:var(--fg-muted);text-decoration:none}
 .nc-rail-foot a:hover{background:var(--veil-hover);color:var(--fg)}
-.nc-main{grid-area:main;min-width:0;overflow:auto;container-type:inline-size;scroll-padding-top:var(--header-h)}
+/* scroll containment: frames that never scroll clip, scrollers keep their overscroll to themselves */
+:root:has(.nc-shell),:root:has(.nc-shell) body,.nc-shell{overflow:clip;overscroll-behavior:none}
+.nc-main{grid-area:main;min-width:0;overflow:auto;overscroll-behavior:contain;container-type:inline-size;scroll-padding-top:var(--header-h)}
 .nc-main:focus{outline:none}
 .nc-view{padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-4)}
 .nc-shell-menu{display:none}
@@ -329,6 +333,18 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--sp-4) 0}
 :root[data-rail="mini"] .nc-rail a .nc-dot{position:absolute;inset-block-start:var(--sp-1);inset-inline-end:var(--sp-1)}
 :root[data-rail="mini"] .nc-rail-head{padding-inline:var(--sp-2)}
 }
+}
+
+/* popout-mark */
+@layer nc.components{
+.nc-rail a.popped{position:relative}
+.nc-rail a .popped-mark{display:inline-flex;margin-inline-start:auto;opacity:.65}
+.nc-rail a .popped-mark .nc-icon{width:12px;height:12px}
+:root[data-rail="mini"] .nc-rail a .popped-mark{position:absolute;inset-block-start:0;inset-inline-end:0;margin:0;width:12px;height:12px;opacity:1;
+  background:var(--fg-muted);clip-path:polygon(0 0,100% 0,100% 100%);border-start-end-radius:inherit}
+:root[data-rail="mini"] .nc-rail a .popped-mark .nc-icon{display:none}
+:root[data-rail="mini"] .nc-rail a.popped{outline:1px dashed color-mix(in oklch,var(--fg-muted) 60%,transparent);outline-offset:-3px}
+@media (forced-colors:active){:root[data-rail="mini"] .nc-rail a .popped-mark{background:CanvasText}}
 }
 
 /* sticky-header */
@@ -1378,7 +1394,7 @@ nc-log[data-variant="tail"] .nc-log-line::before{content:none}
   overflow:auto;padding:var(--sp-1);border:1px solid var(--line-strong);border-radius:var(--r-3);
   background:var(--s3);color:var(--fg);box-shadow:var(--lift-3);
   position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline;
-  opacity:0;transition:opacity var(--dur-1) var(--ease-out),overlay var(--dur-1) allow-discrete,display var(--dur-1) allow-discrete}
+  opacity:0;transition:opacity var(--dur-1) var(--ease-out)}
 .nc-menu:popover-open{opacity:1}
 @starting-style{.nc-menu:popover-open{opacity:0}}
 .nc-menu[data-at]{position-area:none;margin:0}
@@ -1396,6 +1412,34 @@ nc-log[data-variant="tail"] .nc-log-line::before{content:none}
 .nc-menu-hint{margin-inline-start:auto;padding-inline-start:var(--sp-4);border:0;background:none;font-size:var(--t-xs);color:var(--fg-faint)}
 .nc-menu-sep{margin:var(--sp-1) var(--sp-2);border:0;border-top:1px solid var(--line)}
 @media (forced-colors:active){.nc-menu-item:focus-visible{outline:2px solid Highlight}}
+}
+
+/* tooltip */
+@layer nc.components{
+.nc-tooltip{inset:auto;margin:0;max-width:calc(var(--u) * 80);padding:var(--sp-1) var(--sp-2);border:1px solid var(--line-strong);
+  border-radius:var(--r-2);background:var(--s3);color:var(--fg);box-shadow:var(--lift-3);font-size:var(--t-xs);line-height:var(--lh-tight);
+  white-space:nowrap;pointer-events:none;overflow:hidden;text-overflow:ellipsis;
+  opacity:0;transition:opacity var(--dur-1) var(--ease-out)}
+.nc-tooltip:popover-open{opacity:1}
+@starting-style{.nc-tooltip:popover-open{opacity:0}}
+}
+
+/* command-palette */
+@layer nc.components{
+.nc-palette{padding:0;overflow:hidden}
+.nc-palette-find{display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-3);border-bottom:1px solid var(--line);color:var(--fg-muted)}
+.nc-palette-find input{flex:1;min-width:0;min-height:var(--h-lg);border:0;background:none;color:var(--fg);padding:0}
+.nc-palette-find input:focus-visible{outline:none}
+.nc-palette-find:has(input:focus-visible){box-shadow:inset 0 -2px 0 var(--moon)}
+.nc-palette-list{list-style:none;margin:0;padding:var(--sp-1);max-height:calc(var(--u) * 90);overflow:auto;overscroll-behavior:contain}
+.nc-palette-list [role="option"]{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--h-md);padding:0 var(--sp-3);border-radius:var(--r-2);color:var(--fg-muted);cursor:pointer}
+.nc-palette-list [role="option"] span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nc-palette-list [role="option"]:hover{background:var(--veil-hover);color:var(--fg)}
+.nc-palette-list [role="option"][aria-selected="true"]{background:var(--veil-select);color:var(--fg);box-shadow:inset 2px 0 0 var(--moon)}
+.nc-palette-list mark{background:none;color:var(--fg);font-weight:var(--w-strong)}
+.nc-palette-list kbd{font-size:var(--t-xs);color:var(--fg-faint)}
+.nc-palette-note{margin:0;padding:var(--sp-2) var(--sp-3);border-top:1px solid var(--line);font-size:var(--t-xs);color:var(--fg-faint)}
+@media (forced-colors:active){.nc-palette-list [role="option"][aria-selected="true"]{outline:2px solid Highlight}}
 }
 
 /* shortcuts-overlay */
@@ -1524,6 +1568,7 @@ nc-log[data-variant="tail"] .nc-log-line::before{content:none}
   fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .nc-icon[data-size="sm"]{width:12px;height:12px;stroke-width:1.75}   /* thicker so 12px stays legible */
 .nc-icon[data-size="lg"]{width:20px;height:20px;stroke-width:1.35}
+.nc-icon[data-flat]{fill:none;stroke:none}   /* two-tone 64-grid symbols (agents-pawns, dashboard-eye, explorer-folder): they paint themselves with var(--fg-faint) and var(--moon) */
 nc-icon{display:inline-flex}
 @media (forced-colors:active){.nc-icon{stroke:CanvasText}}
 }
