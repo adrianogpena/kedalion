@@ -1,0 +1,32 @@
+/* Settings shell (st- prefix). Nocturne tokens only; imported by the app stylesheet. */
+.st-page{position:absolute;inset:0;display:grid;grid-template:"head head" auto "nav body" minmax(0,1fr) / minmax(22ch,28ch) minmax(0,1fr);background:var(--bg);min-height:0}
+.st-head{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-6);border-bottom:1px solid var(--line)}
+.st-head h1{font-size:var(--t-lg);margin:0}
+.st-q{flex:1 1 30ch;max-width:60ch}
+.st-count{color:var(--fg-muted);font-size:var(--t-sm)}
+.st-nav{grid-area:nav;overflow:auto;padding:var(--sp-3) var(--sp-2);border-inline-end:1px solid var(--line);background:var(--s1)}
+.st-nav ul{list-style:none;margin:0;padding:0}.st-nav ul ul{padding-inline-start:var(--sp-4)}
+.st-nav a{position:relative;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-sm);padding:0 var(--sp-3);border-radius:var(--r-2);color:var(--fg-muted);text-decoration:none;cursor:pointer}
+.st-nav a:hover{background:var(--veil-hover);color:var(--fg)}
+.st-nav a[aria-current="true"]{background:var(--veil-select);color:var(--fg)}
+.st-nav a[aria-current="true"]::before{content:"";position:absolute;inset-block:var(--sp-1);inset-inline-start:0;width:2px;background:var(--moon)}
+.st-nav small{margin-inline-start:auto;color:var(--fg-faint)}
+.st-body{grid-area:body;overflow:auto;padding:var(--sp-4) var(--sp-6) var(--sp-12);scroll-padding-top:var(--sp-4);min-width:0}
+.st-body > *{max-width:96ch}
+.st-body h2{margin:0 0 var(--sp-1);font-size:var(--t-lg)}
+.st-intro{margin:0 0 var(--sp-3);color:var(--fg-muted)}
+.st-fs{border:0;margin:0;padding:0;min-width:0;display:contents}
+.st-fs:disabled{display:block;opacity:.55;pointer-events:none}
+.st-path{display:block;margin:var(--sp-3) 0 0;font-size:var(--t-xs);color:var(--fg-faint)}
+.nc-setrows{margin-block:var(--sp-3)}
+.nc-setrow > .st-ctl{display:flex;gap:var(--sp-2);align-items:center;width:18rem;max-width:100%;min-width:0}
+.st-ctl > .nc-input-wrap,.st-ctl > input.nc-input{flex:1;min-width:0}
+.nc-setrows[data-resettable] .nc-setrow[data-wide]{grid-template-columns:minmax(0,1fr) var(--h-sm);grid-template-areas:"name reset" "note reset" "ctl ctl" "extra extra"}
+.nc-setrow[data-wide] > .st-ctl{display:grid;gap:var(--sp-2);width:auto;justify-self:stretch}
+.st-hit{margin-block:var(--sp-3) 0}
+.st-hit > .nc-setrow{border-top:0}
+.st-hit > .st-path{margin:0 0 var(--sp-1) var(--sp-4)}
+.st-id{font-family:var(--font-mono);font-size:var(--t-xs);color:var(--fg-faint)}
+.st-chips{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center}
+.st-err{color:var(--crit);font-size:var(--t-sm)}
+@media (max-width:760px){.st-page{grid-template:"head" auto "nav" auto "body" minmax(0,1fr) / minmax(0,1fr)}.st-nav{border:0;border-bottom:1px solid var(--line);max-height:30%}}
