@@ -5,6 +5,18 @@ import type { Host } from "./host";
 
 export const collectorTopic = topic("collector", z.unknown(), { param: true });
 
+export const collectorStateSchema = z.union([
+  z.strictObject({ ok: z.literal(true), fetchedAt: z.number() }),
+  z.strictObject({
+    ok: z.literal(false),
+    error: z.strictObject({ code: z.string(), message: z.string() }),
+    fetchedAt: z.number().nullable(),
+  }),
+]);
+
+/** `collectorState.<key>`: the outcome of the last ended fetch of a key. */
+export const collectorStateTopic = topic("collectorState", collectorStateSchema, { param: true });
+
 /** Set by `start`; routes and the topic bus hooks read it. */
 export const collectorsHost = late<Host>("collectors");
 
@@ -40,6 +52,11 @@ export function collectorWatch(name: string, count: number): void {
 /** `TopicBusOptions.initial["collector"]`: the cached data of a key, sent first on subscribe. */
 export function collectorInitial(id?: string): unknown {
   return id !== undefined && collectorsHost.ready ? collectorsHost.get().initial(id) : undefined;
+}
+
+/** `TopicBusOptions.initial["collectorState"]`: the last state of a key, sent first on subscribe. */
+export function collectorStateInitial(id?: string): unknown {
+  return id !== undefined && collectorsHost.ready ? collectorsHost.get().state(id) : undefined;
 }
 
 /** `requestRefresh(sourceId)`: every subscribed key of the source refetches now. */

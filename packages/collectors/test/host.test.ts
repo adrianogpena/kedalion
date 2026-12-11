@@ -137,7 +137,7 @@ test("Retry-After waits at least that long", async () => {
 
 test("unchanged data stretches the interval x1.5 up to x4; a change resets it", async () => {
   const s = setup();
-  const { source, calls } = counting();
+  const { source, calls } = counting({ unchangedBackoff: true });
   s.host.addSource(source);
   const key = s.host.register("demo");
   s.host.subscribe(key, () => {});

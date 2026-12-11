@@ -1,7 +1,7 @@
 import { defineModule } from "@kedalion/core";
 import { createHost } from "./host";
 import { endpointsOf, fxDeps, fxSource } from "./fx";
-import { collectorRoutes, collectorsHost, collectorTopic } from "./routes";
+import { collectorRoutes, collectorsHost, collectorStateTopic, collectorTopic } from "./routes";
 import { createSubscribe } from "./subscribe";
 import type { Source } from "./source";
 
@@ -12,7 +12,7 @@ const isSource = (v: unknown): v is Source =>
 export const collectorsModule = defineModule({
   id: "collectors",
   routes: collectorRoutes,
-  topics: [collectorTopic],
+  topics: [collectorTopic, collectorStateTopic],
   sources: [fxSource],
   start(mctx) {
     const host = createHost({
@@ -31,6 +31,10 @@ export const collectorsModule = defineModule({
     if (!host.hasSource(fxSource.id)) host.addSource(fxSource);
     fxDeps.db = mctx.db;
     fxDeps.endpoints = () => endpointsOf(mctx.config.get());
+    fxDeps.secret = async (ref) => {
+      const v = await mctx.vault.get(ref);
+      return typeof v === "string" && v !== "" ? v : undefined;
+    };
     collectorsHost.set(host);
     mctx.fill({ subscribe: createSubscribe(host) });
   },

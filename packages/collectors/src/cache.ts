@@ -17,6 +17,9 @@ export function createCache(db: Db) {
         return undefined;
       }
     },
+    delete(key: string): void {
+      db.run("delete from collector_cache where key = ?", [key]);
+    },
     write(key: string, data: unknown, fetchedAt: number): void {
       const value = JSON.stringify(data);
       if (value === undefined) return;

@@ -3,9 +3,9 @@ export const MAX_BACKOFF_MS = 15 * 60_000;
 export const UNCHANGED_STEP = 1.5;
 export const UNCHANGED_MAX = 4;
 
-/** `max(60 s, ttl, nextRefreshMs)`. */
-export const baseInterval = (ttl: number | undefined, nextRefreshMs?: number): number =>
-  Math.max(MIN_INTERVAL_MS, ttl ?? 0, nextRefreshMs ?? 0);
+/** `max(minIntervalMs (default 60 s), ttl, nextRefreshMs)`. */
+export const baseInterval = (ttl: number | undefined, nextRefreshMs?: number, minIntervalMs: number = MIN_INTERVAL_MS): number =>
+  Math.max(minIntervalMs, ttl ?? 0, nextRefreshMs ?? 0);
 
 /** Interval after `unchanged` automatic refreshes in a row whose data equaled the previous: x1.5 each, up to x4. */
 export const unchangedInterval = (base: number, unchanged: number): number =>

@@ -89,3 +89,15 @@ export function notifyChanges<T>(
 }
 
 export const resetNotifyChanges = (): void => seen.clear();
+
+/** Sets the remembered signatures of `scope` (item key to sig), so the next call compares against them. */
+export function seedChanges(scope: string, previous: Record<string, string>): void {
+  seen.delete(scope);
+  seen.set(scope, new Map(Object.entries(previous)));
+  while (seen.size > MAX_SCOPES) seen.delete(seen.keys().next().value!);
+}
+
+/** Forgets `scope` and every `scope|...`; the next call only records. */
+export function forgetChanges(scope: string): void {
+  for (const k of [...seen.keys()]) if (k === scope || k.startsWith(`${scope}|`)) seen.delete(k);
+}

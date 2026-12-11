@@ -6,6 +6,15 @@ import { sourceKey, stableJson } from "./key";
 import { RateLimited, type Source } from "./source";
 
 export const collectorTopicName = (key: string) => `collector.${key}`;
+export const collectorStateTopicName = (key: string) => `collectorState.${key}`;
+
+export type CollectorState = { ok: true; fetchedAt: number } | { ok: false; error: { code: string; message: string }; fetchedAt: number | null };
+
+const retryAfterOf = (err: unknown): number | undefined => {
+  if (err instanceof RateLimited) return err.retryAfterMs;
+  const n = err instanceof AppError ? (err.params as { retryAfterMs?: unknown } | undefined)?.retryAfterMs : undefined;
+  return typeof n === "number" && Number.isFinite(n) ? n : undefined;
+};
 
 export interface HostDeps {
   db: Db;
@@ -33,6 +42,9 @@ interface Entry {
   data?: unknown;
   /** When the last fetch ended (or the cached data was fetched). */
   lastAttempt: number;
+  /** When the data was last fetched successfully; null without data. */
+  fetchedAt: number | null;
+  state?: CollectorState;
   failures: number;
   unchanged: number;
   retryAfter?: number;
@@ -67,6 +79,7 @@ export function createHost(deps: HostDeps) {
       e.hasData = true;
       e.data = c.data;
       e.lastAttempt = c.fetchedAt;
+      e.fetchedAt = c.fetchedAt;
     }
   };
 
@@ -102,13 +115,25 @@ export function createHost(deps: HostDeps) {
     return typeof n === "number" && Number.isFinite(n) ? n : undefined;
   };
 
-  const base = (e: Entry) => baseInterval(e.source.ttl, e.hasData ? nextRefreshOf(e.data) : undefined);
+  const ttlOf = (e: Entry): number | undefined => {
+    const t = e.source.ttl;
+    return typeof t === "function" ? t(e.config, e.hasData ? e.data : undefined) : t;
+  };
+
+  const base = (e: Entry, ttl: number | undefined) =>
+    baseInterval(ttl, e.hasData ? nextRefreshOf(e.data) : undefined, e.source.minIntervalMs);
 
   /** Wait after the last attempt; undefined when no timer should run. */
   const delayOf = (e: Entry): number | undefined => {
-    if (e.failures > 0) return failureDelay(base(e), e.failures, e.source.ttl, e.retryAfter);
-    if (e.source.ttl === undefined) return undefined;
-    return unchangedInterval(base(e), e.unchanged);
+    const ttl = ttlOf(e);
+    if (e.failures > 0) return failureDelay(base(e, ttl), e.failures, ttl, e.retryAfter);
+    if (ttl === undefined) return undefined;
+    return e.source.unchangedBackoff ? unchangedInterval(base(e, ttl), e.unchanged) : base(e, ttl);
+  };
+
+  const setState = (e: Entry, state: CollectorState) => {
+    e.state = state;
+    deps.publish(collectorStateTopicName(e.key), state);
   };
 
   const cancel = (e: Entry) => {
@@ -137,12 +162,18 @@ export function createHost(deps: HostDeps) {
     cancel(e);
     const controller = new AbortController();
     const { signal } = controller;
+    let held = 0;
     const run = async () => {
       await null;
       try {
         const data = await e.source.fetch(e.config, {
           signal,
           now,
+          key: e.key,
+          manual,
+          hold(ms) {
+            if (typeof ms === "number" && Number.isFinite(ms) && ms > held) held = ms;
+          },
           partial(part) {
             if (!signal.aborted) deps.publish(collectorTopicName(e.key), part);
           },
@@ -153,24 +184,32 @@ export function createHost(deps: HostDeps) {
         e.unchanged = manual || !same ? 0 : e.unchanged + 1;
         e.failures = 0;
         e.retryAfter = undefined;
-        e.retryUntil = 0;
         e.hasData = true;
         e.data = data;
         e.lastAttempt = now();
+        e.fetchedAt = e.lastAttempt;
+        e.retryUntil = held > 0 ? e.lastAttempt + held : 0;
         try {
           cache.write(e.key, data, e.lastAttempt);
         } catch (err) {
           deps.log?.warn(`collector cache write failed for ${e.key}: ${err instanceof Error ? err.message : String(err)}`);
         }
         emit(e);
+        setState(e, { ok: true, fetchedAt: e.lastAttempt });
       } catch (err) {
         if (signal.aborted) return;
         e.inflight = undefined;
         e.failures += 1;
         e.lastAttempt = now();
-        e.retryAfter = err instanceof RateLimited ? err.retryAfterMs : undefined;
-        e.retryUntil = e.retryAfter === undefined ? 0 : e.lastAttempt + e.retryAfter;
+        e.retryAfter = retryAfterOf(err);
+        const wait = Math.max(e.retryAfter ?? 0, held);
+        e.retryUntil = wait > 0 ? e.lastAttempt + wait : 0;
         deps.log?.warn(`collector ${e.key} failed: ${err instanceof Error ? err.message : String(err)}`);
+        setState(e, {
+          ok: false,
+          error: err instanceof AppError ? { code: err.code, message: err.message } : { code: "internal", message: err instanceof Error ? err.message : String(err) },
+          fetchedAt: e.hasData ? e.fetchedAt : null,
+        });
       }
       arm(e);
     };
@@ -234,6 +273,7 @@ export function createHost(deps: HostDeps) {
           loaded: false,
           hasData: false,
           lastAttempt: 0,
+          fetchedAt: null,
           failures: 0,
           unchanged: 0,
           retryUntil: 0,
@@ -251,6 +291,40 @@ export function createHost(deps: HostDeps) {
       if (!e) return undefined;
       load(e);
       return e.hasData ? e.data : undefined;
+    },
+    /** The state the topic bus sends first for `collectorState.<key>`: the last fetch outcome, else ok when cached data exists. */
+    state(key: string): CollectorState | undefined {
+      const e = entries.get(key);
+      if (!e) return undefined;
+      load(e);
+      return e.state ?? (e.hasData && e.fetchedAt !== null ? { ok: true, fetchedAt: e.fetchedAt } : undefined);
+    },
+    /** Forgets the data of every matching key (cache row, backoff, state) and refetches the ones with subscribers. */
+    async drop(match: (e: { key: string; sourceId: string; config: unknown }) => boolean): Promise<void> {
+      const jobs: Promise<void>[] = [];
+      for (const e of entries.values()) {
+        if (!match({ key: e.key, sourceId: e.source.id, config: e.config })) continue;
+        cancel(e);
+        if (e.inflight) {
+          e.inflight.controller.abort();
+          e.inflight = undefined;
+        }
+        try {
+          cache.delete(e.key);
+        } catch (err) {
+          deps.log?.warn(`collector cache delete failed for ${e.key}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        e.loaded = true;
+        e.hasData = false;
+        e.data = undefined;
+        e.fetchedAt = null;
+        e.state = undefined;
+        e.lastAttempt = 0;
+        resetBackoff(e);
+        emitAggregates(e.source.id);
+        if (active(e) > 0) jobs.push(fetchNow(e, true));
+      }
+      await Promise.all(jobs);
     },
     /** Gets the cached value at once, then every push; polling runs while at least one subscriber is left. */
     subscribe(key: string, listener: (data: unknown) => void): () => void {

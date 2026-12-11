@@ -8,7 +8,8 @@ export interface FxConfig {
   /** Extra pairs `BASE>QUOTE`, space separated. */
   track: string;
   days: 7 | 30 | 90;
-  apiKey?: string;
+  /** A literal key, or a vault reference resolved at fetch. */
+  apiKey?: string | { $vault: string };
 }
 
 export interface FxSeries {
@@ -107,6 +108,8 @@ export interface FxDeps {
   endpoints(): { daily: string; live: string };
   fetch: typeof fetch;
   now(): number;
+  /** Resolves a vault reference of `apiKey`; set at module start. */
+  secret?: (ref: string) => Promise<string | undefined>;
 }
 
 export const fxDeps: FxDeps = {
@@ -131,8 +134,21 @@ export function cleanFxConfig(raw: unknown): FxConfig {
     .map((p) => `${p.base}>${p.quote}`)
     .join(" ");
   const days = r.days === 7 || r.days === 90 ? r.days : 30;
+  const ref = r.apiKey && typeof r.apiKey === "object" ? (r.apiKey as Record<string, unknown>).$vault : undefined;
+  if (typeof ref === "string" && /^[\w.:-]{1,200}$/.test(ref)) return { base, quote, track, days, apiKey: { $vault: ref } };
   const apiKey = typeof r.apiKey === "string" ? r.apiKey.trim().slice(0, 64) : "";
   return { base, quote, track, days, ...(apiKey ? { apiKey } : {}) };
+}
+
+/** The key of a config: a literal, or the vault value of a reference (missing = no key). */
+async function resolveKey(apiKey: FxConfig["apiKey"]): Promise<string | undefined> {
+  if (typeof apiKey === "string") return apiKey || undefined;
+  if (!apiKey) return undefined;
+  try {
+    return (await fxDeps.secret?.(apiKey.$vault)) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const failure = (res: Response) =>
@@ -140,13 +156,13 @@ const failure = (res: Response) =>
     ? new RateLimited(`HTTP 429`, Math.max(0, Number(res.headers.get("retry-after")) * 1000 || 60_000))
     : new Error(`HTTP ${res.status}`);
 
-async function loadSeries(config: FxConfig, base: string, quote: string, signal: AbortSignal): Promise<FxSeries> {
+async function loadSeries(config: FxConfig, apiKey: string | undefined, base: string, quote: string, signal: AbortSignal): Promise<FxSeries> {
   if (base === quote) return { base, quote, dates: [], values: [] };
   const ep = fxDeps.endpoints();
-  if (config.apiKey) {
+  if (apiKey) {
     try {
       const url = `${ep.live}/time_series?symbol=${base}/${quote}&interval=1day&outputsize=${config.days + 1}`;
-      const res = await fxDeps.fetch(url, { signal, headers: { authorization: `apikey ${config.apiKey}` } });
+      const res = await fxDeps.fetch(url, { signal, headers: { authorization: `apikey ${apiKey}` } });
       if (res.ok) {
         const raw: any = await res.json();
         if (raw?.status !== "error") {
@@ -168,18 +184,19 @@ export const fxSource: Source<FxConfig, FxData> = defineSource<FxConfig, FxData>
   ttl: POLL_WITH_KEY_MS,
   clean: cleanFxConfig,
   async fetch(config, { signal }) {
-    if (!config.quote) return { base: config.base, quote: "", dates: [], values: [], tracked: [], nextRefreshMs: config.apiKey ? undefined : POLL_WITHOUT_KEY_MS };
-    const main = await loadSeries(config, config.base, config.quote, signal);
+    const apiKey = await resolveKey(config.apiKey);
+    if (!config.quote) return { base: config.base, quote: "", dates: [], values: [], tracked: [], nextRefreshMs: apiKey ? undefined : POLL_WITHOUT_KEY_MS };
+    const main = await loadSeries(config, apiKey, config.base, config.quote, signal);
     const tracked: FxSeries[] = [];
     for (const p of parseTrack(config.track, pairKey(config.base, config.quote).replace("/", ">"))) {
       try {
-        tracked.push(await loadSeries(config, p.base, p.quote, signal));
+        tracked.push(await loadSeries(config, apiKey, p.base, p.quote, signal));
       } catch {
         if (signal.aborted) throw new Error("aborted");
       }
     }
     const data: FxData = { ...main, tracked };
-    if (!config.apiKey) data.nextRefreshMs = POLL_WITHOUT_KEY_MS;
+    if (!apiKey) data.nextRefreshMs = POLL_WITHOUT_KEY_MS;
     if (fxDeps.db) {
       const at = fxDeps.now();
       for (const s of [main, ...tracked]) {

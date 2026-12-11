@@ -42,6 +42,12 @@ export function createBaseline(db: Db, now: () => number = Date.now) {
     );
   };
   return {
+    /** Forgets the baseline of `key` and of every `key|...`; the next `consume` seeds (waits while mode is `ask`). */
+    reset(key: string): void {
+      const base = baselineKey(key);
+      db.run("delete from runtime_state where key = ? or substr(key, 1, ?) = ?", [base, base.length + 1, `${base}|`]);
+      for (const k of [...established]) if (k === key || k.startsWith(`${key}|`)) established.delete(k);
+    },
     load,
     pending: (key: string) => !established.has(key),
     /**

@@ -8,9 +8,10 @@ export function setup() {
   let clock = 1_000_000;
   const timers: { at: number; fn: () => void; live: boolean }[] = [];
   const published: { name: string; data: unknown }[] = [];
+  const states: { name: string; data: unknown }[] = [];
   const host = createHost({
     db: m.db,
-    publish: (name, data) => void published.push({ name, data }),
+    publish: (name, data) => void (name.startsWith("collectorState.") ? states : published).push({ name, data }),
     now: () => clock,
     setTimer: (fn, ms) => {
       const t = { at: clock + ms, fn, live: true };
@@ -33,7 +34,7 @@ export function setup() {
     }
     clock = end;
   };
-  return { m, host, published, pending, advance, now: () => clock, setNow: (n: number) => void (clock = n) };
+  return { m, host, published, states, pending, advance, now: () => clock, setNow: (n: number) => void (clock = n) };
 }
 
 export const flush = async () => {
