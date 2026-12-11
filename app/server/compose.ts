@@ -338,6 +338,7 @@ export function compose(opts: AppOptions): App {
   };
 
   coreHost.set({
+    tickets,
     info: () => ({
       name: "Kedalion",
       version: readVersion(opts.root),

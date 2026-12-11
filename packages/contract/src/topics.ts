@@ -52,10 +52,18 @@ export const confirmPayload = z.strictObject({
   input: z.literal('passphrase').optional(),
 });
 
-export const statusTopic = topic('status', statusPayload);
+export const navigatePayload = z.strictObject({
+  window: z.string(),
+  verb: z.enum(['explorer', 'session', 'browser', 'view', 'focus']),
+  value: z.string(),
+});
+
+export const statusTopic =topic('status', statusPayload);
 export const toastTopic = topic('toast', toastPayload);
 export const configTopic = topic('config', configChangedPayload);
 export const windowsTopic = topic('windows', windowsPayload);
 export const confirmTopic = topic('ui.confirm', confirmPayload);
 
-export const coreTopics = [statusTopic, toastTopic, configTopic, windowsTopic, confirmTopic] as const;
+export const navigateTopic = topic('navigate', navigatePayload);
+
+export const coreTopics = [statusTopic, toastTopic, configTopic, windowsTopic, confirmTopic, navigateTopic] as const;

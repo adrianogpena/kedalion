@@ -1,4 +1,5 @@
-import { route } from "@kedalion/contract";
+import { AppError, route, type GroupShape } from "@kedalion/contract";
+import { buildSettingsSchema } from "./config-schema";
 import { z } from "../../contract/node_modules/zod";
 import type { ConfigStore } from "./config-store";
 import type { Approvals } from "./approvals";
@@ -42,6 +43,31 @@ export const configApprovalsRoute = route({
   id: "config.approvals.get",
   input: z.strictObject({}),
   output: z.strictObject({ unapproved: z.array(z.strictObject({ key: z.string(), entry: z.string().optional() })) }),
+});
+export const configSchemaRoute = route({
+  id: "config.schema",
+  input: z.strictObject({}),
+  output: z.strictObject({
+    groups: z.array(
+      z.strictObject({
+        name: z.string(),
+        fields: z.array(
+          z.strictObject({
+            key: z.string(),
+            label: z.string(),
+            default: z.unknown(),
+            needsRestart: z.boolean(),
+            schema: record,
+          }),
+        ),
+      }),
+    ),
+  }),
+});
+export const socketTicketRoute = route({
+  id: "socket.ticket",
+  input: z.strictObject({}),
+  output: z.strictObject({ ticket: z.string() }),
 });
 export const appQuitRoute = route({ id: "app.quit", input: z.strictObject({}), output: z.strictObject({ quitting: z.boolean() }) });
 export const windowPopOutRoute = route({
@@ -115,6 +141,8 @@ export const coreRouteDefs = [
   configOpenFileRoute,
   configReloadRoute,
   configApprovalsRoute,
+  configSchemaRoute,
+  socketTicketRoute,
   appQuitRoute,
   windowPopOutRoute,
   windowListRoute,
@@ -165,6 +193,10 @@ export interface CoreModuleDeps {
   /** The app's guarded quit (guard, dialog, shutdown sequence); resolves false when cancelled. Absent: the guard and delayed `exit` below. */
   quit?(): Promise<boolean>;
   quitDelayMs?: number;
+  /** Issues the one-time socket tickets (`auth.issueTicket`); absent outside the app. */
+  tickets?: { issue(): string };
+  /** Settings groups of the registered modules (the app groups are always included). */
+  settings?(): GroupShape;
   setTimer?(fn: () => void, ms: number): void;
   /** Absent without a shell-host (`supported: false`). */
   windows?: {
@@ -210,6 +242,15 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
       },
     },
     { def: configApprovalsRoute, handler: () => ({ unapproved: deps.approvals.unapproved(config.get()) }) },
+    { def: configSchemaRoute, handler: () => buildSettingsSchema(deps.settings?.() ?? {}) },
+    {
+      def: socketTicketRoute,
+      handler: () => {
+        const issuer = getDeps().tickets;
+        if (!issuer) throw new AppError("internal", "notReady", "Socket tickets are not available.");
+        return { ticket: issuer.issue() };
+      },
+    },
     {
       def: appQuitRoute,
       handler: async () => {

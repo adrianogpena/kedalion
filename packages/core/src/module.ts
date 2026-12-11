@@ -4,7 +4,7 @@ import { late } from "./late";
 import { defineModule } from "./registry";
 
 /** What only the app knows; set it before boot with `coreHost.set(...)`. */
-export type CoreHost = Pick<CoreModuleDeps, "info" | "openConfigFile" | "exit" | "quit" | "quitDelayMs" | "setTimer" | "windows">;
+export type CoreHost = Pick<CoreModuleDeps, "info" | "openConfigFile" | "exit" | "quit" | "quitDelayMs" | "setTimer" | "windows" | "tickets">;
 
 export const coreHost = late<CoreHost>("core host");
 const deps = late<CoreModuleDeps>("core module");
@@ -20,6 +20,8 @@ export const coreModule = defineModule({
       config: mctx.config,
       confirm: mctx.confirm,
       approvals: mctx.ctx.approvals,
+      settings: () => mctx.registry.settings,
+      ...(mctx.tickets ? { tickets: mctx.tickets } : {}),
       quitGuards: () => collectQuitGuards(mctx.registry.modules, mctx.ctx),
     });
   },
