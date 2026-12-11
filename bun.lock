@@ -67,6 +67,21 @@
         "@kedalion/platform": "workspace:*",
       },
     },
+    "packages/dashboard": {
+      "name": "@kedalion/dashboard",
+      "dependencies": {
+        "@kedalion/collectors": "workspace:*",
+        "@kedalion/contract": "workspace:*",
+        "@kedalion/core": "workspace:*",
+        "@kedalion/files": "workspace:*",
+        "@kedalion/git": "workspace:*",
+        "@kedalion/http": "workspace:*",
+        "@kedalion/kube": "workspace:*",
+        "@kedalion/platform": "workspace:*",
+        "@kedalion/proc": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "packages/data": {
       "name": "@kedalion/data",
       "dependencies": {
@@ -206,6 +221,8 @@
     "@kedalion/contract": ["@kedalion/contract@workspace:packages/contract"],
 
     "@kedalion/core": ["@kedalion/core@workspace:packages/core"],
+
+    "@kedalion/dashboard": ["@kedalion/dashboard@workspace:packages/dashboard"],
 
     "@kedalion/data": ["@kedalion/data@workspace:packages/data"],
 
