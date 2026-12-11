@@ -2,7 +2,9 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const URL = 'https://api.anthropic.com/api/oauth/usage';
-export const LIVE_LIMITS_MS = 30_000;
+// The endpoint allows about one call a minute per token (measured 2026-12-11: a second call within ~60 s is a 429), so poll slower than that.
+export const LIVE_LIMITS_MS = 75_000;
+export const LIVE_LIMITS_BACKOFF_MS = 90_000;
 export const LIVE_SESSION_ID = '_live';
 
 type Win = { used_percentage: number; resets_at?: number };
@@ -45,7 +47,7 @@ function tokenOf(dir: string): string | undefined {
  * Keeps each account's 5h / 7d limits live while only agents or workflows run: Claude Code hands the statusLine
  * `rate_limits` only after a main-session turn, so the value freezes. This asks the usage endpoint instead and
  * writes `<usageDir>/<account>/_live.json` in the statusLine record shape, so the reader picks it when it is the
- * freshest. Never throws; an account whose read fails waits 5 minutes (rate limit or expired token).
+ * freshest. Never throws; an account whose read fails waits 90 s (rate limit or expired token).
  */
 export function createLiveLimits(usageDir: () => string | undefined, fetchImpl: typeof fetch = fetch, now: () => number = Date.now) {
   const retryAt = new Map<string, number>();
@@ -70,7 +72,7 @@ export function createLiveLimits(usageDir: () => string | undefined, fetchImpl: 
           renameSync(`${file}.tmp`, file);
           written++;
         } catch {
-          retryAt.set(acc.id, now() + 300_000);
+          retryAt.set(acc.id, now() + LIVE_LIMITS_BACKOFF_MS);
         }
       }
       return written;

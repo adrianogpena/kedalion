@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { STATUSLINE_SCRIPT_FILE, statuslineWrapper, writeStatuslineFiles } from './index.ts';
@@ -32,7 +32,7 @@ test('stores the usage fields and chains the previous command with the same stdi
   const raw = JSON.stringify(sample);
   const res = run(raw);
   expect(res.exitCode).toBe(0);
-  expect(res.stdout.toString()).toBe(`prev:${raw}`);
+  expect(res.stdout.toString()).toBe(`prev:${raw} · 5h 12% · 7d 3%`);
   const stored = JSON.parse(readFileSync(join(dir, 'usage', '.claude-work', 'sess-1.json'), 'utf8'));
   expect(stored).toMatchObject({ sessionId: 'sess-1', model: sample.model, context_window: sample.context_window, rate_limits: sample.rate_limits });
   expect(typeof stored.updatedAt).toBe('number');
@@ -91,4 +91,17 @@ test('prints the cwd and context when there is no previous command', () => {
   expect(run(JSON.stringify({ session_id: 'p1', cwd: '/w/app', context_window: { used_percentage: 41.6 } })).stdout.toString()).toBe('/w/app · ctx 42%');
   expect(run(JSON.stringify({ session_id: 'p2', cwd: '/w/app' })).stdout.toString()).toBe('/w/app');
   expect(run(JSON.stringify({ session_id: 'p3' })).stdout.toString()).toBe('');
+});
+
+test('appends the limits: the payload first, else the live poll, marked stale when old', () => {
+  setup(null);
+  const live = (age: number) => {
+    mkdirSync(join(dir, 'usage', '.claude-work'), { recursive: true });
+    writeFileSync(join(dir, 'usage', '.claude-work', '_live.json'), JSON.stringify({ updatedAt: Date.now() - age, rate_limits: { five_hour: { used_percentage: 88.4 }, seven_day: { used_percentage: 41 } } }));
+  };
+  expect(run(JSON.stringify({ session_id: 'l1', cwd: '/w', rate_limits: { five_hour: { used_percentage: 9 } } })).stdout.toString()).toBe('/w · 5h 9%');
+  live(5_000);
+  expect(run(JSON.stringify({ session_id: 'l2', cwd: '/w' })).stdout.toString()).toBe('/w · 5h 88% · 7d 41%');
+  live(600_000);
+  expect(run(JSON.stringify({ session_id: 'l3', cwd: '/w' })).stdout.toString()).toBe('/w · 5h 88% · 7d 41% (stale)');
 });
