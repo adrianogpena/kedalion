@@ -1,60 +1,37 @@
 import type { Baseline, NotifyChangesOptions } from "@kedalion/collectors";
 import type { Db, ModuleContext, ModuleLog, Unsubscribe } from "@kedalion/core";
 import type { run } from "@kedalion/proc";
+import type {
+  ConnectionTest,
+  ConnectionType,
+  DashboardSettings,
+  LayoutItem,
+  LayoutState,
+  PanelField,
+  Preset,
+  PublicConnection,
+  VaultRef,
+} from "@kedalion/contract/dashboard";
+
+/** The wire types live node-free in `@kedalion/contract/dashboard` (P4b-1 skeleton); re-exported here. */
+export type {
+  ConnectionTest,
+  ConnectionType,
+  DashboardSettings,
+  FieldType,
+  LayoutItem,
+  LayoutState,
+  PanelCategory,
+  PanelConfig,
+  PanelField,
+  PanelKind,
+  Preset,
+  PublicConnection,
+  VaultRef,
+} from "@kedalion/contract/dashboard";
 
 /** Tables of migration 1 of `dashboard` (dashboard.md L262-269); the P3 importer reads this list. */
 export const DASHBOARD_TABLES = ["dashboard_layout", "dashboard_connection", "tracked_pr", "daily", "meeting", "note_template", "ticket"] as const;
-
-// --- config schema (dashboard.md L15) -------------------------------------------------------
-
-export type PanelConfig = Record<string, unknown>;
-/** `string[]` for `list` and `labels`; `YYYY-MM-DD` or "" for `date`; everything else its own type. */
-export type FieldType = "string" | "text" | "boolean" | "enum" | "number" | "list" | "date" | "folder" | "labels";
-
-export interface PanelField {
-  key: string;
-  type: FieldType;
-  default: unknown;
-  /** Old keys read when `key` is absent. */
-  aliases?: readonly string[];
-  /** Default 200 for `string`, 4000 for `text`. Over-length -> default. */
-  maxLength?: number;
-  /** Numbers are clamped. */
-  min?: number;
-  max?: number;
-  integer?: boolean;
-  /** Allowed values of an `enum` or of the items of a `list`. */
-  values?: readonly (string | number)[];
-  /** Vault-held: the config value is "" or `{"$vault": "<ref>"}`. */
-  secret?: true;
-  /** Not shown in the generic form. */
-  hidden?: true;
-  format?: "http-url" | "regex";
-  /** Option source id feeding the form's picker. */
-  options?: string;
-}
-
-export interface VaultRef {
-  $vault: string;
-}
-
-// --- panel kinds (dashboard.md L16, L280-290) -----------------------------------------------
-
-export type PanelCategory = "core" | "github" | "jira" | "calendar" | "feeds" | "misc" | "timesheet" | "daily";
-
-/** Title, description and icon are keys derived from `id` in the English file and the UI (P4). */
-export interface PanelKind {
-  id: string;
-  category: PanelCategory;
-  size: { w: number; h: number; minW: number; minH: number };
-  fields: readonly PanelField[];
-  /** Collector source id the panel subscribes to; absent = no polled data. */
-  source?: string;
-  /** Default true. */
-  pauseOffscreen?: boolean;
-  /** Default true. */
-  allowMultiple?: boolean;
-}
 
 // --- sources (dashboard.md L20-27) ----------------------------------------------------------
 
@@ -124,8 +101,6 @@ export interface SourceCtx {
 
 // --- connections (dashboard.md L40-53) ------------------------------------------------------
 
-export type ConnectionType = "github" | "jira" | "todoist";
-
 export interface ResolvedConnection {
   id: string;
   type: ConnectionType;
@@ -135,15 +110,6 @@ export interface ResolvedConnection {
   token: string;
   /** Authorization, Accept and User-Agent. */
   headers: Record<string, string>;
-}
-
-export interface PublicConnection {
-  id: string;
-  type: ConnectionType;
-  name: string;
-  baseUrl: string;
-  user?: string;
-  hasToken: boolean;
 }
 
 export interface ConnectionInput {
@@ -156,8 +122,6 @@ export interface ConnectionInput {
   clearToken?: boolean;
 }
 
-export type ConnectionTest = { ok: true; user?: string } | { ok: false; error: { code: string; message: string } };
-
 export interface ConnectionStore {
   list(): PublicConnection[];
   save(input: ConnectionInput): Promise<PublicConnection>;
@@ -169,37 +133,6 @@ export interface ConnectionStore {
   dropToken(baseUrl: string): void;
   /** After a save or a delete. */
   onChange(cb: (type: ConnectionType) => void): Unsubscribe;
-}
-
-// --- layouts (dashboard.md L30-38) ----------------------------------------------------------
-
-export interface LayoutItem {
-  id: string;
-  kind: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  title?: string;
-  icon?: string;
-  collapsed?: boolean;
-  config?: PanelConfig;
-}
-
-export interface LayoutState {
-  active: string;
-  layouts: { id: string; name: string; items: LayoutItem[] }[];
-}
-
-export interface Preset {
-  id: string;
-  name: string;
-  kind: string;
-  config?: PanelConfig;
-  title?: string;
-  icon?: string;
-  w: number;
-  h: number;
 }
 
 export interface LayoutStore {
@@ -217,22 +150,6 @@ export interface LayoutStore {
   /** Removes the vault entries no stored item names (module start). */
   sweepSecrets(): Promise<void>;
   onChange(cb: () => void): Unsubscribe;
-}
-
-// --- settings (dashboard.md L58-73) ---------------------------------------------------------
-
-/** `config.dashboard.*` with defaults applied: URLs without trailing slash, bad regexes replaced by their default. */
-export interface DashboardSettings {
-  github: { botLogin: string; rcMarker: string; keepApprovalsRepos: string[]; policyCheckPattern: string };
-  tickets: {
-    columns: string[];
-    autoMoveColumns: { openPr: string; readyToMerge: string; merged: string };
-    jiraStatusMap: Record<string, string>;
-    referencePattern: string;
-    referenceLabel: string;
-  };
-  endpoints: { weatherGeocode: string; weatherForecast: string; fxDaily: string; fxLive: string };
-  spellcheck: { server: string };
 }
 
 // --- runtime --------------------------------------------------------------------------------

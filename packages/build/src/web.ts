@@ -2,7 +2,7 @@ import { watch } from "node:fs";
 import { join } from "node:path";
 
 /** Source folders whose change rebuilds the web bundle in `bun run dev`. */
-export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src"];
+export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src", "packages/view-dashboard/src"];
 
 export interface WebBuildResult {
   ok: boolean;

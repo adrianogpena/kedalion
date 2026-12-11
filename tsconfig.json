@@ -8,6 +8,7 @@
     "packages/ui/src",
     "packages/editor/src",
     "packages/xterm/src",
-    "packages/nocturne/src"
+    "packages/nocturne/src",
+    "packages/view-dashboard/src"
   ]
 }

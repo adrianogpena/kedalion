@@ -1,0 +1,17 @@
+{
+  "name": "@kedalion/view-dashboard",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/nocturne": "workspace:*",
+    "@kedalion/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.0.0"
+  }
+}
