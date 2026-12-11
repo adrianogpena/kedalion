@@ -16,8 +16,9 @@ import {
 } from "../src";
 import { counting, flush, setup } from "./helpers";
 
-const saved = { ...fxDeps };
+const saved = { ...fxDeps, db: undefined };
 beforeEach(() => {
+  fxDeps.db = undefined;
   resetNotifyChanges();
   setBaselineMode("clean");
 });

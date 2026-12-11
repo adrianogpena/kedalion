@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
   cleanFxConfig,
   collectorRoutes,
@@ -22,8 +22,11 @@ import { flush, setup } from "./helpers";
 
 const NOW = new Date(2026, 5, 10, 12, 0, 0).getTime();
 const DAY = 86_400_000;
-const saved = { ...fxDeps };
+const saved = { ...fxDeps, db: undefined };
 
+beforeEach(() => {
+  fxDeps.db = undefined;
+});
 afterEach(() => Object.assign(fxDeps, saved));
 
 const table = (db: { exec(s: string): void }) =>

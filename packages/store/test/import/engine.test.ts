@@ -6,7 +6,7 @@ import type { Counts, ImportContext, ImportSource } from "../../src/import/types
 import { fakeVault, importDb, importOptions, markPending, runRows, tempHome, type TempHome } from "./helpers";
 
 const settingsPath = "../../src/import/settings";
-const realSettings = await import(settingsPath);
+const realSettings = { ...(await import(settingsPath)) };
 let finishCalls = 0;
 let finishFails = false;
 let secrets = { values: new Map<string, string>(), unreadable: [] as string[], corrupt: false };
