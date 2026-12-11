@@ -1,0 +1,14 @@
+.ag-ucard { display: grid; gap: var(--s-2, 0.5rem); padding: var(--s-2, 0.5rem); cursor: pointer; }
+.ag-ucard[hidden] { display: none; }
+.ag-ucard:focus-visible { outline: 2px solid var(--accent, currentColor); }
+.ag-ucard .mk-line { display: flex; justify-content: space-between; gap: 0.5rem; }
+.ag-ucard .ag-stale { opacity: 0.55; }
+.ag-ucard .ag-uresets { color: var(--fg-faint, inherit); }
+.ag-ucompact { font-variant-numeric: tabular-nums; }
+.ag-uaccount { color: var(--fg-faint, inherit); font-size: 0.85em; }
+.ag-tone-warn { color: var(--warn, inherit); }
+.ag-tone-crit { color: var(--crit, inherit); }
+.ag-ustatus { display: grid; gap: 0.5rem; }
+.ag-usage-view .us-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0; }
+.ag-usage-view .us-accname { display: flex; align-items: center; gap: 0.5rem; }
+.ag-usage-view .nc-usage-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
