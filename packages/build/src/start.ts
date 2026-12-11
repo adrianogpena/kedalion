@@ -17,12 +17,20 @@ export interface StartDeps {
   runForeground(bun: string, args: string[]): number;
   /** Starts the entry detached and hidden; does not wait. */
   runDetached(bun: string, args: string[]): void;
+  /** Builds the web bundle; returns the exit code. Absent: no build. */
+  build?(): number;
 }
+
+/** Flags after which no UI is served, so the web build is skipped. */
+const NO_BUILD_FLAGS = ["--help", "-h", "--open-url"];
 
 export function realDeps(root: string): StartDeps {
   return {
     bun: process.execPath,
     entry: join(root, "app", "server", "main.ts"),
+    build() {
+      return spawnSync(process.execPath, [join(root, "packages", "build", "src", "web.ts")], { stdio: "inherit" }).status ?? 1;
+    },
     runForeground(bun, args) {
       const r = spawnSync(bun, args, { stdio: "inherit", windowsHide: false });
       return r.status ?? 1;
@@ -37,6 +45,10 @@ export function realDeps(root: string): StartDeps {
 /** `bun start [options]`: detached and hidden by default, in this console with the flags above. */
 export function main(argv: string[], deps: StartDeps): number {
   const args = [deps.entry, ...argv];
+  if (deps.build && !argv.some((a) => NO_BUILD_FLAGS.includes(a))) {
+    const code = deps.build();
+    if (code !== 0) return code;
+  }
   if (startMode(argv) === "foreground") return deps.runForeground(deps.bun, args);
   deps.runDetached(deps.bun, args);
   return 0;

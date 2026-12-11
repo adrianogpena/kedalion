@@ -1,0 +1,22 @@
+{
+  "name": "@kedalion/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./core/*": "./src/core/*.ts",
+    "./shell": "./src/shell/index.ts",
+    "./overlays": "./src/overlays/index.ts",
+    "./keys": "./src/keys/index.ts",
+    "./settings": "./src/settings/index.ts",
+    "./settings-pages": "./src/settings-pages/index.ts",
+    "./strings/*": "./src/strings/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/lex": "workspace:*",
+    "@kedalion/nocturne": "workspace:*"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [
+    "app/web/src/**/*.ts",
+    "packages/ui/src/**/*.ts",
+    "packages/editor/src/**/*.ts",
+    "packages/xterm/src/**/*.ts",
+    "packages/nocturne/src/**/*.ts"
+  ]
+}

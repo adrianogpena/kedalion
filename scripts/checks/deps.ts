@@ -4,6 +4,7 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..", "..");
 const allowed = [
   /^@codemirror\//,
+  /^@lezer\//,
   /^codemirror$/,
   /^@xterm\//,
   /^mermaid$/,

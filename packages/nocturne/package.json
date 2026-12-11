@@ -1,0 +1,8 @@
+{
+  "name": "@kedalion/nocturne",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  }
+}

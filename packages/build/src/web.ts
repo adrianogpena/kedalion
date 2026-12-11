@@ -1,0 +1,75 @@
+import { watch } from "node:fs";
+import { join } from "node:path";
+
+/** Source folders whose change rebuilds the web bundle in `bun run dev`. */
+export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src"];
+
+export interface WebBuildResult {
+  ok: boolean;
+  messages: string[];
+}
+
+/** Bundles `app/web/index.html` and everything it imports, code-split, into `app/web/dist`. */
+export async function buildWeb(root: string): Promise<WebBuildResult> {
+  const result = await Bun.build({
+    entrypoints: [join(root, "app", "web", "index.html")],
+    outdir: join(root, "app", "web", "dist"),
+    splitting: true,
+    target: "browser",
+    format: "esm",
+    minify: false,
+    naming: { entry: "[name].[ext]", chunk: "assets/[name]-[hash].[ext]", asset: "assets/[name]-[hash].[ext]" },
+  });
+  return { ok: result.success, messages: result.logs.map((l) => String(l)) };
+}
+
+/** `bun run build:web`-style entry: builds once, prints errors, returns the exit code. */
+export async function buildWebCli(root: string, log: (line: string) => void = console.error): Promise<number> {
+  const r = await buildWeb(root);
+  for (const m of r.messages) log(m);
+  if (!r.ok) log("Web build failed.");
+  return r.ok ? 0 : 1;
+}
+
+/** Rebuilds after a change under `WEB_SOURCES` (debounced). Returns a stop function. */
+export function watchWeb(root: string, log: (line: string) => void = console.error): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running = false;
+  let again = false;
+  const run = async (): Promise<void> => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    try {
+      await buildWebCli(root, log);
+    } finally {
+      running = false;
+    }
+    if (again) {
+      again = false;
+      schedule();
+    }
+  };
+  const schedule = (): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void run(), 150);
+  };
+  const watchers = WEB_SOURCES.flatMap((d) => {
+    try {
+      return [watch(join(root, d), { recursive: true }, (_e, name) => {
+        if (name && /(^|[\\/])(dist|node_modules)([\\/]|$)/.test(name)) return;
+        schedule();
+      })];
+    } catch {
+      return [];
+    }
+  });
+  return () => {
+    if (timer) clearTimeout(timer);
+    for (const w of watchers) w.close();
+  };
+}
+
+if (import.meta.main) process.exit(await buildWebCli(join(import.meta.dir, "..", "..", "..")));

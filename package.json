@@ -5,10 +5,12 @@
   "version": "2.0.0-dev",
   "workspaces": ["packages/*", "app"],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && bun scripts/check.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && bun scripts/check.ts",
     "test": "bun test",
     "start": "bun packages/build/src/start.ts",
     "dev": "bun packages/build/src/dev.ts",
+    "dev:window": "bun packages/build/src/dev-window.ts",
+    "build:web": "bun packages/build/src/web.ts",
     "doctor": "bun packages/build/src/doctor.ts",
     "install-app": "bun packages/build/src/install-app.ts",
     "uninstall-app": "bun packages/build/src/uninstall-app.ts",

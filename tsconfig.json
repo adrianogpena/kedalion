@@ -1,4 +1,13 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["packages/*/src/**/*.ts", "packages/*/test/**/*.ts", "scripts/**/*.ts", "app/server/**/*.ts", "app/test/**/*.ts"]
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": ["packages/*/src/**/*.ts", "packages/*/test/**/*.ts", "scripts/**/*.ts", "app/server/**/*.ts", "app/test/**/*.ts"],
+  "exclude": [
+    "packages/ui/src",
+    "packages/editor/src",
+    "packages/xterm/src",
+    "packages/nocturne/src"
+  ]
 }
