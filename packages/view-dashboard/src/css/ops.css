@@ -1,0 +1,40 @@
+.ops-muted, .ops-faint { color: var(--fg-faint); }
+.ops-mono { font-family: var(--font-mono, monospace); }
+.ops-wrap { overflow-wrap: anywhere; }
+.ops-xs { font-size: var(--t-xs); }
+.ops-title { font-weight: 600; }
+.ops-end { margin-inline-start: auto; }
+.ops-hint { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-4); }
+.ops-section { display: flex; flex-direction: column; }
+.ops-sec-head { display: flex; gap: var(--sp-2); align-items: center; margin: 0; padding: var(--sp-1) var(--sp-3); background: var(--s2); }
+.ops-pattern { padding: var(--sp-1) var(--sp-3); font-size: var(--t-xs); }
+.ops-skel { padding: var(--sp-2) var(--sp-3); }
+.ops-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); }
+.ops-empty { color: var(--fg-faint); cursor: default; }
+.ops-ctr { cursor: pointer; }
+.ops-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ops-meta { display: flex; gap: var(--sp-2); color: var(--fg-faint); font-size: var(--t-xs); }
+.ops-btns { display: inline-flex; gap: var(--sp-1); }
+.ops-tone-crit { color: var(--crit); }
+.ops-tone-warn { color: var(--warn); }
+.ops-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.4); z-index: 50; }
+.ops-dialog { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 360px; padding: var(--sp-4); background: var(--s2); border-radius: var(--r-3, 8px); }
+.ops-field { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ops-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; }
+.ops-sec { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }
+.ops-chips { display: flex; gap: var(--sp-2); }
+.ops-tabs { display: flex; gap: var(--sp-1); padding-inline: var(--sp-3); }
+.ops-toolbar { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); }
+.ops-pre { margin: 0; padding: var(--sp-3); overflow: auto; font-family: var(--font-mono, monospace); font-size: var(--t-xs); white-space: pre-wrap; }
+.ops-logl[data-lvl="error"] { color: var(--crit); }
+.ops-logl[data-lvl="warn"] { color: var(--warn); }
+.ops-logl[data-lvl="debug"] { color: var(--fg-faint); }
+.ops-foot { padding: var(--sp-2) var(--sp-3); font-size: var(--t-xs); color: var(--fg-faint); }
+.ops-fold > summary { padding: var(--sp-1) var(--sp-3); cursor: pointer; }
+.ops-link { background: none; border: 0; padding: 0; color: var(--info); cursor: pointer; }
+.ops-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ops-table th, .ops-table td { padding: var(--sp-1) var(--sp-2); text-align: start; }
+.ops-table .n { text-align: end; }
+.ops-table td[data-h] { background: color-mix(in srgb, var(--accent) calc(var(--h) * 60%), transparent); }
+.ops-table [data-today] { box-shadow: inset 0 0 0 1px var(--accent); }
+.ops-commits { margin-inline-start: var(--sp-1); }

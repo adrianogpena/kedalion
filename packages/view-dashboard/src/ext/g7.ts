@@ -1,10 +1,23 @@
 /**
  * g7: Pods, Containers and Timesheet panels; side panels `pod`, `ctr`. Spec dashboard.md L173-214.
- * Mock: dashboard-panels.js:186-240, 437-448; dashboard.js:319-322, 356-361; dashboard-data.js:20-23, 89-91, 244-285.
  */
-import { notImplemented } from "../skeleton";
+import { ctrSideRenderer } from "../panels/ops/ctr-side";
+import { containersRenderer } from "../panels/ops/containers";
+import { podSideRenderer } from "../panels/ops/pod-side";
+import { podsRenderer } from "../panels/ops/pods";
+import { timesheetRenderer } from "../panels/timesheet/timesheet";
+import { registerPanel, registerSide } from "../registry";
 
-/** Registers pods, containers, timesheet. */
+/** Registers pods, containers, timesheet and the `pod` and `ctr` side panels. */
 export function registerOpsPanels(): () => void {
-  return notImplemented("g7");
+  const offs = [
+    registerPanel(podsRenderer),
+    registerPanel(containersRenderer),
+    registerPanel(timesheetRenderer),
+    registerSide(podSideRenderer),
+    registerSide(ctrSideRenderer),
+  ];
+  return () => {
+    for (const off of offs) off();
+  };
 }
