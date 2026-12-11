@@ -89,6 +89,21 @@ test("hooks run in order after approvals", async () => {
   expect(ran).toEqual(["importer", "worker", "mcp"]);
 });
 
+test("a module starts after the importer hook", async () => {
+  const { deps } = setup();
+  const ran: string[] = [];
+  deps.hooks = {
+    importer: () => void ran.push("importer"),
+    approvals: () => void ran.push("approvals"),
+    worker: () => void ran.push("worker"),
+  };
+  deps.modules = [{ id: "m", start: () => void ran.push("module") } as never];
+  deps.moduleContext = () => ({}) as never;
+  const r = await boot(deps);
+  expect(ran).toEqual(["importer", "approvals", "module", "worker"]);
+  expect(r.steps.slice(5, 9)).toEqual(["crash", "importer", "approvals", "modules"]);
+});
+
 test("swap notice is raised as one toast after the swap step", async () => {
   const { deps, events } = setup();
   deps.store.swapRestorePending = () => ({ swapped: false, notice: "The backup to restore could not be read; nothing was changed." });

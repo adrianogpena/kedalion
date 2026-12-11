@@ -9,9 +9,9 @@ export const STEP_NAMES = [
   "db",
   "migrate",
   "crash",
-  "modules",
   "importer",
   "approvals",
+  "modules",
   "worker",
   "mcp",
   "statusline",
@@ -79,7 +79,7 @@ export interface BootDeps {
   listen(): Promise<Listener>;
   openWindow(ctx: HookContext): void | Promise<void>;
   askCrashLoop?(ctx: HookContext): void | Promise<void>;
-  /** Modules to start (registry order). With it, step `modules` runs after `crash` and before the hooks. */
+  /** Modules to start (registry order). With it, step `modules` runs after the `importer` and `approvals` hooks and before `worker`. */
   modules?: ModuleDef[];
   /** Builds the `ModuleContext` of one module (shared context, vault, config, topic bus, registry; `log` = `log(module.id)`). */
   moduleContext?(ctx: HookContext, module: ModuleDef): ModuleContext | Promise<ModuleContext>;
@@ -191,6 +191,10 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
     });
 
     const ctx: HookContext = { db: openDb, decision, uncleanCount };
+    const runHooks = async (names: HookName[]) => {
+      for (const name of names) await step(name, () => deps.hooks?.[name]?.(ctx));
+    };
+    await runHooks(["importer", "approvals"]);
     if (deps.modules && deps.modules.length > 0) {
       await step("modules", async () => {
         if (!deps.moduleContext) throw new Error("boot: modules given without moduleContext");
@@ -199,19 +203,7 @@ export async function boot(deps: BootDeps): Promise<BootResult> {
         }
       });
     }
-    const hookSteps: HookName[] = [
-      "importer",
-      "approvals",
-      "worker",
-      "mcp",
-      "statusline",
-      "files",
-      "collectors",
-      "agents",
-    ];
-    for (const name of hookSteps) {
-      await step(name, () => deps.hooks?.[name]?.(ctx));
-    }
+    await runHooks(["worker", "mcp", "statusline", "files", "collectors", "agents"]);
 
     await step("window", () => deps.openWindow(ctx));
     state.ready = true;

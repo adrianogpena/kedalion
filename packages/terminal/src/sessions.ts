@@ -49,6 +49,8 @@ export interface Sessions {
   info(id: string): SessionInfo;
   cwdOf(id: string): string;
   closeAll(): void;
+  /** The visible rows of the session's screen; undefined for an unknown id. */
+  screenLines?(id: string): string[] | undefined;
   /** Fires once per session when its pty ends, before viewers are told; `info.exited` is the code. */
   onExit(cb: (info: SessionInfo, code: number | null) => void): () => void;
 }
@@ -332,6 +334,14 @@ export function createSessions({ spawn = spawnPty, max = 100, now = Date.now, sc
     },
     info: (id) => info(must(id)),
     cwdOf: (id) => must(id).cwd,
+    screenLines(id) {
+      const e = entries.get(id);
+      if (!e) return undefined;
+      const buf = e.term.buffer.active;
+      const lines: string[] = [];
+      for (let i = 0; i < e.term.rows; i++) lines.push(buf.getLine(buf.baseY + i)?.translateToString(true) ?? "");
+      return lines;
+    },
     onExit(cb) {
       exitListeners.add(cb);
       return () => {

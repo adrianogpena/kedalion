@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { coreHost, defineModule, type UnauthHandler } from "@kedalion/core";
 import { writeMcpConfig } from "./config";
 import { createRegistryHost, inFlightActing } from "./registry";
@@ -13,6 +14,18 @@ export const mcpMount: Record<string, UnauthHandler> = {
     transport ? transport(req, url) : new Response('{"error":"Starting"}', { status: 503, headers: { "Content-Type": "application/json" } }),
 };
 
+let currentToken: string | undefined;
+
+/** The bearer token of this run (set in `start`); the agents launcher puts it in `KEDALION_MCP_TOKEN`. */
+export function mcpToken(): string | undefined {
+  return currentToken;
+}
+
+/** The file `writeMcpConfig` writes. */
+export function mcpConfigFile(home: string): string {
+  return join(home, "mcp.json");
+}
+
 const agentToolsOn = (cfg: Record<string, unknown>) => (cfg.browser as { agentTools?: unknown } | undefined)?.agentTools !== false;
 
 export const mcpModule = defineModule({
@@ -23,6 +36,7 @@ export const mcpModule = defineModule({
   },
   async start(mctx) {
     const token = newMcpToken();
+    currentToken = token;
     const host = createRegistryHost(mctx);
     const version = () => {
       try {

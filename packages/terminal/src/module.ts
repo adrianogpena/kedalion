@@ -6,7 +6,7 @@ import { collectLaunchers } from "./launchers";
 import { terminalHolder, sessionRoutes } from "./routes";
 import { createSessions, type Sessions } from "./sessions";
 import { readTerminalSettings, terminalSettings } from "./settings";
-import { createTerminalSocket, type TicketPort } from "./socket";
+import { createTerminalSocket, type TerminalSocket, type TicketPort } from "./socket";
 
 let coreIssuer: TicketPort | undefined;
 
@@ -23,6 +23,12 @@ const tickets: TicketPort = {
 };
 
 let sessions: Sessions | undefined;
+let socket: TerminalSocket | undefined;
+
+/** The terminal websocket (`upgrade`, `handler`) once the module started; mount it at `TERMINAL_SOCKET_PATH`. */
+export function terminalSocket(): TerminalSocket | undefined {
+  return socket;
+}
 
 /** The `terminal` module: PTY sessions, shells, profiles, shell integration and launchers. */
 export const terminalModule = defineModule({
@@ -36,7 +42,7 @@ export const terminalModule = defineModule({
     if (issuer) setCoreTicketIssuer(issuer);
     sessions = createSessions({ max: 100, scrollback: () => settings().scrollback });
     terminalHolder.set({ sessions, tickets });
-    createTerminalSocket({ sessions, tickets });
+    socket = createTerminalSocket({ sessions, tickets });
     const launchers = collectLaunchers(mctx.registry.modules);
     openHolder.set({
       sessions,

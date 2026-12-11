@@ -70,8 +70,8 @@ test("boot starts the modules once, in order, with their own context, after cras
     hooks: { importer: () => void calls.push("importer") },
   });
   expect(r.status).toBe("started");
-  if (r.status === "started") expect(r.steps.slice(5, 8)).toEqual(["crash", "modules", "importer"]);
-  expect(calls).toEqual(["a", "b", "importer"]);
+  if (r.status === "started") expect(r.steps.slice(5, 9)).toEqual(["crash", "importer", "approvals", "modules"]);
+  expect(calls).toEqual(["importer", "a", "b"]);
   expect(events).toEqual(["a", "b"]);
   base.dispose();
 });
