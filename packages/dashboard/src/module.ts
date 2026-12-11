@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { createBaseline } from "@kedalion/collectors";
 import { defineModule, late, type ModuleContext } from "@kedalion/core";
 import { run as procRun } from "@kedalion/proc";
+import { catalogRoutes } from "./host/catalog";
 import { bindEnvironmentChanged, dashboardDeps, dashboardKinds, dashboardSources } from "./ext/g19";
 import { dashboardMigrations, dashboardSettings } from "./ext/g3";
 import { connectionRoutes, createConnectionStore, createLayoutStore, layoutRoutes } from "./ext/g4";
@@ -33,7 +34,7 @@ const sources = dashboardSources();
 /** The `dashboard` module: connections, layouts, presets, the panel sources and their RPC. Start after collectors, files and git. */
 export const dashboardModule = defineModule({
   id: "dashboard",
-  routes: [...connectionRoutes(() => runtime.get().connections), ...layoutRoutes(() => runtime.get().layouts), ...sourceRoutes(sources, () => runtime.get())],
+  routes: [...connectionRoutes(() => runtime.get().connections), ...layoutRoutes(() => runtime.get().layouts), ...sourceRoutes(sources, () => runtime.get()), ...catalogRoutes(dashboardKinds, sources, () => runtime.get())],
   settings: dashboardSettings(),
   migrations: dashboardMigrations(),
   sources: toCollectorSources(sources, () => runtime.get()),
