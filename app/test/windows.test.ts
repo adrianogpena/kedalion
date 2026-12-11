@@ -1,0 +1,210 @@
+import { describe, expect, test } from "bun:test";
+import type { Db } from "@kedalion/core/ports";
+import { createFakeShellHost } from "@kedalion/platform/shell-host-fake";
+import { openDb } from "@kedalion/platform/sqlite";
+import type { App } from "../server/types";
+import { CRASH_TEXT, createWindows } from "../server/windows";
+
+function setup(options: { quit?: boolean; dirty?: { unsaved: number; untitled: number } | "silent"; confirmOk?: boolean; noNative?: boolean } = {}) {
+  const db: Db = openDb(":memory:");
+  db.exec(`create table window_state (id text primary key, kind text not null, view text, x integer, y integer, w integer, h integer,
+    maximized integer not null default 0, open integer not null default 0)`);
+  const shell = createFakeShellHost(options.noNative ? { supportsNativeWindow: false } : {});
+  const published: Array<{ topic: string; data: unknown }> = [];
+  const quits: string[] = [];
+  const toasts: Array<{ view: string; body: string }> = [];
+  const exits: number[] = [];
+  const asked: string[] = [];
+  let clock = 0;
+  const timers: Array<{ at: number; fn: () => void; live: boolean }> = [];
+  const advance = (ms: number) => {
+    const end = clock + ms;
+    for (;;) {
+      const next = timers.filter((t) => t.live && t.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!next) break;
+      next.live = false;
+      clock = next.at;
+      next.fn();
+    }
+    clock = end;
+  };
+  const config: Record<string, unknown> = { appearance: { zoom: 1.25 } };
+  const configListeners: Array<(d: unknown) => void> = [];
+  const app = {
+    opts: { now: () => clock },
+    log: () => ({ error() {}, warn() {}, info() {}, debug() {} }),
+    config: { get: () => config },
+    db: () => db,
+    bus: {
+      publish: (topic: string, data: unknown) => void published.push({ topic, data }),
+      on: (_n: string, cb: (d: unknown) => void) => {
+        configListeners.push(cb);
+        return () => {};
+      },
+    },
+    notifier: { notify: (view: string, t: { body: string }) => void toasts.push({ view, body: t.body }) },
+    confirm: {
+      ask: async (q: { message: string }) => {
+        asked.push(q.message);
+        return { ok: options.confirmOk ?? true };
+      },
+    },
+    exit: (c: number) => void exits.push(c),
+    host: {
+      pages: () => [{ page: "p-explorer", popout: "explorer" }],
+      askPages: async () => {
+        const m = new Map<string, unknown>();
+        if (options.dirty !== "silent" && options.dirty) m.set("p-explorer", options.dirty);
+        else if (options.dirty === undefined) m.set("p-explorer", { unsaved: 0, untitled: 0 });
+        return m;
+      },
+      ...(options.quit ? { quit: async (r: string) => (quits.push(r), true) } : {}),
+    },
+  } as unknown as App;
+  const windows = createWindows(
+    { app, server: { launchUrl: (v) => `http://x/?c=1${v ? `#/popout/${v}` : ""}` }, shell },
+    { timers: { setTimer: (fn, ms) => { const t = { at: clock + ms, fn, live: true }; timers.push(t); return () => void (t.live = false); } } },
+  );
+  return { db, shell, app, windows, published, quits, toasts, exits, asked, advance, configListeners, config };
+}
+
+const P = { x: 10, y: 20, w: 800, h: 600, maximized: false };
+
+describe("windows", () => {
+  test("main window opens guarded with zoom and saved placement; close request quits", () => {
+    const t = setup({ quit: true });
+    t.db.run("insert into window_state (id, kind, x, y, w, h, maximized) values ('main', 'main', 5, 6, 700, 500, 1)");
+    t.windows.openMain();
+    const w = t.shell.windows[0]!;
+    expect(w.opts.guardClose).toBe(true);
+    expect(w.opts.placement).toEqual({ x: 5, y: 6, w: 700, h: 500, maximized: true });
+    expect(w.opts.title).toBe("Kedalion");
+    w.requestClose();
+    expect(t.quits).toEqual(["user"]);
+    expect(w.closed).toBe(false);
+  });
+
+  test("main close without quit handler just closes", () => {
+    const t = setup();
+    t.windows.openMain();
+    const w = t.shell.windows[0]!;
+    w.requestClose();
+    void Promise.resolve().then(() => {});
+    expect(w.closed).toBe(true);
+  });
+
+  test("placement is saved 1000 ms after a change", () => {
+    const t = setup();
+    t.windows.openMain();
+    t.shell.windows[0]!.setPlacement(P);
+    t.advance(999);
+    expect(t.db.get("select * from window_state where id = 'main'")).toBeUndefined();
+    t.advance(1);
+    expect(t.db.get("select x, y, w, h from window_state where id = 'main'")).toEqual({ x: 10, y: 20, w: 800, h: 600 });
+  });
+
+  test("pop-out: id is the view, open=1, windows topic, focus on second call, invalid input", async () => {
+    const t = setup();
+    expect(await t.windows.popOut("agents")).toEqual({ id: "agents" });
+    expect(t.db.get("select open, view, kind from window_state where id = 'popout-agents'")).toEqual({ open: 1, view: "agents", kind: "popout" });
+    expect(t.published.at(-1)).toEqual({ topic: "windows", data: [{ id: "agents", view: "agents" }] });
+    await t.windows.popOut("agents");
+    expect(t.shell.windows).toHaveLength(1);
+    expect(t.shell.windows[0]!.opts.title).toBe("Agents");
+    expect(t.shell.windows[0]!.opts.url).toContain("#/popout/agents");
+    await expect(t.windows.popOut("bad view")).rejects.toThrow("Invalid pop-out view or title");
+    await expect(t.windows.popOut("ok", "x".repeat(201))).rejects.toThrow("Invalid pop-out view or title");
+  });
+
+  test("pop-out close returns the view and sets open 0 after the dirty check", async () => {
+    const t = setup({ dirty: { unsaved: 2, untitled: 0 } });
+    await t.windows.popOut("explorer");
+    const w = t.shell.windows[0]!;
+    w.requestClose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.asked).toHaveLength(1);
+    expect(w.closed).toBe(true);
+    expect(t.db.get("select open from window_state where id = 'popout-explorer'")).toEqual({ open: 0 });
+    expect(t.windows.list()).toEqual([]);
+    expect(t.published.at(-1)).toEqual({ topic: "windows", data: [] });
+  });
+
+  test("pop-out stays open when the user keeps the unsaved tabs; a clean one closes without asking", async () => {
+    const dirty = setup({ dirty: { unsaved: 1, untitled: 0 }, confirmOk: false });
+    await dirty.windows.popOut("explorer");
+    dirty.shell.windows[0]!.requestClose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(dirty.shell.windows[0]!.closed).toBe(false);
+    const clean = setup();
+    await clean.windows.popOut("explorer");
+    clean.shell.windows[0]!.requestClose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(clean.asked).toEqual([]);
+    expect(clean.shell.windows[0]!.closed).toBe(true);
+  });
+
+  test("a page that does not answer counts as dirty", async () => {
+    const t = setup({ dirty: "silent" });
+    await t.windows.popOut("explorer");
+    t.shell.windows[0]!.requestClose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.asked).toHaveLength(1);
+  });
+
+  test("restoreOpenSet reopens open pop-outs at their placement; closeAll keeps the open flags", async () => {
+    const t = setup();
+    t.db.run("insert into window_state (id, kind, view, x, y, w, h, open) values ('popout-agents', 'popout', 'agents', 1, 2, 300, 200, 1)");
+    t.db.run("insert into window_state (id, kind, view, open) values ('popout-browser', 'popout', 'browser', 0)");
+    t.windows.restoreOpenSet();
+    expect(t.shell.windows.map((w) => w.opts.id)).toEqual(["agents"]);
+    expect(t.shell.windows[0]!.opts.placement).toEqual({ x: 1, y: 2, w: 300, h: 200, maximized: false });
+    t.windows.openMain();
+    t.shell.windows[0]!.setPlacement(P);
+    await t.windows.closeAll();
+    expect(t.shell.windows.every((w) => w.closed)).toBe(true);
+    expect(t.db.get("select open, x from window_state where id = 'popout-agents'")).toEqual({ open: 1, x: 10 });
+    expect(t.windows.list()).toEqual([]);
+  });
+
+  test("crash reopens a pop-out 3 times in 60 s, then gives up with a toast", async () => {
+    const t = setup();
+    await t.windows.popOut("agents");
+    for (let i = 0; i < 3; i++) {
+      t.shell.windows.at(-1)!.crash();
+      expect(t.shell.windows.at(-1)!.closed).toBe(false);
+    }
+    expect(t.shell.windows).toHaveLength(4);
+    t.shell.windows.at(-1)!.crash();
+    expect(t.shell.windows.at(-1)!.closed).toBe(true);
+    expect(t.shell.windows).toHaveLength(4);
+    expect(t.toasts).toEqual([{ view: "app", body: CRASH_TEXT }]);
+    expect(t.db.get("select open from window_state where id = 'popout-agents'")).toEqual({ open: 0 });
+  });
+
+  test("crashes spread over more than 60 s keep reopening", async () => {
+    const t = setup();
+    await t.windows.popOut("agents");
+    for (let i = 0; i < 6; i++) {
+      t.advance(30_000);
+      t.shell.windows.at(-1)!.crash();
+    }
+    expect(t.shell.windows).toHaveLength(7);
+    expect(t.toasts).toEqual([]);
+  });
+
+  test("main crash loop shows the error box and exits as a crash", () => {
+    const t = setup();
+    t.windows.openMain();
+    for (let i = 0; i < 4; i++) t.shell.windows.at(-1)!.crash();
+    expect(t.shell.errors).toEqual([{ title: "Kedalion", message: CRASH_TEXT }]);
+    expect(t.exits).toEqual([1]);
+  });
+
+  test("no native window support refuses pop-outs and restores nothing", async () => {
+    const t = setup({ noNative: true });
+    t.db.run("insert into window_state (id, kind, view, open) values ('popout-agents', 'popout', 'agents', 1)");
+    t.windows.restoreOpenSet();
+    expect(t.shell.windows).toEqual([]);
+    await expect(t.windows.popOut("agents")).rejects.toThrow();
+  });
+});
