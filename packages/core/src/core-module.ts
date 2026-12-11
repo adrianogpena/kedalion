@@ -162,6 +162,8 @@ export interface CoreModuleDeps {
   quitGuards(): QuitGuard[];
   /** Ends the process; called 200 ms after a confirmed quit. */
   exit(): void;
+  /** The app's guarded quit (guard, dialog, shutdown sequence); resolves false when cancelled. Absent: the guard and delayed `exit` below. */
+  quit?(): Promise<boolean>;
   quitDelayMs?: number;
   setTimer?(fn: () => void, ms: number): void;
   /** Absent without a shell-host (`supported: false`). */
@@ -211,6 +213,7 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
     {
       def: appQuitRoute,
       handler: async () => {
+        if (deps.quit) return { quitting: await deps.quit() };
         const blockers = await quitBlockers(deps.quitGuards());
         if (blockers.length > 0) {
           const r = await deps.confirm.ask(
