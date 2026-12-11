@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createRegistry, defineModule, hashKey, type HookContext, type ModuleContext, type ModuleDef } from "@kedalion/core";
 import type { PlatformPort, StorePort } from "@kedalion/core/ports";
+import { agentsModule } from "@kedalion/agents/module";
+import { setAgentsSnapshot } from "@kedalion/agents/runtime/snapshot-host";
 import { openDb } from "@kedalion/platform/sqlite";
 import { appModules, compose, composeHooks } from "../server/compose";
 import type { App, AppOptions } from "../server/types";
@@ -158,6 +160,25 @@ describe("module context", () => {
     await mctx.config.patch({ appearance: { zoom: 1.25 } });
     expect(keys).toEqual([["appearance"]]);
     expect(published).toEqual(["appearance"]);
+  });
+});
+
+describe("agents snapshots", () => {
+  afterEach(() => setAgentsSnapshot(undefined));
+
+  test("a new subscriber of agents.sessions gets the last published payload first", () => {
+    const app = make({ modules: [agentsModule] });
+    const rows = [{ id: "s1" }];
+    setAgentsSnapshot({ sessions: () => rows, status: () => ({ s1: "running" }), usage: () => undefined, git: () => undefined, accountPrefs: () => undefined });
+    const frames: string[] = [];
+    const conn = app.bus.connect((f) => frames.push(f));
+    conn.message(JSON.stringify({ op: "sub", topic: "agents.sessions" }));
+    conn.message(JSON.stringify({ op: "sub", topic: "agents.status" }));
+    conn.message(JSON.stringify({ op: "sub", topic: "agents.usage" }));
+    expect(frames.map((f) => JSON.parse(f))).toEqual([
+      { topic: "agents.sessions", data: rows },
+      { topic: "agents.status", data: { s1: "running" } },
+    ]);
   });
 });
 

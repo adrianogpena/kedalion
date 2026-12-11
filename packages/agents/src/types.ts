@@ -138,6 +138,7 @@ export interface UsageSnapshot {
 export type MainToWorker =
   | { type: "init"; dbFile: string; home: string; accounts: { id: string; dir: string }[] }
   | { type: "snapshot"; snapshot: UsageSnapshot }
+  | { type: "limitSample"; account: string; ts: number; samples: { window: "5h" | "7d"; percent: number; resetsAt: number | null }[]; email: string | null }
   | { type: "scan"; quick: boolean }
   | { type: "reconcile" }
   | { type: "flush" }

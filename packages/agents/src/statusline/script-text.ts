@@ -14,6 +14,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CHAIN_TIMEOUT_MS = 5000;
+const LIVE_FRESH_MS = 200000;
 const START = Date.now() - Math.round(process.uptime() * 1000);
 let counter = 0;
 
@@ -115,6 +116,29 @@ function summaryOf(input) {
   return isNum(p) ? cwd + ' · ctx ' + Math.round(p) + '%' : cwd;
 }
 
+/**
+ * "5h N% · 7d N%" for the end of the line: the payload's own reading when it has one, else the live poll
+ * (agents/usage/ACCOUNT/_live.json next to the statusline folder), marked (stale) when older than 200 s.
+ */
+function limitsOf(dir, installed, input) {
+  if (!isObj(input)) return '';
+  let rl = input.rate_limits;
+  let stale = false;
+  if (!isObj(rl) || (!isObj(rl.five_hour) && !isObj(rl.seven_day))) {
+    const id = accountOf(installed).id.replace(/[^A-Za-z0-9._-]/g, '_');
+    const live = readJson(join(dir, '..', 'agents', 'usage', id, '_live.json'));
+    rl = live.rate_limits;
+    stale = !(isNum(live.updatedAt) && Date.now() - live.updatedAt < LIVE_FRESH_MS);
+  }
+  if (!isObj(rl)) return '';
+  const parts = [];
+  for (const [k, label] of [['five_hour', '5h'], ['seven_day', '7d']]) {
+    const p = isObj(rl[k]) ? rl[k].used_percentage : undefined;
+    if (isNum(p)) parts.push(label + ' ' + Math.round(p) + '%');
+  }
+  return parts.length ? parts.join(' · ') + (stale ? ' (stale)' : '') : '';
+}
+
 function previousCommand(dir, installed) {
   try {
     const prev = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'))?.[installed]?.previous;
@@ -140,13 +164,21 @@ function main() {
     // never block Claude: an unwritable spool only skips the record
   }
   const command = previousCommand(dir, installed);
-  if (!command) {
-    const line = summaryOf(input);
-    if (line) process.stdout.write(line);
-    return;
+  let out = '';
+  if (command) {
+    const res = spawnSync(command, { input: raw, shell: true, encoding: 'utf8', timeout: CHAIN_TIMEOUT_MS, windowsHide: true });
+    out = res.stdout || '';
+  } else {
+    out = summaryOf(input);
   }
-  const res = spawnSync(command, { input: raw, shell: true, encoding: 'utf8', timeout: CHAIN_TIMEOUT_MS, windowsHide: true });
-  if (res.stdout) process.stdout.write(res.stdout);
+  let limits = '';
+  try {
+    limits = limitsOf(dir, installed, input);
+  } catch {
+    // the limits suffix is optional
+  }
+  if (limits) out = out.replace(/\s+$/, '') + (out.trim() ? ' · ' : '') + limits;
+  if (out) process.stdout.write(out);
 }
 
 try {

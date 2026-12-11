@@ -30,6 +30,21 @@ interface Rec {
   email: string | null;
 }
 
+/** Inserts one sample per window unless the freshest stored row of that window has the same percent and reset; returns the rows inserted. */
+export function recordLimitSample(db: Db, account: string, ts: number, limits: Rec["limits"], email: string | null): number {
+  let inserted = 0;
+  for (const l of limits) {
+    const last = db.get<{ percent: number; resets_at: number | null }>(
+      "SELECT percent, resets_at FROM usage_limit_sample WHERE account = ? AND window = ? ORDER BY ts DESC LIMIT 1",
+      [account, l.window],
+    );
+    if (last && last.percent === l.percent && last.resets_at === l.resetsAt) continue;
+    db.run("INSERT OR IGNORE INTO usage_limit_sample (account, ts, window, percent, resets_at, email) VALUES (?, ?, ?, ?, ?, ?)", [account, ts, l.window, l.percent, l.resetsAt, email]);
+    inserted++;
+  }
+  return inserted;
+}
+
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -125,14 +140,7 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
   if (records.length) {
     db.transaction(() => {
       for (const r of records) {
-        for (const l of r.limits) {
-          const last = db.get<{ percent: number; resets_at: number | null }>(
-            "SELECT percent, resets_at FROM usage_limit_sample WHERE account = ? AND window = ? ORDER BY ts DESC LIMIT 1",
-            [r.account, l.window],
-          );
-          if (last && last.percent === l.percent && last.resets_at === l.resetsAt) continue;
-          db.run("INSERT OR IGNORE INTO usage_limit_sample (account, ts, window, percent, resets_at, email) VALUES (?, ?, ?, ?, ?, ?)", [r.account, r.ts, l.window, l.percent, l.resetsAt, r.email]);
-        }
+        recordLimitSample(db, r.account, r.ts, r.limits, r.email);
       }
     });
   }

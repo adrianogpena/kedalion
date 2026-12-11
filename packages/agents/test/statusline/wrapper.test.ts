@@ -65,7 +65,7 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
     const raw = JSON.stringify(sample);
     const res = run(runtime, dir, home, raw, { KEDALION_SESSION_ID: "launch-9" });
     expect(res.status).toBe(0);
-    expect(res.stdout).toBe(`prev:${raw}`);
+    expect(res.stdout).toBe(`prev:${raw} · 5h 12% · 7d 3%`);
     const [rec] = lines(spool);
     expect(rec).toMatchObject({
       account: ".claude-work",
@@ -132,9 +132,30 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
     const raw = JSON.stringify(sample);
     const res = run(runtime, dir, home, raw);
     expect(res.status).toBe(0);
-    expect(res.stdout).toBe(`prev:${raw}`);
+    expect(res.stdout).toBe(`prev:${raw} · 5h 12% · 7d 3%`);
+  });
+
+  test("appends the limits: the payload first, else the live poll, marked stale when old", () => {
+    const { dir, home, root: base } = setup2();
+    const live = (age: number) => {
+      const folder = join(base, "agents", "usage", ".claude-work");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "_live.json"), JSON.stringify({ updatedAt: Date.now() - age, rate_limits: { five_hour: { used_percentage: 88.4 }, seven_day: { used_percentage: 41 } } }));
+    };
+    const out = (payload: object) => run(runtime, dir, home, JSON.stringify(payload)).stdout;
+    expect(out({ session_id: "l1", cwd: "/w", rate_limits: { five_hour: { used_percentage: 9 } } })).toBe("/w · 5h 9%");
+    expect(out({ session_id: "l0", cwd: "/w" })).toBe("/w");
+    live(5_000);
+    expect(out({ session_id: "l2", cwd: "/w" })).toBe("/w · 5h 88% · 7d 41%");
+    live(600_000);
+    expect(out({ session_id: "l3", cwd: "/w" })).toBe("/w · 5h 88% · 7d 41% (stale)");
   });
 });
+
+function setup2() {
+  const r = setup(null);
+  return { ...r, root };
+}
 
 describe("launcher", () => {
   test("windows launcher is CRLF and runs the script with the recorded runtime", () => {

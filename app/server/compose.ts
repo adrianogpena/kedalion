@@ -36,6 +36,7 @@ import {
 import type { Db, PlatformPort, StorePort } from "@kedalion/core/ports";
 import { agentsRuntimeOptions } from "@kedalion/agents/ext/g16";
 import { agentsModule } from "@kedalion/agents/module";
+import { agentsInitial } from "@kedalion/agents/runtime/snapshot-host";
 import { setBrowserRuntimeOptions } from "@kedalion/browser/ext/g17";
 import { browserModule } from "@kedalion/browser/module";
 import { collectorInitial, collectorStateInitial, collectorWatch } from "@kedalion/collectors/routes";
@@ -170,6 +171,11 @@ export function compose(opts: AppOptions): App {
       windows: () => host.windows?.list() ?? [],
       collector: collectorInitial,
       collectorState: collectorStateInitial,
+      "agents.sessions": () => agentsInitial("sessions"),
+      "agents.status": () => agentsInitial("status"),
+      "agents.usage": () => agentsInitial("usage"),
+      "agents.git": () => agentsInitial("git"),
+      "agents.accountPrefs": () => agentsInitial("accountPrefs"),
     },
     watch: collectorWatch,
     log: log("bus"),

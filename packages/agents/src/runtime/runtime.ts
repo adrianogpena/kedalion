@@ -39,12 +39,14 @@ import { createBudgetStore, detectPlanKind, effectivePlanKind } from "../usage/b
 import { dayOf } from "../usage/dates";
 import { cost } from "../usage/pricing";
 import { buildUsage } from "../usage/usage-object";
+import { createLiveLimits } from "../usage/live-limits";
 import type { AgentsService } from "../ext/g15";
 import { fileStatus } from "./file-status";
 import { createFxSync } from "./fx";
 import { createGitPoll } from "./git-poll";
 import { mergeSessions, type CacheRow, type ExitInfo, type MergedMeta } from "./merge";
 import { createTransitions, lastSegment, sessionLink, statusToast } from "./notify";
+import { setAgentsSnapshot } from "./snapshot-host";
 import { realTimers, type Timers } from "./timers";
 
 export interface AgentsRuntime {
@@ -58,6 +60,14 @@ export interface AgentsRuntime {
   quit(): void;
   /** The terminal launcher entry of kind `claude`, bound to this runtime. */
   launcher: ReturnType<typeof createClaudeLauncher>;
+  /** Last published payload per topic (`undefined` before the first publish); compose.ts sends it as a subscriber's first frame. */
+  snapshot: {
+    sessions(): AgentSessionView[] | undefined;
+    status(): Record<string, string> | undefined;
+    usage(): unknown;
+    git(): unknown;
+    accountPrefs(): unknown;
+  };
 }
 
 /** Fakes and overrides; production passes none. */
@@ -73,6 +83,10 @@ export interface AgentsRuntimeOptions {
   subscriberCount?: (topic: string) => number;
   timers?: Timers;
   now?: () => number;
+  /** Fetch for the live limits poll (default global `fetch`). */
+  fetch?: typeof fetch;
+  /** Live limits poll interval in ms (default 75 000, never under 60 000). */
+  liveLimitsMs?: number;
   pids?: PidDeps;
   claudeCommand?: ClaudeCommand;
   watch?: IndexWatchDeps["watch"];
@@ -231,7 +245,19 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
       log("warn", `toast failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-  const publish = (name: string, data: unknown) => mctx.topics.publish(name, data);
+  const lastPublished = new Map<string, unknown>();
+  const publish = (name: string, data: unknown) => {
+    lastPublished.set(name, data);
+    mctx.topics.publish(name, data);
+  };
+  const snapshot: AgentsRuntime["snapshot"] = {
+    sessions: () => lastPublished.get("agents.sessions") as AgentSessionView[] | undefined,
+    status: () => (lastPublished.has("agents.sessions") ? Object.fromEntries(lastRows.map((r) => [r.id, r.status])) : undefined),
+    usage: () => lastPublished.get("agents.usage"),
+    git: () => lastPublished.get("agents.git"),
+    accountPrefs: () => lastPublished.get("agents.accountPrefs") ?? (prefs ? prefs.get() : undefined),
+  };
+  setAgentsSnapshot(snapshot);
 
   // launch pieces
   const command =
@@ -386,6 +412,16 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     createIndexer({
       onDown: () => notifyAgents("Indexing stopped", "Usage, limits and timesheet no longer update. Restart Kedalion.", { force: true }),
     });
+  const liveLimits = createLiveLimits({
+    accounts: () => registry.list().map((a) => ({ id: a.id, dir: a.dir, email: a.email })),
+    usageDir: () => join(mctx.home, "agents", "usage"),
+    post: (msg) => indexer.post(msg),
+    fetch: opts.fetch,
+    now,
+    timers,
+    intervalMs: opts.liveLimitsMs,
+    log: (m) => log("warn", m),
+  });
   const accountsKey = (list: { id: string; dir: string }[]) => list.map((a) => `${a.id}\0${a.dir}`).join("\n");
   const startIndexer = (list = lastAccounts) => {
     initKey = accountsKey(list);
@@ -555,6 +591,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     switch (msg.type) {
       case "ready":
         workerReady = true;
+        liveLimits.start();
         postSnapshot();
         indexer.post({ type: "scan", quick: false });
         return;
@@ -1051,6 +1088,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     service,
     refresh,
     launcher,
+    snapshot,
     restore,
     quitGuard() {
       const livePty = new Set(liveClaudeIds().map((s) => (typeof s.meta?.launchId === "string" ? s.meta.launchId : "")));
@@ -1081,6 +1119,8 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         });
       }
       stopped = true;
+      liveLimits.stop();
+      setAgentsSnapshot(undefined);
       watch.stop();
       timers.clearInterval(tick);
       timers.clearInterval(traceTimer);

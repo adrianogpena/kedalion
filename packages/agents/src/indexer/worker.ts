@@ -8,7 +8,7 @@ import type { MainToWorker, UsageSnapshot, WorkerToMain } from "../types";
 import { runChecks } from "./checks";
 import { scanCopilot } from "./copilot";
 import { runScan } from "./scan";
-import { ingestSpool, spoolDir } from "./spool";
+import { ingestSpool, recordLimitSample, spoolDir } from "./spool";
 import { scanTimesheet, type SlotMemory } from "./timesheet";
 import { createFoldedRunner, createIndexWatch, type IndexWatch, type IndexWatchDeps } from "./watch";
 
@@ -108,6 +108,19 @@ export function createWorkerCore(deps: WorkerCoreDeps): { handle(msg: MainToWork
           snapshot = msg.snapshot;
           if (checks()) post({ type: "changed", topic: "usage" });
           return;
+        case "limitSample": {
+          const d = db;
+          if (!d) return;
+          let inserted = 0;
+          d.transaction(() => {
+            inserted = recordLimitSample(d, msg.account, msg.ts, msg.samples, msg.email);
+          });
+          if (inserted > 0) {
+            checks();
+            post({ type: "changed", topic: "usage" });
+          }
+          return;
+        }
         case "scan":
           runner.request({ quick: msg.quick, complete: true });
           return;
