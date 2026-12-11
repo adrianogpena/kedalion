@@ -3,7 +3,9 @@
 import { STEP_NAMES, boot, INSTANCE_HEADER, installCrashLogging, type BootResult, type HookContext, type StepName } from "@kedalion/core";
 import type { ShellHost } from "@kedalion/platform/shell-host";
 import { backupsDir } from "@kedalion/store";
+import { runPendingImport } from "@kedalion/store/import/index";
 import { compose, composeHooks } from "./compose";
+import { createImportHelpers } from "./import-helpers";
 import { createQuit } from "./quit";
 import { createRestore, createTicks } from "./restore";
 import { createAppServer } from "./server";
@@ -162,6 +164,18 @@ export async function run(opts: AppOptions, shell: ShellHost, extras: RunExtras 
     ...composeHooks(app, shell),
     async importer(ctx: HookContext) {
       restore.baseline(ctx);
+      try {
+        const log = app.log("import");
+        await runPendingImport({
+          db: ctx.db,
+          home: app.home,
+          vault: { get: async (ref) => app.platform.vault.get(ref), set: async (ref, value) => app.platform.vault.set(ref, value) },
+          helpers: createImportHelpers(app),
+          log: (m) => log.error(m),
+        });
+      } catch (e) {
+        app.log("import").error(`import failed: ${e instanceof Error ? e.message : "unknown error"}`);
+      }
       await runHooks.importer?.(app, ctx);
     },
     collectors: (ctx: HookContext) => restore.baseline(ctx),
