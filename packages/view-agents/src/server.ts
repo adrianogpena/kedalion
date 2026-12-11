@@ -47,6 +47,7 @@ import type { AccountPrefsSetResult, AgentAccountAddResult, AgentAccountApplyRes
 import { type AgentStatus, createStatusTracker, externalIds, isPidAlive, readPidFiles, scanPidFiles } from './server/status.ts';
 import type { AgentDeleteResult, AgentRestoreResult, AgentTreePatch, AgentTrashEntry } from './protocol.ts';
 import { createTrashStore, isSafeId } from './server/trash.ts';
+import { createLiveLimits, LIVE_LIMITS_MS } from './server/live-limits.ts';
 import { createUsageReader, pruneUsage, usageContextPercent } from './server/usage.ts';
 import { createSevenDayHistory } from './server/usage-history.ts';
 import { costDays, withCost } from './server/pricing.ts';
@@ -145,6 +146,8 @@ export function agentsServerView(opts: AgentsServerViewOptions = {}) {
   let seenFile = '';
   let usageDir: string | undefined;
   const usageReader = createUsageReader(() => usageDir);
+  const liveLimits = createLiveLimits(() => usageDir);
+  let liveTimer: ReturnType<typeof setInterval> | undefined;
   let historyFile: string | undefined;
   const sevenDayHistory = createSevenDayHistory(() => historyFile);
   let seen: Record<string, number> | undefined;
@@ -434,6 +437,9 @@ export function agentsServerView(opts: AgentsServerViewOptions = {}) {
     }
     usageTimer = setInterval(() => void refresh(), usageWatched ? USAGE_WATCHED_MS : USAGE_POLL_MS);
     timer = setInterval(() => void refresh(), opts.rescanMs ?? RESCAN_MS);
+    liveTimer = setInterval(() => void liveLimits.poll(accounts()), LIVE_LIMITS_MS);
+    liveTimer.unref?.();
+    void liveLimits.poll(accounts());
     if (opts.terminals) lifeTimer = setInterval(tick, LIFECYCLE_MS);
     git.start();
   };
@@ -453,6 +459,8 @@ export function agentsServerView(opts: AgentsServerViewOptions = {}) {
     clearInterval(timer);
     clearInterval(usageTimer);
     usageTimer = undefined;
+    clearInterval(liveTimer);
+    liveTimer = undefined;
     clearTimeout(debounce);
     clearInterval(lifeTimer);
     git.stop();
