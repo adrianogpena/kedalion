@@ -1,0 +1,24 @@
+@layer nc.components {
+  .sh-view {
+    min-height: 100%;
+  }
+  .nc-rail a[aria-busy="true"] > .nc-icon {
+    animation: nc-top-spin var(--dur-glow) linear infinite;
+  }
+  .sh-end {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: grid;
+    place-items: center;
+    background: var(--s1);
+    color: var(--fg-muted);
+  }
+  .sh-end[hidden] {
+    display: none;
+  }
+  .sh-end-text {
+    margin: 0;
+    font-size: var(--t-lg);
+  }
+}

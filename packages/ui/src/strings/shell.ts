@@ -1,0 +1,17 @@
+export const shellStrings = {
+  appName: "Kedalion",
+  titleSep: " · ",
+  titleViewSep: " — ",
+  popOut: "Pop out into its own window",
+  popIn: "Return to the main window",
+  settings: "Settings",
+  lastView: "One view stays in the main window.",
+  poppedTooltip: (label: string) => `${label} - Open in its own window`,
+  navCommand: (label: string) => `Go to ${label}`,
+  popOutCommand: "Pop out the current view",
+  serverLost: "The app server is not responding.",
+  sessionEnded: "This session has ended. Open Kedalion again.",
+  stopped: "Kedalion has stopped.",
+  openExternalFailed: "Could not open the system browser.",
+  railLabel: "Views",
+} as const;
