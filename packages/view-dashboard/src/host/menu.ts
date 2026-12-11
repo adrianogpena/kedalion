@@ -13,7 +13,7 @@ export function closeMenu(): void {
 }
 
 /** Context menu at a viewport position; closes on a click elsewhere, Escape or a pick. */
-export function openMenu(entries: readonly MenuEntry[], x: number, y: number, restoreFocus?: HTMLElement): HTMLElement {
+export function openMenu(entries: readonly MenuEntry[], x: number, y: number, restoreFocus?: HTMLElement, anchorRight?: number): HTMLElement {
   closeMenu();
   const menu = el("div", "nc-menu db-menu", { role: "menu" });
   menu.style.cssText = `position:fixed;left:${Math.max(0, x)}px;top:${Math.max(0, y)}px;margin:0;min-width:200px;z-index:50`;
@@ -56,7 +56,16 @@ export function openMenu(entries: readonly MenuEntry[], x: number, y: number, re
   const outside = (ev: Event): void => {
     if (!menu.contains(ev.target as Node)) closeMenu();
   };
+  menu.setAttribute("popover", "manual");
   document.body.append(menu);
+  menu.showPopover?.();
+  const box = menu.getBoundingClientRect();
+  const edge = 8;
+  if (box.right > window.innerWidth - edge) {
+    const flipped = anchorRight === undefined ? window.innerWidth - edge : Math.min(anchorRight, window.innerWidth - edge);
+    menu.style.left = `${Math.max(0, flipped - box.width)}px`;
+  }
+  if (box.bottom > window.innerHeight - edge) menu.style.top = `${Math.max(0, window.innerHeight - edge - box.height)}px`;
   setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
   current = {
     menu,
@@ -71,5 +80,5 @@ export function openMenu(entries: readonly MenuEntry[], x: number, y: number, re
 
 export function openMenuAt(entries: readonly MenuEntry[], anchor: HTMLElement): HTMLElement {
   const r = anchor.getBoundingClientRect();
-  return openMenu(entries, r.left, r.bottom + 4, anchor);
+  return openMenu(entries, r.left, r.bottom + 4, anchor, r.right);
 }
