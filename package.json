@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "2.0.0-dev",
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/*", "app"],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && bun scripts/check.ts",
     "test": "bun test"

@@ -19,7 +19,15 @@ export interface ModuleContext {
   db: Db;
   home: string;
   config: ConfigStore & { onChange(cb: (keys: string[]) => void): Unsubscribe };
-  topics: { publish(name: string, data: unknown): void };
+  topics: {
+    publish(name: string, data: unknown): void;
+    /** Page subscribers of a topic; absent outside the app. */
+    subscriberCount?(name: string): number;
+    /** Server-side listener of a topic; absent outside the app. */
+    on?(name: string, cb: (data: unknown) => void): Unsubscribe;
+  };
+  /** Issues the one-time socket tickets; absent outside the app. */
+  tickets?: { issue(): string };
   vault: Pick<VaultPort, "get" | "set" | "remove">;
   /** Logger of the module being started (`log(id)`). */
   log: ModuleLog;

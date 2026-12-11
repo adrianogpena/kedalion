@@ -1,0 +1,25 @@
+{
+  "name": "@kedalion/app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@kedalion/agents": "workspace:*",
+    "@kedalion/browser": "workspace:*",
+    "@kedalion/collectors": "workspace:*",
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/core": "workspace:*",
+    "@kedalion/dashboard": "workspace:*",
+    "@kedalion/data": "workspace:*",
+    "@kedalion/explorer": "workspace:*",
+    "@kedalion/files": "workspace:*",
+    "@kedalion/git": "workspace:*",
+    "@kedalion/http": "workspace:*",
+    "@kedalion/kube": "workspace:*",
+    "@kedalion/mcp": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/proc": "workspace:*",
+    "@kedalion/sql": "workspace:*",
+    "@kedalion/store": "workspace:*",
+    "@kedalion/terminal": "workspace:*"
+  }
+}

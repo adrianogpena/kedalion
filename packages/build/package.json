@@ -1,0 +1,14 @@
+{
+  "name": "@kedalion/build",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/core": "workspace:*",
+    "@kedalion/platform": "workspace:*",
+    "@kedalion/proc": "workspace:*",
+    "@kedalion/store": "workspace:*"
+  }
+}

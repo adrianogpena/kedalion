@@ -9,6 +9,29 @@
         "typescript": "7.0.2",
       },
     },
+    "app": {
+      "name": "@kedalion/app",
+      "dependencies": {
+        "@kedalion/agents": "workspace:*",
+        "@kedalion/browser": "workspace:*",
+        "@kedalion/collectors": "workspace:*",
+        "@kedalion/contract": "workspace:*",
+        "@kedalion/core": "workspace:*",
+        "@kedalion/dashboard": "workspace:*",
+        "@kedalion/data": "workspace:*",
+        "@kedalion/explorer": "workspace:*",
+        "@kedalion/files": "workspace:*",
+        "@kedalion/git": "workspace:*",
+        "@kedalion/http": "workspace:*",
+        "@kedalion/kube": "workspace:*",
+        "@kedalion/mcp": "workspace:*",
+        "@kedalion/platform": "workspace:*",
+        "@kedalion/proc": "workspace:*",
+        "@kedalion/sql": "workspace:*",
+        "@kedalion/store": "workspace:*",
+        "@kedalion/terminal": "workspace:*",
+      },
+    },
     "packages/agents": {
       "name": "@kedalion/agents",
       "dependencies": {
@@ -32,6 +55,15 @@
         "@kedalion/mcp": "workspace:*",
         "@kedalion/platform": "workspace:*",
         "zod": "4.6.7",
+      },
+    },
+    "packages/build": {
+      "name": "@kedalion/build",
+      "dependencies": {
+        "@kedalion/core": "workspace:*",
+        "@kedalion/platform": "workspace:*",
+        "@kedalion/proc": "workspace:*",
+        "@kedalion/store": "workspace:*",
       },
     },
     "packages/cdp": {
@@ -212,7 +244,11 @@
 
     "@kedalion/agents": ["@kedalion/agents@workspace:packages/agents"],
 
+    "@kedalion/app": ["@kedalion/app@workspace:app"],
+
     "@kedalion/browser": ["@kedalion/browser@workspace:packages/browser"],
+
+    "@kedalion/build": ["@kedalion/build@workspace:packages/build"],
 
     "@kedalion/cdp": ["@kedalion/cdp@workspace:packages/cdp"],
 
