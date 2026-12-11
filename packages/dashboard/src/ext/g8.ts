@@ -1,7 +1,4 @@
-// g8: GitHub tracked PRs, PR and RC detail, PR pool. Spec: dashboard.md L106, L118-121, L60-61.
-// OLD: kedalion/packages/view-grid/src/panels/github/{tracked,bot,rc,threads}.ts, server.ts L79-108, L340-535. Code goes in ../github-tracked/.
-import { notImplemented } from "../skeleton";
-import type { DashboardSource, PanelKind, ResolvedConnection, SourceAction, SourceCtx } from "../types";
+// g8: GitHub tracked PRs, PR and RC detail, PR pool. Spec: dashboard.md L106, L118-121, L60-61. Code lives in ../github-tracked/.
 import type { CheckDetail } from "./g6";
 
 export interface TrackedPr {
@@ -22,17 +19,9 @@ export interface TrackedPr {
   scope?: "mine" | "review" | "tracked";
 }
 
-export function githubTrackedSources(): DashboardSource[] {
-  return notImplemented("g8");
-}
-export function githubTrackedKinds(): PanelKind[] {
-  return notImplemented("g8");
-}
+export { githubTrackedSources, githubTrackedKinds } from "../github-tracked/source";
 /** `pr` and `rc`: payload `{repo: "owner/name", number}`. g19 adds them to `github-prs`, g12 to `tickets`. */
-export function githubPrActions(): { pr: SourceAction; rc: SourceAction } {
-  return notImplemented("g8");
-}
+export { githubPrActions, fetchPrExtra, type PrExtra } from "../github-tracked/detail";
 /** My open PRs, review-requested, tracked refs and, per ticket key, any PR found by search; a failed key search is silent. */
-export function prPool(_ctx: SourceCtx, _conn: ResolvedConnection, _keys: readonly string[], _opts: { readyLabel: readonly string[] }): Promise<TrackedPr[]> {
-  return notImplemented("g8");
-}
+export { prPool, resetPoolCache } from "../github-tracked/pool";
+export { parseTrackedPrRef, MAX_TRACKED, type PrRef } from "../github-tracked/refs";
