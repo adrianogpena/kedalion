@@ -7,14 +7,14 @@ import { createTestModuleContext } from "@kedalion/core/testing";
 import type { ToolCtx } from "@kedalion/mcp/context";
 import { instructionsFor } from "@kedalion/mcp/status";
 import { getBrowserService } from "../../src/holder";
-import { browserModule } from "../../src/module";
+import { browserModule, browserSockets } from "../../src/module";
 import { bindBrowserRuntime, setBrowserRuntimeOptions, setBrowserServiceHooks } from "../../src/ext/g17";
 import { browserMigrations } from "../../src/ext/g1";
 import { BROWSER_SOCKET_PATHS } from "../../src/ext/g15";
 
 const dirs: string[] = [];
 afterEach(() => {
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   setBrowserServiceHooks({});
   setBrowserRuntimeOptions({});
   bindBrowserRuntime(undefined);
@@ -120,8 +120,13 @@ describe("module run", () => {
   test("starts, resolves a tab for a tool call, records the step, ends the launch, quits clean", async () => {
     const fl = fakeLaunch();
     setBrowserServiceHooks(fl.hooks);
-    const mctx = started();
+    const base = started();
+    const listeners: Array<(data: unknown) => void> = [];
+    const mctx = { ...base, topics: { ...base.topics, on: (_n: string, cb: (data: unknown) => void) => (listeners.push(cb), () => {}) } } as typeof base;
+    expect(browserSockets()).toBeUndefined();
     await browserModule.start!(mctx);
+    expect(browserSockets()?.devtoolsPrefix).toBe("/api/browser/devtools/");
+    expect(Object.keys(browserSockets()!.upgrades()).length).toBe(2);
     expect(getBrowserService().status().state).toBe("stopped");
 
     const svc = getBrowserService();
@@ -136,7 +141,8 @@ describe("module run", () => {
     const steps = mctx.db.all<{ tool: string; caller: string }>("select tool, caller from browser_step");
     expect(steps).toEqual([{ tool: "browser_tabs", caller: "L1" }]);
 
-    mctx.topics.publish("launch.ended", { launchId: "L1", reason: "exit" });
+    expect(listeners.length).toBe(1);
+    for (const l of listeners) l({ launchId: "L1", reason: "exit" });
     expect(mctx.db.all("select 1 from browser_step where caller = 'L1'")).toEqual([]);
 
     await browserModule.onQuit!();

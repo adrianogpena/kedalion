@@ -734,6 +734,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
 
     downloadsDir: () => deps.downloadsDir(),
     client: () => (state === "running" ? client : undefined),
+    httpBase: () => (state === "running" ? launched?.httpBase : undefined),
     home: () => deps.home,
   };
 

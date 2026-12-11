@@ -1,12 +1,13 @@
 import { AppError } from "@kedalion/contract";
-import { defineModule, type ModuleContext } from "@kedalion/core";
+import { BROWSER_DEVTOOLS_ASSET_PREFIX } from "@kedalion/contract/browser-protocol";
+import { defineModule, type ModuleContext, type SocketUpgrade, type UnauthHandler } from "@kedalion/core";
 import { setInstructions } from "@kedalion/mcp/status";
 import { downloads } from "@kedalion/platform/paths";
 import { getBrowserService, setBrowserService } from "./holder";
 import { browserMigrations, browserSettings, readBrowserConfig, type BrowserStores } from "./ext/g1";
 import { createKnowledgeHint, clearStepMarks, type KnowledgeHint, type StepLog } from "./ext/g10";
 import { dropNetworkMarks } from "./ext/g13";
-import { createBrowserSockets, type BrowserSockets, type BrowserTicketPort } from "./ext/g15";
+import { createBrowserSockets, type BrowserSocketHandler, type BrowserSockets, type BrowserTicketPort } from "./ext/g15";
 import { browserRoutes } from "./ext/g16";
 import { browserInstructions, integrationsSettings } from "./ext/g14";
 import { installPageLib } from "./ext/g6";
@@ -64,6 +65,15 @@ const routes = browserRoutes({
   knowledgeSites: () => (live ? readBrowserConfig(live.mctx.config.get()).knowledgeSites : []),
 });
 
+/** Sockets for the app's server mux; undefined before `start`. */
+export function browserSockets():
+  | { upgrades(): Record<string, SocketUpgrade>; http: UnauthHandler; handler: BrowserSocketHandler; devtoolsPrefix: string }
+  | undefined {
+  const s = live?.sockets;
+  if (!s) return undefined;
+  return { upgrades: () => s.upgrades(), http: s.http, handler: s.handler, devtoolsPrefix: BROWSER_DEVTOOLS_ASSET_PREFIX };
+}
+
 /** The `browser` module: Chromium service, tabs, step log, site knowledge, UI routes and sockets, and the `kedalion-browser` MCP tools. */
 export const browserModule = defineModule({
   id: "browser",
@@ -110,22 +120,21 @@ export const browserModule = defineModule({
     service.setPausedProbe((id) => browserDebugState.paused(id));
     setInstructions("kedalion-browser", browserInstructions);
 
-    const sockets = createBrowserSockets(() => service, tickets);
+    const sockets = createBrowserSockets(() => service, tickets, { httpBase: () => service.httpBase() });
     live = { mctx, stores, stepLog, hint, service, sockets, offs };
     setBrowserService(service);
 
     try {
-      offs.push(
-        mctx.ctx.subscribe("launch.ended", (data) => {
-          const id = (data as { launchId?: unknown } | undefined)?.launchId;
-          if (typeof id !== "string") return;
-          service.launchEnded(id);
-          stepLog.clear(id);
-          clearStepMarks(id);
-          hint.forget(id);
-          dropNetworkMarks(id);
-        }),
-      );
+      const off = mctx.topics.on?.("launch.ended", (data) => {
+        const id = (data as { launchId?: unknown } | undefined)?.launchId;
+        if (typeof id !== "string") return;
+        service.launchEnded(id);
+        stepLog.clear(id);
+        clearStepMarks(id);
+        hint.forget(id);
+        dropNetworkMarks(id);
+      });
+      if (off) offs.push(off);
     } catch (e) {
       mctx.log.warn(`launch.ended not subscribed: ${String(e)}`);
     }

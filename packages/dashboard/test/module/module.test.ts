@@ -62,7 +62,6 @@ const KINDS: [string, number, number, number, number][] = [
   ["spellcheck", 8, 16, 2, 8],
   ["timesheet", 10, 12, 2, 6],
 ];
-const NOT_IN_CATALOG_SIZE = new Set(["timesheet"]);
 
 const SINGLE = ["github-tracked", "tickets", "system", "notification-log", "meeting", "todo", "scratchpad", "snippets", "focus-timer", "spellcheck", "timesheet"];
 const NOTIFY_ON = ["github-prs", "github-pr-query", "github-actions", "github-releases", "jira-issues", "jira-sprint", "tickets", "pods", "containers", "rss", "url-health"];
@@ -83,11 +82,9 @@ describe("catalog", () => {
     expect(new Set(kinds.map((k) => k.id)).size).toBe(kinds.length);
     expect(kinds.map((k) => k.id).sort()).toEqual(KINDS.map((k) => k[0]).sort());
     for (const [id, w, h, minW, minH] of KINDS) {
-      if (NOT_IN_CATALOG_SIZE.has(id)) continue;
       expect(kinds.find((k) => k.id === id)!.size, id).toEqual({ w, h, minW, minH });
     }
     for (const k of kinds) {
-      if (NOT_IN_CATALOG_SIZE.has(k.id)) continue;
       expect(k.size.minW, k.id).toBeLessThanOrEqual(2);
     }
   });

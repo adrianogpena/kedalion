@@ -183,7 +183,7 @@ export function timesheetKinds(): PanelKind[] {
     {
       id: "timesheet",
       category: "timesheet",
-      size: { w: 6, h: 10, minW: 3, minH: 5 },
+      size: { w: 10, h: 12, minW: 2, minH: 6 },
       fields: timesheetFields(),
       source: "timesheet",
       allowMultiple: false,

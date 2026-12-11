@@ -160,6 +160,8 @@ export interface BrowserService {
   downloadsDir(): string;
   /** Browser-level CDP client for trace and DevTools (g12, g15); undefined while not running. */
   client(): import("@kedalion/cdp").CdpClient | undefined;
+  /** HTTP base of the running browser's debugging port (DevTools frontend assets); undefined when stopped or in pipe mode. */
+  httpBase(): string | undefined;
   /** `<home>`: browser data root (profile, spill, traces). */
   home(): string;
 }
