@@ -22,9 +22,10 @@ describe("web build", () => {
     const root = mkdtempSync(join(tmpdir(), "kd-web-"));
     try {
       const real = join(import.meta.dir, "..", "..", "..");
-      const { cpSync } = await import("node:fs");
+      const { cpSync, symlinkSync } = await import("node:fs");
       cpSync(join(real, "app", "web", "index.html"), join(root, "app", "web", "index.html"));
       cpSync(join(real, "app", "web", "src"), join(root, "app", "web", "src"), { recursive: true });
+      symlinkSync(join(real, "packages"), join(root, "packages"), "junction");
       const r = await buildWeb(root);
       expect(r.ok).toBe(true);
       const html = readFileSync(join(root, "app", "web", "dist", "index.html"), "utf8");
@@ -32,6 +33,7 @@ describe("web build", () => {
       expect(html).not.toMatch(/<script(?![^>]*src=)[^>]*>\s*\S/);
       expect(readdirSync(join(root, "app", "web", "dist")).some((f) => f.endsWith(".js") || f === "assets")).toBe(true);
     } finally {
+      rmSync(join(root, "packages"), { force: true });
       rmSync(root, { recursive: true, force: true });
     }
   });
