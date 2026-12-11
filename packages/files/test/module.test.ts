@@ -66,6 +66,8 @@ test("start registers the projects (root id = project id) and hidden roots, and 
   m.ctx.files.registerRoot(join(base));
   const hidden = files.roots.list().find((r) => r.path === base);
   expect(hidden?.id).toMatch(/^r\d+$/);
+  m.ctx.files.registerRoot(join(base), "kedalion-tickets");
+  expect(files.roots.get("kedalion-tickets")?.path).toBe(base);
   m.dispose();
 });
 

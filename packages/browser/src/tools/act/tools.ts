@@ -3,6 +3,7 @@ import type { AnyTool } from "@kedalion/core";
 import { z } from "zod";
 import { type BrowserStores, browserError } from "../../ext/g1";
 import { callKd } from "../../ext/g6";
+import { assertLearningAllowed } from "../../ext/g10";
 import { matchCandidates } from "../../ext/g7";
 import type { BrowserService, PageToolDeps } from "../../types";
 import { callerOf, clampInt, pageSession, sleep } from "../common/session";
@@ -12,9 +13,11 @@ import { insertText, KEY_NAMES, mouseClick, type ParsedKey, parseKey, pressKey, 
 import { actionableFor, candidatesOf, ElementGone, locate, type Located, type LocateOpts, refsOf, type TargetLookup, waitActionable } from "./locate";
 
 let targetStore: BrowserStores["targets"] | undefined;
+let knowledgeSites: () => readonly string[] = () => [];
 /** The saved-target store of g1 (`createBrowserStores(db).targets`); g17 sets it before the tools run. */
-export function setTargetStore(store: BrowserStores["targets"] | undefined): void {
+export function setTargetStore(store: BrowserStores["targets"] | undefined, sites?: () => readonly string[]): void {
   targetStore = store;
+  knowledgeSites = sites ?? (() => []);
 }
 const lookup: TargetLookup = {
   get: (origin, name) => {
@@ -278,6 +281,7 @@ export function createActTools(_deps: PageToolDeps): AnyTool[] {
       if (a.action === "remove") return store.remove(origin, name) ? `Removed ${name} (${origin})` : `No target ${name} for ${origin}`;
       const def = { ...(a.text ? { text: a.text } : {}), ...(a.selector ? { selector: a.selector } : {}), ...(a.label ? { label: a.label } : {}) };
       if (!Object.keys(def).length) throw browserError("invalid_args", "Pass text, selector or label.");
+      assertLearningAllowed(knowledgeSites(), origin);
       store.set(origin, name, def);
       return `Saved ${name} for ${origin}: ${JSON.stringify(def)}`;
     },

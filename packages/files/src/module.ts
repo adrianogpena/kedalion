@@ -68,7 +68,7 @@ async function start(mctx: ModuleContext): Promise<void> {
   filesHolder.set(service);
   writeHolder.set(defaultWriteDeps(service.fs, ctx.stores.dialog));
   editorDeps.set(defaultEditorDeps(mctx.db, ctx.stores.dialog));
-  mctx.fill({ registerRoot: (path) => void roots.register(path) });
+  mctx.fill({ registerRoot: (path, id) => void roots.register(path, id) });
   watchers.startTimer();
   current = service;
 }

@@ -75,7 +75,7 @@ export const browserModule = defineModule({
     const { stores, stepLog } = createRuntimeParts(mctx.db);
     const settings = () => readBrowserConfig(mctx.config.get());
     bindBrowserRuntime({ stores, stepLog, config: () => mctx.config.get() });
-    setTargetStore(stores.targets);
+    setTargetStore(stores.targets, () => settings().knowledgeSites);
 
     const service = createBrowserService({
       db: mctx.db,

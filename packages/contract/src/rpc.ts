@@ -41,7 +41,7 @@ export function route<
   bodyCap?: number;
   unauthenticated?: { path: string };
 }): RouteDef<Id, I, O, L> {
-  if (!/^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)*$/.test(def.id)) {
+  if (!/^[a-zA-Z][a-zA-Z0-9-]*(\.[a-zA-Z][a-zA-Z0-9-]*)*$/.test(def.id)) {
     throw new Error(`Invalid route id: ${def.id}`);
   }
   return {

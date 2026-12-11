@@ -12,7 +12,7 @@ export interface RootEntry {
 
 /** The registered roots: projects (from `ctx.stores.projects`) and hidden roots (`ctx.files.registerRoot`). */
 export interface RootTable {
-  register(path: string): string;
+  register(path: string, id?: string): string;
   get(id: string): RootEntry | undefined;
   list(): RootEntry[];
   remove(id: string): void;
@@ -84,7 +84,11 @@ export function createRootTable(): RootTable {
   const map = new Map<string, RootEntry>();
   let n = 0;
   return {
-    register(path) {
+    register(path, wanted) {
+      if (wanted) {
+        map.set(wanted, { id: wanted, path });
+        return wanted;
+      }
       for (const r of map.values()) if (r.path === path) return r.id;
       const id = `r${++n}`;
       map.set(id, { id, path });

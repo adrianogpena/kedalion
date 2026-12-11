@@ -19,7 +19,11 @@ export function createFilesRoots(): FilesRoots {
     setProjects(list) {
       projects = new Map(list.map((p) => [p.id, { id: p.id, path: p.path }]));
     },
-    register(path) {
+    register(path, wanted) {
+      if (wanted) {
+        hidden.set(wanted, { id: wanted, path });
+        return wanted;
+      }
       for (const r of [...projects.values(), ...hidden.values()]) if (fold(r.path) === fold(path)) return r.id;
       const id = `r${++n}`;
       hidden.set(id, { id, path });

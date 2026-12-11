@@ -81,13 +81,13 @@ export interface CoreContext {
   stores: { projects: ProjectsStore; uiState: UiStateStore; dialog: Dialog } & Partial<ModuleStores>;
   log: Log;
   caller: Caller;
-  files: { registerRoot(path: string): void };
+  files: { registerRoot(path: string, id?: string): void };
   subscribe: SubscribeFn;
   approvals: Approvals;
 }
 
 export interface ContextSlots {
-  registerRoot?: (path: string) => void;
+  registerRoot?: (path: string, id?: string) => void;
   subscribe?: SubscribeFn;
   /** Stores of modules, merged into `ctx.stores`. */
   stores?: Partial<ModuleStores>;
@@ -136,9 +136,9 @@ export function createContext(deps: ContextDeps): ContextHandle {
     log: deps.log,
     caller: deps.caller ?? { kind: "system" },
     files: {
-      registerRoot(path) {
+      registerRoot(path, id) {
         if (!slots.registerRoot) throw notReady("files.registerRoot");
-        slots.registerRoot(path);
+        slots.registerRoot(path, id);
       },
     },
     subscribe(topic, listener) {

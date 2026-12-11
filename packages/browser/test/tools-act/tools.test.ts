@@ -227,7 +227,7 @@ describe("browser_target", () => {
   test("set, list, remove and use", async () => {
     const db = openDb(":memory:");
     for (const m of browserMigrations()) m.up(db);
-    setTargetStore(createBrowserStores(db).targets);
+    setTargetStore(createBrowserStores(db).targets, () => ["https://example.test"]);
     const p = pagePair((b) => (b.startsWith("kd.findSelector") ? { ref: "e3" } : undefined), base());
     expect(await run("browser_target", { action: "list" })).toBe("No saved targets.");
     await expect(run("browser_target", { action: "set", name: "ok" })).rejects.toMatchObject({ code: "invalid_args", message: "Pass text, selector or label." });
@@ -237,5 +237,14 @@ describe("browser_target", () => {
     expect(p.bodies).toContain('kd.findSelector("#ok")');
     expect(await run("browser_target", { action: "remove", name: "ok" })).toBe("Removed ok (https://example.test)");
     expect(await run("browser_target", { action: "remove", name: "ok" })).toBe("No target ok for https://example.test");
+  });
+
+  test("set is refused on a site that is not allowed", async () => {
+    const db = openDb(":memory:");
+    for (const m of browserMigrations()) m.up(db);
+    setTargetStore(createBrowserStores(db).targets);
+    pagePair(() => undefined, base());
+    await expect(run("browser_target", { action: "set", name: "ok", selector: "#ok" })).rejects.toMatchObject({ message: expect.stringContaining("Site knowledge is off") });
+    expect(await run("browser_target", { action: "list" })).toBe("No saved targets.");
   });
 });

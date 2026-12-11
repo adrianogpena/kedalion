@@ -129,6 +129,8 @@ describe('rpc', () => {
     const u = route({ id: 'session', input: z.strictObject({}), output: z.null(), unauthenticated: { path: '/api/session' } });
     expect(u.path).toBe('/api/session');
     expect(() => route({ id: 'bad id', input: z.null(), output: z.null() })).toThrow();
+    expect(route({ id: 'dashboard.github-prs.pr', input: z.null(), output: z.null() }).id).toBe('dashboard.github-prs.pr');
+    expect(() => route({ id: 'a.-b', input: z.null(), output: z.null() })).toThrow();
   });
 
   test('stream end and error lines', () => {
