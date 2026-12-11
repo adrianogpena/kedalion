@@ -1,0 +1,8 @@
+.dev-page { display: grid; gap: var(--s3, 12px); padding: var(--s3, 12px); overflow: auto; height: 100%; align-content: start; }
+.dev-page section { display: grid; gap: var(--s2, 8px); }
+.dev-page h2 { margin: 0; font-size: 1rem; color: var(--fg); }
+.dev-box { min-height: 160px; max-height: 320px; overflow: auto; border: 1px solid var(--line, var(--fg-faint)); border-radius: 6px; background: var(--sunk); }
+.dev-box.dev-term { height: 280px; max-height: none; }
+.dev-row { display: flex; gap: var(--s2, 8px); flex-wrap: wrap; }
+.dev-page .md { padding: var(--s2, 8px); color: var(--fg); }
+.dev-page .md code, .dev-page .md pre { background: var(--sunk); }
