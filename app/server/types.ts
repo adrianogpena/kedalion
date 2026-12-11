@@ -1,6 +1,6 @@
 // Shared types of the app composition root. Skeleton: not edited by the groups that fill app/server.
 import type { Link, ModuleContext, ModuleDef, Registry } from "@kedalion/core";
-import type { Auth, BootFlags, BootState, Confirm, ConfirmMessage, ConfigStore, Connection, HookContext, Instance, Listener, Log, Notifier, Unsubscribe } from "@kedalion/core";
+import type { Approvals, Auth, BootFlags, BootState, Confirm, ConfirmMessage, ConfigStore, Connection, HookContext, Instance, Listener, Log, Notifier, Unsubscribe } from "@kedalion/core";
 import type { Db, PlatformPort, StorePort } from "@kedalion/core/ports";
 import type { ShellHost } from "@kedalion/platform/shell-host";
 
@@ -69,6 +69,7 @@ export interface App {
   log: Log;
   config: ConfigStore;
   confirm: Confirm;
+  approvals: Approvals;
   auth: Auth;
   bus: AppBus;
   notifier: Notifier;
