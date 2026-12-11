@@ -22,6 +22,8 @@ export interface OpenRequest {
   control: SharedArrayBuffer;
   /** Route WM_QUERYENDSESSION / WM_ENDSESSION to the main thread. */
   endSession: boolean;
+  /** A user close is reported and refused unless the main thread set the force flag. */
+  guardClose?: boolean;
 }
 
 export type WorkerEvent =
@@ -104,6 +106,7 @@ export function runWindow(req: OpenRequest, deps: { Webview: WebviewCtor; native
 
   native.installProc(hwnd, {
     onClose: () => post({ type: "close-requested", placement: native.getPlacement(hwnd) }),
+    guardClose: req.guardClose ? { control: req.control } : undefined,
     endSession: req.endSession ? { control: req.control, post: (m) => post(m) } : undefined,
   });
   native.subscribeCrash(webview.unsafeHandle as Pointer, (kind) => {

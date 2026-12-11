@@ -55,6 +55,7 @@ export function openMacWindow(opts: OpenWindowOptions, deps: { Webview: MacWebvi
       if (closed) cb();
       else closeCbs.push(cb);
     },
+    onCloseRequest() {},
     onCrash(cb) {
       crashCbs.push(cb);
     },

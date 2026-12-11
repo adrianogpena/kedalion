@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { QUERY_BUDGET_MS, createDispatcher, startEndOfSession } from "../src/end-of-session";
 import { startConsoleCtrl } from "../src/win/console-ctrl";
-import { QUERY_ALLOW, QUERY_VETO, SLOT_QUERY, SLOT_ZOOM_SEQ, answerQuery, createControl } from "../src/win/end-of-session";
+import { QUERY_ALLOW, QUERY_VETO, SLOT_FORCE_CLOSE, SLOT_QUERY, SLOT_ZOOM_SEQ, answerQuery, createControl } from "../src/win/end-of-session";
 import { openMacWindow, type MacWebview } from "../src/mac/window";
 import type { WindowPlacement } from "../src/shell-host";
 import { openNativeWindow, placementToRect, rectToPlacement, watchPageSocket, type CrashClock, type WindowNative, type WorkerLike } from "../src/win/window";
@@ -90,6 +90,47 @@ describe("WindowHandle over the Worker protocol", () => {
     let late = 0;
     h.onClose(() => late++);
     expect(late).toBe(1);
+  });
+
+  test("guardClose: a close request reaches onCloseRequest with the placement, the window stays", () => {
+    const worker = new FakeWorker();
+    const h = openNativeWindow({ ...opts, guardClose: true }, { createWorker: () => worker, native: fakeNative().native });
+    expect((worker.sent[0] as OpenRequest).guardClose).toBe(true);
+    let requests = 0;
+    let closed = 0;
+    h.onCloseRequest(() => requests++);
+    h.onClose(() => closed++);
+    worker.emit({ type: "opened", hwnd: "5" });
+    const at: WindowPlacement = { x: 1, y: 2, w: 300, h: 400, maximized: false };
+    worker.emit({ type: "close-requested", placement: at });
+    expect(requests).toBe(1);
+    expect(closed).toBe(0);
+    expect(h.placement()).toEqual({ x: 10, y: 20, w: 800, h: 600, maximized: false });
+  });
+
+  test("guardClose: handle.close() sets the force flag and its own close request is not reported", () => {
+    const worker = new FakeWorker();
+    const f = fakeNative();
+    const h = openNativeWindow({ ...opts, guardClose: true }, { createWorker: () => worker, native: f.native });
+    const control = (worker.sent[0] as OpenRequest).control;
+    let requests = 0;
+    h.onCloseRequest(() => requests++);
+    worker.emit({ type: "opened", hwnd: "5" });
+    expect(Atomics.load(new Int32Array(control), SLOT_FORCE_CLOSE)).toBe(0);
+    h.close();
+    expect(Atomics.load(new Int32Array(control), SLOT_FORCE_CLOSE)).toBe(1);
+    expect(f.calls).toContain("close 5");
+    worker.emit({ type: "close-requested" });
+    expect(requests).toBe(0);
+  });
+
+  test("without guardClose a close request is not reported", () => {
+    const worker = new FakeWorker();
+    const h = openNativeWindow(opts, { createWorker: () => worker, native: fakeNative().native });
+    let requests = 0;
+    h.onCloseRequest(() => requests++);
+    worker.emit({ type: "close-requested" });
+    expect(requests).toBe(0);
   });
 
   test("crashed event reaches onCrash", () => {

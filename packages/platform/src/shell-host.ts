@@ -22,6 +22,11 @@ export interface OpenWindowOptions {
   icon?: string;
   /** Restored on open. Omitted: the default size, centred by the OS. */
   placement?: WindowPlacement;
+  /**
+   * A user close (button, Alt+F4) does not close the window: it reports `onCloseRequest` and the shell decides.
+   * `handle.close()` always closes. Windows only; macOS ignores it.
+   */
+  guardClose?: boolean;
 }
 
 export interface WindowHandle {
@@ -29,7 +34,7 @@ export interface WindowHandle {
   /** Brings the window to the front. No-op until the native window exists. */
   focus(): void;
   show(): void;
-  /** Asks the window to close (same path as the user's close button: onClose fires after). */
+  /** Closes the window (also a `guardClose` one); onClose fires once it is gone. */
   close(): void;
   setTitle(title: string): void;
   /** Zoom factor of the page (1 = 100%). Windows only; elsewhere ignored. */
@@ -38,6 +43,8 @@ export interface WindowHandle {
   placement(): WindowPlacement;
   /** Runs once the window is gone (immediately if it already is). */
   onClose(cb: () => void): void;
+  /** Runs on each user close of a `guardClose` window, which stays open; the placement is updated first. */
+  onCloseRequest(cb: () => void): void;
   /** Runs when the webview's process died (the window may stay on screen, blank). */
   onCrash(cb: () => void): void;
 }

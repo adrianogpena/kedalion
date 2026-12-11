@@ -3,7 +3,7 @@ import { FFIType, dlopen, ptr } from "bun:ffi";
 import type { EndOfSessionDispatcher } from "../end-of-session";
 import type { OpenWindowOptions, WindowHandle, WindowPlacement } from "../shell-host";
 import { showError } from "../show-error";
-import { SLOT_ZOOM_SEQ, WM_CLOSE, answerEnd, answerQuery, createControl } from "./end-of-session";
+import { SLOT_FORCE_CLOSE, SLOT_ZOOM_SEQ, WM_CLOSE, answerEnd, answerQuery, createControl } from "./end-of-session";
 import type { OpenRequest, WorkerEvent } from "./window-worker";
 
 /** Which signal raises onCrash. S1 saw WebView2 ProcessFailed fire, so that is shipped; "fallback" is the R6 socket timer. */
@@ -157,6 +157,9 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
   const viaWindows = deps.endOfSession !== undefined;
   const closeCbs: Array<() => void> = [];
   const crashCbs: Array<() => void> = [];
+  const requestCbs: Array<() => void> = [];
+  const guard = opts.guardClose === true;
+  let forced = false;
   let hwnd = 0n;
   let title = opts.title;
   let last: WindowPlacement = opts.placement ?? { x: 0, y: 0, w: 1280, h: 820, maximized: false };
@@ -190,6 +193,7 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
         break;
       case "close-requested":
         if (m.placement) last = m.placement;
+        if (guard && !forced) for (const cb of requestCbs) cb();
         break;
       case "closed":
         finish();
@@ -225,6 +229,7 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
     init: deps.init,
     control,
     endSession: viaWindows,
+    guardClose: guard,
   };
   worker.postMessage(request);
 
@@ -234,6 +239,8 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
     show: () => hwnd && native.show(hwnd),
     close() {
       if (closed) return;
+      forced = true;
+      Atomics.store(new Int32Array(control), SLOT_FORCE_CLOSE, 1);
       if (hwnd) native.close(hwnd);
       else closeWanted = true;
     },
@@ -253,6 +260,9 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
     onClose(cb) {
       if (closed) cb();
       else closeCbs.push(cb);
+    },
+    onCloseRequest(cb) {
+      requestCbs.push(cb);
     },
     onCrash(cb) {
       crashCbs.push(cb);
