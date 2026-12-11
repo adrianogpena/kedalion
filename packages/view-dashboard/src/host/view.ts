@@ -610,23 +610,27 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
     }
   });
 
-  root.addEventListener("keydown", (e) => {
+  const onUndoKey = (e: KeyboardEvent): void => {
     if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+    if (e.defaultPrevented || !root.isConnected || root.getClientRects().length === 0) return;
     const t = e.target as HTMLElement;
-    if (t.matches?.("input,textarea,select,[contenteditable]")) return;
+    if (t.matches?.("input,textarea,select,[contenteditable]") || t.closest?.("dialog,[data-keys-own]")) return;
+    if (document.querySelector("dialog[open]")) return;
     e.preventDefault();
     if (!model) return;
     if (undo(model)) {
       commit();
       notice(S.undone);
     } else notice(S.nothingToUndo);
-  });
+  };
+  document.addEventListener("keydown", onUndoKey);
 
   void load();
   render();
 
   return () => {
     dead = true;
+    document.removeEventListener("keydown", onUndoKey);
     closeMenu();
     io?.disconnect();
     ro?.disconnect();
