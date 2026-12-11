@@ -363,6 +363,11 @@ export function compose(opts: AppOptions): App {
       if (host.quit) void host.quit("user");
       else app.exit(0);
     },
+    async quit() {
+      if (host.quit) return host.quit("user");
+      app.exit(0);
+      return true;
+    },
     windows: {
       popOut(view, title) {
         if (!host.windows) throw new AppError("internal", "notReady", "Windows are not ready.");

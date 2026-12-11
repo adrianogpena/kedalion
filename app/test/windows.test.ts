@@ -84,6 +84,19 @@ describe("windows", () => {
     expect(w.closed).toBe(false);
   });
 
+  test("openLink publishes navigate for the main window and for a popped-out view", async () => {
+    const t = setup();
+    t.windows.openMain();
+    await t.app.host.openLink?.({ verb: "view", id: "agents" });
+    await t.windows.popOut("explorer");
+    await t.app.host.openLink?.({ verb: "explorer", path: "/a" });
+    const nav = t.published.filter((p) => p.topic === "navigate").map((p) => p.data);
+    expect(nav).toEqual([
+      { window: "main", verb: "view", value: "agents" },
+      { window: "explorer", verb: "explorer", value: "/a" },
+    ]);
+  });
+
   test("main close without quit handler just closes", () => {
     const t = setup();
     t.windows.openMain();

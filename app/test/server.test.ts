@@ -123,7 +123,10 @@ describe("http", () => {
     const index = await fetch(`${base}/some/route`);
     expect(index.status).toBe(200);
     expect(index.headers.get("content-security-policy")).toContain(`ws://127.0.0.1:${listener.port}`);
-    expect(await index.text()).toContain('data-depth="auto"');
+    const text = await index.text();
+    expect(text).toContain('data-theme="auto"');
+    expect(text).toContain('data-rail="mini"');
+    expect(text).not.toContain("data-density");
     const asset = await fetch(`${base}/assets/a.js`);
     expect(asset.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
     expect((await fetch(`${base}/..%2fsecret`)).status).toBe(404);

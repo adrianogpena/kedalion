@@ -160,13 +160,10 @@ export const coreRouteDefs = [
 
 export type QuitGuard = () => string | undefined | Promise<string | undefined>;
 
-/** The quit guard items of the modules (`quitGuard`) and of their tools (`quitGuard(ctx)`). */
-export function collectQuitGuards(modules: Pick<ModuleDef, "quitGuard" | "tools">[], ctx: unknown): QuitGuard[] {
+/** The quit guard items of the modules (`quitGuard`). Tool guards are not collected: the MCP registry blocks quit by the calls in flight. */
+export function collectQuitGuards(modules: Pick<ModuleDef, "quitGuard">[], _ctx?: unknown): QuitGuard[] {
   const out: QuitGuard[] = [];
-  for (const m of modules) {
-    if (m.quitGuard) out.push(m.quitGuard);
-    for (const t of m.tools) if (t.quitGuard) out.push(() => t.quitGuard?.(ctx));
-  }
+  for (const m of modules) if (m.quitGuard) out.push(m.quitGuard);
   return out;
 }
 

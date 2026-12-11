@@ -195,7 +195,7 @@ const write = tool<ToolCtx, typeof writeInput>({
     "Insert, update, delete or change data or schema on a saved Oracle connection (DML, DDL, PL/SQL). Executes and commits in one step; any failure rolls back. Pass sql (one statement) or statements (DML only, committed together). Use expectRows to guard the number of rows changed. Only write to a database the user named. Destructive statements wait for the user's confirmation in the app.",
   input: writeInput,
   annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
-  quitGuard: () => "sql_write is running",
+  quitGuard: () => undefined,
   async handler(ctx, a) {
     if ((a.sql === undefined) === (a.statements === undefined)) throw invalid("Pass sql or statements, not both.");
     const p = pick(ctx, a.connection);

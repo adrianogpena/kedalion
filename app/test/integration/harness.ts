@@ -52,7 +52,7 @@ export async function start(home: string, options: StartOptions = {}): Promise<S
       home,
       flags: { port: 0, ...options.flags },
       root,
-      modules: [...appModules().map((m) => ({ ...m, tools: m.tools.map((t) => ({ ...t, quitGuard: undefined })) })), guardModule],
+      modules: [...appModules(), guardModule],
       platform: { ...createPlatformPort(home), showError() {} },
       desktop: { openExternal() {}, toast: (t) => void toasts.push(t) },
       exit: (code) => void exits.push(code),

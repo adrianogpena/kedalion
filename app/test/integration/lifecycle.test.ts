@@ -58,6 +58,12 @@ describe("start and quit over a temp home", () => {
     expect(s.shell.windows[0]?.closed).toBe(true);
   });
 
+  test("an idle app quits without a question", async () => {
+    const s = await boot();
+    await closeOk(s);
+    expect(s.asked).toEqual([]);
+  });
+
   test("a clean quit, then a start: decision clean, flags reset", async () => {
     const s = await boot();
     await closeOk(s);

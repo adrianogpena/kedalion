@@ -21,11 +21,19 @@ const MIME: Record<string, string> = {
 const DEPTHS = new Set(["ink", "dusk", "slate", "paper", "auto"]);
 const DENSITIES = new Set(["compact", "cozy", "roomy"]);
 
+export interface Appearance {
+  depth?: unknown;
+  density?: unknown;
+  nightShift?: unknown;
+  menuLabels?: unknown;
+  reduceMotion?: unknown;
+}
+
 export interface StaticOptions {
   /** `app/web/dist`. */
   dir: string;
   port(): number;
-  appearance?(): { depth?: unknown; density?: unknown };
+  appearance?(): Appearance;
 }
 
 export function csp(port: number): string {
@@ -49,11 +57,15 @@ const notFound = (text = "Not found") =>
   new Response(text, { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
 
 /** The theme before first paint: depth and density as attributes of `<html>` and a `color-scheme` style. */
-export function themeIndex(html: string, appearance: { depth?: unknown; density?: unknown } | undefined): string {
+export function themeIndex(html: string, appearance: Appearance | undefined): string {
   const depth = typeof appearance?.depth === "string" && DEPTHS.has(appearance.depth) ? appearance.depth : "auto";
   const density = typeof appearance?.density === "string" && DENSITIES.has(appearance.density) ? appearance.density : "cozy";
   const scheme = depth === "auto" ? "light dark" : depth === "paper" ? "light" : "dark";
-  const attrs = ` data-depth="${depth}" data-density="${density}"`;
+  let attrs = ` data-theme="${depth}"`;
+  if (density !== "cozy") attrs += ` data-density="${density}"`;
+  if (appearance?.nightShift === true) attrs += ` data-nightshift=""`;
+  if (appearance?.reduceMotion === "on") attrs += ` data-motion="reduce"`;
+  if (appearance?.menuLabels !== true) attrs += ` data-rail="mini"`;
   let out = /<html(\s|>)/i.test(html) ? html.replace(/<html/i, `<html${attrs}`) : html;
   const style = `<style id="kd-theme">:root{color-scheme:${scheme}}</style>`;
   out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${style}</head>`) : out;

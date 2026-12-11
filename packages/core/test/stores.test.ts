@@ -240,15 +240,15 @@ test("quit guard: no blockers quits 200 ms later; blockers ask and a decline sta
   expect(await quitBlockers([() => "x", () => undefined, async () => "y"])).toEqual(["x", "y"]);
 });
 
-test("quit guard aggregation reads modules and tool guards", async () => {
+test("quit guard aggregation reads module guards, not tool guards", async () => {
   const guards = collectQuitGuards(
     [
-      { quitGuard: () => "module", tools: [] },
-      { tools: [{ quitGuard: (c: unknown) => `tool ${String(c)}` } as never, {} as never] },
+      { quitGuard: () => "module" },
+      { tools: [{ quitGuard: () => "tool" }] } as never,
     ],
     "ctx",
   );
-  expect(await quitBlockers(guards)).toEqual(["module", "tool ctx"]);
+  expect(await quitBlockers(guards)).toEqual(["module"]);
 });
 
 test("a declined quit does not exit", async () => {
