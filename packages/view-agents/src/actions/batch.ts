@@ -1,0 +1,52 @@
+import { effect } from "../../../ui/src/core/signal";
+import type { AgentsCtx } from "../ctx";
+import { actionsStrings as S } from "../strings/actions";
+import { parseRowId } from "./model";
+import { sessionActions } from "./session";
+
+/** The batch bar: `{n} selected`, Stop, Archive (Unarchive when all are archived), Delete, Clear over `ctx.selection`. */
+export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
+  const actions = sessionActions(ctx);
+  const bar = document.createElement("div");
+  bar.className = "ag-batch";
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label", S.batchLabel);
+  bar.hidden = true;
+  el.append(bar);
+
+  const button = (label: string, onClick: () => void, danger = false): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "nc-btn";
+    if (danger) b.setAttribute("data-variant", "danger");
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+
+  const stop = effect(() => {
+    const known = new Map(ctx.store.sessions.get().map((s) => [s.id, s]));
+    const ids = ctx.selection.get().filter((id) => parseRowId(id).kind === "session" && known.has(id));
+    bar.hidden = ids.length === 0;
+    if (!ids.length) {
+      bar.replaceChildren();
+      return;
+    }
+    const unarchive = ids.every((id) => known.get(id)?.archived);
+    const count = document.createElement("span");
+    count.className = "ag-batch-count";
+    count.textContent = S.batchSelected(ids.length);
+    bar.replaceChildren(
+      count,
+      button(S.batchStop, () => void actions.run("batchStop", ids)),
+      button(unarchive ? S.batchUnarchive : S.batchArchive, () => void actions.run("batchArchive", ids)),
+      button(S.batchDelete, () => void actions.run("batchDelete", ids), true),
+      button(S.batchClear, () => ctx.selection.set([])),
+    );
+  });
+
+  return () => {
+    stop();
+    bar.remove();
+  };
+}

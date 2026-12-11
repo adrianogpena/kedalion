@@ -1,0 +1,85 @@
+import { registerCommand } from "../../../ui/src/core/registry";
+import { notify } from "../../../ui/src/core/services";
+import type { KeyCommand } from "../../../ui/src/keys/bindings";
+import type { AgentsCtx } from "../ctx";
+import { actionsStrings as S } from "../strings/actions";
+import { sessionActions } from "./session";
+
+/** The data-focus-scope the sidebar list must carry for the single-letter keys to fire. */
+export const LIST_FOCUS = "agents-list";
+
+/** Focused row ids: the selected session, else the project or folder row; empty when nothing is selected. */
+function focusedIds(ctx: AgentsCtx): string[] {
+  const f = ctx.focus.get();
+  if (f?.kind === "session") return [f.id];
+  if (f?.kind === "project") return [`project:${f.key}`];
+  if (f?.kind === "folder") return [`folder:${f.id}`];
+  return [];
+}
+
+/** Registers the action keys and palette commands of the agents view. Returns the cleanup. */
+export function registerActionCommands(ctx: AgentsCtx): () => void {
+  const actions = sessionActions(ctx);
+  const off: Array<() => void> = [];
+  const add = (id: string, title: string, action: string, keys: string[] = []): void => {
+    const def: KeyCommand = {
+      id: `agents.${id}`,
+      title,
+      scope: "agents",
+      keys,
+      ...(keys.length ? { focus: LIST_FOCUS } : {}),
+      run: () => {
+        const ids = focusedIds(ctx);
+        if (!ids.length) {
+          notify.notice(action === "interact" ? S.selectToInteract : action === "newSession" ? S.selectProject : S.selectSession);
+          return;
+        }
+        return actions.run(action, ids);
+      },
+    };
+    off.push(registerCommand(def));
+  };
+  add("start", S.cmdStart, "start", ["S"]);
+  add("stop", S.cmdStop, "stop", ["X"]);
+  add("restart", S.cmdRestart, "restart", ["Shift+R"]);
+  add("rename", S.cmdRename, "rename", ["E", "F2"]);
+  add("pin", S.cmdPin, "pin", [","]);
+  add("archive", S.cmdArchive, "archive", ["Shift+A"]);
+  add("delete", S.cmdDelete, "delete", ["D"]);
+  add("markUnread", S.cmdMarkUnread, "markUnread", ["U"]);
+  add("markRead", S.cmdMarkRead, "markRead", ["Shift+U"]);
+  add("copyResponse", S.cmdCopyResponse, "copyResponse", ["C"]);
+  add("copyId", S.cmdCopyId, "copyId");
+  add("newSession", S.cmdNewSession, "newSession", ["N"]);
+
+  off.push(
+    registerCommand({
+      id: "agents.trash",
+      title: S.cmdTrash,
+      scope: "agents",
+      keys: ["Shift+Z"],
+      run: () => ctx.open({ kind: "trash" }),
+    } satisfies KeyCommand),
+  );
+  const batch = (id: string, title: string, action: string): void => {
+    off.push(
+      registerCommand({
+        id: `agents.${id}`,
+        title,
+        scope: "agents",
+        run: () => {
+          const ids = ctx.selection.get();
+          if (!ids.length) return;
+          return actions.run(action, ids);
+        },
+      }),
+    );
+  };
+  batch("batchStop", S.cmdBatchStop, "batchStop");
+  batch("batchArchive", S.cmdBatchArchive, "batchArchive");
+  batch("batchDelete", S.cmdBatchDelete, "batchDelete");
+
+  return () => {
+    for (const u of off) u();
+  };
+}
