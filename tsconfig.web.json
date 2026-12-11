@@ -10,6 +10,7 @@
     "packages/editor/src/**/*.ts",
     "packages/xterm/src/**/*.ts",
     "packages/nocturne/src/**/*.ts",
-    "packages/view-dashboard/src/**/*.ts"
+    "packages/view-dashboard/src/**/*.ts",
+    "packages/view-agents/src/**/*.ts"
   ]
 }

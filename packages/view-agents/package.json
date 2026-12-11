@@ -1,0 +1,19 @@
+{
+  "name": "@kedalion/view-agents",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@kedalion/contract": "workspace:*",
+    "@kedalion/editor": "workspace:*",
+    "@kedalion/nocturne": "workspace:*",
+    "@kedalion/ui": "workspace:*",
+    "@kedalion/xterm": "workspace:*"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.0.0"
+  }
+}
