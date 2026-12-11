@@ -12,6 +12,7 @@ import { mountOverlays } from "../../../packages/ui/src/overlays";
 import { captureRunning, mountSettings } from "../../../packages/ui/src/settings";
 import { registerGeneralPages } from "../../../packages/ui/src/settings-pages";
 import { mountShell } from "../../../packages/ui/src/shell";
+import { registerDashboardView } from "../../../packages/view-dashboard/src/index";
 import { appStrings } from "./strings";
 import { flattenRailIcons, registerPlaceholderViews } from "./views";
 
@@ -40,6 +41,7 @@ async function boot(root: HTMLElement): Promise<void> {
     return;
   }
 
+  registerDashboardView();
   registerPlaceholderViews();
   mountShell(root);
   flattenRailIcons(root);
