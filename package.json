@@ -6,7 +6,13 @@
   "workspaces": ["packages/*", "app"],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && bun scripts/check.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "start": "bun packages/build/src/start.ts",
+    "dev": "bun packages/build/src/dev.ts",
+    "doctor": "bun packages/build/src/doctor.ts",
+    "install-app": "bun packages/build/src/install-app.ts",
+    "uninstall-app": "bun packages/build/src/uninstall-app.ts",
+    "import": "bun packages/build/src/import.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
