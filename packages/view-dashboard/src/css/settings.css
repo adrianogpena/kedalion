@@ -1,0 +1,13 @@
+.ds-connections { display: flex; flex-direction: column; gap: var(--sp-3); }
+.ds-conn-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ds-conn-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.ds-conn-line > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; }
+.ds-act { display: flex; gap: var(--sp-2); }
+.ds-bar { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.ds-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.ds-secret { display: flex; gap: var(--sp-2); }
+.ds-secret .nc-input { flex: 1; }
+.ds-faint, .ds-muted { color: var(--text-faint, inherit); opacity: 0.75; }
+.ds-mono { font-family: var(--font-mono, monospace); }
+.ds-warn { color: var(--warn, inherit); }
+.ds-automove { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }

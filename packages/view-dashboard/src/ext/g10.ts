@@ -1,10 +1,24 @@
 /**
  * g10: Settings page "Dashboard" (rows of `dashboard.*`) and its Connections section. Spec dashboard.md L40-81.
- * Mock: settings-pages-agents.js:19-53, settings-data.js:51-65; dashboard.js:438-505 (in-view copy, not built).
+ * Connections is the child page `dashboard.connections` (the Settings shell renders a page either from schema rows or from a mount).
  */
-import { notImplemented } from "../skeleton";
+import { registerSettingsPage } from "../../../ui/src/core/registry";
+import { registerRowExtras } from "../../../ui/src/settings/row-extras";
+import { mountConnections } from "../settings/connections";
+import { dashboardExtras } from "../settings/rows";
+import { settingsStrings as S } from "../strings/settings";
+
+export const DASHBOARD_PAGE = "dashboard";
+export const CONNECTIONS_PAGE = "dashboard.connections";
 
 /** Registers the Settings page `dashboard` (row extras + Connections). Returns the unregister. */
 export function registerDashboardSettings(): () => void {
-  return notImplemented("g10");
+  const offs = [
+    registerRowExtras(dashboardExtras()),
+    registerSettingsPage({ id: DASHBOARD_PAGE, title: S.pageTitle }),
+    registerSettingsPage({ id: CONNECTIONS_PAGE, title: S.connectionsTitle, parent: DASHBOARD_PAGE, mount: mountConnections }),
+  ];
+  return () => {
+    for (const o of offs) o();
+  };
 }
