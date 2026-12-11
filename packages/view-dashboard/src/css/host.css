@@ -1,0 +1,34 @@
+/* Dashboard panel host and grid. Tokens only (mock dashboard.css:1-31). */
+.db-fill{display:flex;position:relative;height:100%;min-height:0}
+.db-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.db-head{display:flex;align-items:center;gap:var(--sp-2);box-sizing:border-box;height:42px;padding:0 var(--sp-4);border-block-end:1px solid var(--line)}
+.db-head .mk-tabs{flex:0 1 auto;min-width:0;align-self:flex-end;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.db-head .nc-tab{white-space:nowrap;height:41px}
+.db-head .nc-tab[aria-selected="true"]{height:42px}
+.db-count{margin-inline-start:auto;font-size:var(--t-xs);color:var(--fg-faint)}
+.db-scroll{flex:1;min-height:0;overflow:auto;padding:var(--sp-4)}
+.db-grid{position:relative;margin-inline:auto;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:24px;gap:var(--sp-3);--cols:12}
+.db-grid[hidden],.db-empty[hidden],.db-loaderr[hidden],.db-gate[hidden],.db-aerr[hidden],.db-content[hidden],.db-count-chip[hidden]{display:none}
+.db-grid > .db-panel{grid-area:var(--y) / var(--x) / span var(--h) / span var(--w);overflow:hidden}
+.db-grid[data-cols="1"]{--cols:1}
+.db-grid[data-cols="6"]{--cols:6}
+.db-grid[data-drag]{user-select:none}
+.db-grid[data-drag] .db-panel{transition:none}
+.db-panel[data-moving]{z-index:3}
+.db-panel > header{cursor:grab;touch-action:none;background:var(--s1)}
+.db-grid[data-nodrag] .db-panel > header{cursor:default}
+.db-panel > header .nc-icon{width:14px;height:14px;flex:none;color:var(--fg-muted)}
+.db-panel > header .nc-btn[data-icon]{min-width:var(--h-sm)}
+.db-panel-icon{display:inline-flex}
+.db-count-chip{flex:none}
+.db-content{min-height:0}
+.db-grid .nc-arrange-size{display:block}
+.db-grid[data-nodrag] .nc-arrange-size{display:none}
+.nc-host-note .nc-icon{width:14px;height:14px;flex:none;color:var(--tone)}
+.nc-host-hint .nc-icon{width:20px;height:20px;color:var(--fg-faint)}
+.db-skel{display:grid;gap:var(--sp-3);padding:var(--sp-3)}
+.db-skel .nc-skel{display:block;height:14px;width:var(--w,100%)}
+.db-icons{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.db-dialog-err{color:var(--danger,currentColor)}
+.db-dialog .nc-input{width:100%}
+.db-menu-group{padding:var(--sp-1) var(--sp-3)}
