@@ -6,6 +6,7 @@ import "../../../packages/ui/src/settings/settings.css";
 import "../../../packages/ui/src/settings-pages/settings-pages.css";
 import { schema } from "../../../packages/ui/src/core/config";
 import { startSession, rpc } from "../../../packages/ui/src/core/rpc";
+import { route } from "../../../packages/ui/src/core/router";
 import { connect, popout } from "../../../packages/ui/src/core/socket";
 import { mountKeys } from "../../../packages/ui/src/keys";
 import { mountOverlays } from "../../../packages/ui/src/overlays";
@@ -45,7 +46,15 @@ async function boot(root: HTMLElement): Promise<void> {
   registerPlaceholderViews();
   mountShell(root);
   flattenRailIcons(root);
-  mountSettings(root, { onlyView: popout !== undefined });
+  const settingsRoot = document.createElement("div");
+  settingsRoot.className = "app-settings";
+  settingsRoot.style.cssText = "position:fixed;inset:0;z-index:20";
+  root.append(settingsRoot);
+  route.subscribe((r) => {
+    settingsRoot.hidden = r.view !== "settings";
+  });
+  settingsRoot.hidden = route.get().view !== "settings";
+  mountSettings(settingsRoot, { onlyView: popout !== undefined });
   registerGeneralPages();
   schema.subscribe(() => captureRunning());
   captureRunning();
