@@ -1,0 +1,31 @@
+.kd-term {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sunk);
+}
+.kd-term .xterm {
+  box-sizing: border-box;
+  height: 100%;
+}
+.kd-term .xterm-viewport {
+  background: transparent !important;
+  overscroll-behavior: contain;
+}
+.kd-term.scrollbar-hidden .xterm-viewport {
+  scrollbar-width: none;
+}
+.kd-term.scrollbar-hover .xterm-viewport {
+  scrollbar-width: none;
+}
+.kd-term.scrollbar-hover:hover .xterm-viewport {
+  scrollbar-width: thin;
+}
+.kd-term.preview {
+  pointer-events: none;
+}
+.kd-term.preview .xterm {
+  transform-origin: 0 0;
+  height: auto;
+}
