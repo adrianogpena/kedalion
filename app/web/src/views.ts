@@ -1,11 +1,10 @@
 import { registerView } from "../../../packages/ui/src/core/registry";
 import { appStrings } from "./strings";
 
-type Placeholder = "explorer" | "agents" | "browser";
+type Placeholder = "explorer" | "browser";
 
 /** Rail order and icons of the mock (the Dashboard registers itself first); the icon is the Nocturne symbol name without `i-`. */
 const ORDER: { id: Placeholder; icon: string }[] = [
-  { id: "agents", icon: "agents-pawns" },
   { id: "explorer", icon: "explorer-folder" },
   { id: "browser", icon: "globe" },
 ];

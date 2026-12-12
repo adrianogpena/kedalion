@@ -72,7 +72,10 @@ describe("web app on the real server", () => {
     expect(src).toBeDefined();
     const bundle = await fetch(new URL(src!, `${base}/`));
     expect(bundle.status).toBe(200);
-    expect((await bundle.text()).length).toBeGreaterThan(1000);
+    const text = await bundle.text();
+    expect(text.length).toBeGreaterThan(1000);
+    expect(text).toContain("Resize the sessions sidebar");
+    expect(text).not.toContain("Agents arrive in a later step.");
   });
 
   test("session exchange, config.schema, socket.ticket and a subscription", async () => {

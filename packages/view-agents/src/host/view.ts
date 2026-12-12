@@ -1,0 +1,182 @@
+import type { PrepareReply } from "@kedalion/contract/agents";
+import { effect } from "../../../ui/src/core/signal";
+import { connection } from "../../../ui/src/core/socket";
+import { mountBatchBar, mountTrash, openRowMenu, registerActionCommands, sessionActions, type PreparedLaunch } from "../actions";
+import { createCtx, type AgentsCtx } from "../ctx";
+import { mountInsight } from "../insight";
+import { mountPane, type PaneParts } from "../panes";
+import { mountSidebar, registerSidebarCommands } from "../sidebar";
+import { SIDEBAR_WIDTH, clampSidebar, type UiStateDeps } from "../sidebar/ui-state";
+import { createAgentsStore } from "../state/store";
+import { hostStrings as S } from "../strings/host";
+import { mountSkillsPage } from "../skills";
+import { mountStatuslineCard, mountUsageCard, mountUsageView, usageTab } from "../usage";
+import { activityTab } from "../activity";
+import { trajectoryTab } from "../trajectory";
+import "../css/host.css";
+
+export interface AgentsHostDeps {
+  /** A ready ctx (tests); by default a ctx over a new store, disposed on unmount. */
+  ctx?: AgentsCtx;
+  /** Stored-state backend of the sidebar. */
+  uiState?: UiStateDeps;
+}
+
+const KEY_STEP = 16;
+
+/** Keeps the launch a `prepare` / `session.restart` reply returned, per session id, until the pane takes it. */
+function withPrepared(ctx: AgentsCtx): { ctx: AgentsCtx; take(id: string): PreparedLaunch | undefined } {
+  const held = new Map<string, PreparedLaunch>();
+  const inner = ctx.call;
+  const wrapped = (async (name: string, input: unknown) => {
+    const reply = await (inner as (n: string, i: unknown) => Promise<unknown>)(name, input);
+    if (name === "prepare" || name === "session.restart") {
+      const r = reply as PrepareReply | undefined;
+      if (r && r.ok === true) held.set(r.sessionId, r);
+    }
+    return reply;
+  }) as typeof ctx.call;
+  ctx.call = wrapped;
+  return {
+    ctx,
+    take(id) {
+      const p = held.get(id);
+      held.delete(id);
+      return p;
+    },
+  };
+}
+
+function mountSash(root: HTMLElement, ctx: AgentsCtx): { el: HTMLElement; destroy(): void } {
+  const sash = document.createElement("div");
+  sash.className = "ag-sash";
+  sash.tabIndex = 0;
+  sash.setAttribute("role", "separator");
+  sash.setAttribute("aria-orientation", "vertical");
+  sash.setAttribute("aria-label", S.sash);
+  sash.setAttribute("aria-valuemin", String(SIDEBAR_WIDTH.min));
+  sash.setAttribute("aria-valuemax", String(SIDEBAR_WIDTH.max));
+
+  const show = (w: number): void => {
+    root.style.setProperty("--ag-side", `${w}px`);
+    sash.setAttribute("aria-valuenow", String(w));
+  };
+  const commit = (w: number): void => {
+    const next = clampSidebar(w);
+    show(next);
+    if (ctx.ui.get().widths.sidebar !== next) ctx.ui.set({ ...ctx.ui.get(), widths: { sidebar: next } });
+  };
+
+  let drag: { x: number; w: number } | null = null;
+  const move = (e: PointerEvent): void => {
+    if (drag) show(clampSidebar(drag.w + e.clientX - drag.x));
+  };
+  const end = (e: PointerEvent): void => {
+    if (!drag) return;
+    commit(drag.w + e.clientX - drag.x);
+    drag = null;
+    sash.removeAttribute("data-dragging");
+    sash.removeEventListener("pointermove", move);
+  };
+  sash.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, w: ctx.ui.get().widths.sidebar };
+    sash.setAttribute("data-dragging", "");
+    sash.setPointerCapture?.(e.pointerId);
+    sash.addEventListener("pointermove", move);
+    e.preventDefault();
+  });
+  sash.addEventListener("pointerup", end);
+  sash.addEventListener("pointercancel", end);
+  sash.addEventListener("dblclick", () => commit(SIDEBAR_WIDTH.def));
+  sash.addEventListener("keydown", (e) => {
+    const w = ctx.ui.get().widths.sidebar;
+    const d = e.key === "ArrowLeft" ? -KEY_STEP : e.key === "ArrowRight" ? KEY_STEP : e.key === "Home" ? -9999 : e.key === "End" ? 9999 : 0;
+    if (d) {
+      e.preventDefault();
+      commit(w + d * (e.shiftKey ? 5 : 1));
+    } else if (e.key === "Enter") commit(SIDEBAR_WIDTH.def);
+  });
+
+  const stop = effect(() => show(ctx.ui.get().widths.sidebar));
+  return {
+    el: sash,
+    destroy() {
+      stop();
+      sash.remove();
+    },
+  };
+}
+
+/**
+ * The Agents view: sidebar | sash | pane. Creates the store and ctx, mounts the areas, registers the commands and
+ * disposes everything on unmount. After a reconnect the shown session is re-sent; nothing else is reloaded.
+ */
+export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => void {
+  const ownStore = !deps.ctx;
+  const base = deps.ctx ?? createCtx(createAgentsStore());
+  const held = withPrepared(base);
+  const ctx = held.ctx;
+  const actions = sessionActions(ctx);
+
+  const root = document.createElement("div");
+  root.className = "ag-fill";
+  const side = document.createElement("div");
+  side.className = "ag-side";
+  const main = document.createElement("div");
+  main.className = "ag-main";
+  const sash = mountSash(root, ctx);
+  root.append(side, sash.el, main);
+  el.append(root);
+
+  const offs: Array<() => void> = [];
+  offs.push(effect(() => void (ctx.ui.get().sidebarHidden ? root.setAttribute("data-hidden", "1") : root.removeAttribute("data-hidden"))));
+
+  offs.push(
+    mountSidebar(side, ctx, {
+      batchBar: (box) => mountBatchBar(box, ctx),
+      rowMenu: (ids, at) => void openRowMenu(ctx, ids, at),
+      usageCard: (box) => {
+        const a = mountUsageCard(box, ctx);
+        const b = mountStatuslineCard(box, ctx);
+        return () => {
+          a();
+          b();
+        };
+      },
+      ...(deps.uiState ? { uiState: deps.uiState } : {}),
+    }),
+  );
+
+  const tabs = [trajectoryTab, activityTab, usageTab];
+  const parts: PaneParts = {
+    skills: (box, c) => mountSkillsPage(box, c),
+    usage: (box, c) => mountUsageView(box, c),
+    trash: (box, c) => mountTrash(box, c),
+    insight: (box, c) => mountInsight(box, c, tabs),
+    headActions: (ids) => actions.menuFor(ids),
+    takePrepared: (id) => held.take(id),
+  };
+  offs.push(mountPane(main, ctx, parts));
+
+  offs.push(registerSidebarCommands(ctx), registerActionCommands(ctx));
+
+  let last = connection.get();
+  offs.push(
+    connection.subscribe((s) => {
+      const was = last;
+      last = s;
+      if (s !== "open" || was === "open") return;
+      const f = ctx.focus.get();
+      const id = f?.kind === "session" && document.hasFocus() && document.visibilityState !== "hidden" ? f.id : null;
+      void (ctx.call as (n: string, i: unknown) => Promise<unknown>)("shown", { sessionId: id }).catch(() => {});
+    }),
+  );
+
+  return () => {
+    for (const off of offs.reverse()) off();
+    sash.destroy();
+    if (ownStore) ctx.store.dispose();
+    root.remove();
+  };
+}
