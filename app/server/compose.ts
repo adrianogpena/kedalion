@@ -67,7 +67,8 @@ import type { App, AppHost, AppOptions } from "./types";
 /**
  * Every module in start order: core and store first, files before git, data before sql. `terminal` starts right
  * before `agents` (`agents.start` reads `terminalHolder`); it scans `registry.modules`, not the start order, for
- * launchers, and so does `collectors` for sources, so both orders hold.
+ * launchers, and so does `collectors` for sources, so both orders hold. `collectors` starts before `dashboard`
+ * (dashboard.start reads `collectorsHost` and `ctx.subscribe`, both filled by collectors.start).
  */
 export function appModules(): ModuleDef[] {
   return [
@@ -84,8 +85,8 @@ export function appModules(): ModuleDef[] {
     terminalModule,
     agentsModule,
     browserModule,
-    dashboardModule,
     collectorsModule,
+    dashboardModule,
   ];
 }
 

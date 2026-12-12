@@ -96,8 +96,8 @@ describe("appModules", () => {
       "terminal",
       "agents",
       "browser",
-      "dashboard",
       "collectors",
+      "dashboard",
     ]);
   });
 
