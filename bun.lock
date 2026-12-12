@@ -11,7 +11,7 @@
     },
     "app": {
       "name": "@kedalion/app",
-      "version": "1.2.0",
+      "version": "1.4.0",
       "dependencies": {
         "@kedalion/agent-data": "workspace:*",
         "@kedalion/db": "workspace:*",
