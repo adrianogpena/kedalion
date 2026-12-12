@@ -90,6 +90,26 @@ export function normaliseAddress(input: string, opts: { allowFile: boolean }): s
   throw browserError("invalid_url", onlyWebMessage(allowFile));
 }
 
+/**
+ * What the Browser view toolbar and tab routes accept: empty text is `about:blank`, addresses and local paths go through
+ * `normaliseAddress`, any other plain text becomes a web search (`{q}` in `searchUrl`, else the text is appended).
+ * Tools keep `normaliseAddress` and its throw.
+ */
+export function resolveAddress(input: string, opts: { searchUrl: string }): string {
+  const text = input.trim();
+  if (text === "") return "about:blank";
+  try {
+    return normaliseAddress(text, { allowFile: true });
+  } catch (e) {
+    const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(text)?.[1]?.toLowerCase();
+    const hasScheme = scheme !== undefined && (KNOWN_SCHEMES.has(scheme) || /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(text));
+    const isPath = /^\\\\/.test(text) || DRIVE_PATH.test(text);
+    if (hasScheme || isPath || !opts.searchUrl) throw e;
+    const q = encodeURIComponent(text);
+    return opts.searchUrl.includes("{q}") ? opts.searchUrl.split("{q}").join(q) : `${opts.searchUrl}${q}`;
+  }
+}
+
 /** The local path of a `file:` address (host-less); Windows `/C:/x` becomes `C:\x`. */
 export function filePathOf(url: string): string {
   const u = new URL(url);

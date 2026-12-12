@@ -50,6 +50,13 @@ export interface TabRecord {
   pinned: string | null;
 }
 
+/** A tab as the view gets it: the record plus `favicon`, the owner `label` and a waiting page `dialog`. */
+export interface TabInfoWire extends TabRecord {
+  favicon?: string;
+  label?: { text: string; ended: boolean };
+  dialog?: boolean;
+}
+
 export interface FrameRef {
   id: string;
   url: string;
@@ -84,7 +91,7 @@ export interface BrowserStatus {
 
 /** Events the service pushes to the view socket (g15) and to listeners. browser.md L389-402 (§ UI RPC and sockets). */
 export type BrowserEvent =
-  | { type: "tabs"; tabs: TabRecord[]; active: string | undefined }
+  | { type: "tabs"; tabs: TabInfoWire[]; active: string | undefined }
   | { type: "console"; tab: string; entry: unknown }
   | { type: "network"; tab: string; entry: unknown }
   | { type: "dialog"; tab: string; kind: string; message: string; defaultPrompt?: string }
@@ -122,6 +129,10 @@ export interface BrowserService {
   guard(tabId: string): void;
   setPausedProbe(fn: (tabId: string) => boolean): void;
   list(): TabRecord[];
+  /** `list()` plus `label`, `dialog` and `favicon` for the view. */
+  tabInfos(): TabInfoWire[];
+  /** `browser.searchUrl`. */
+  searchUrl(): string;
   active(): string | undefined;
   openTab(caller: Caller, url: string, opts?: { activate?: boolean; openedBy?: OpenedBy; newTab?: boolean }): Promise<{ tab: TabRecord; reused: boolean }>;
   navigate(id: string, url: string): Promise<string | undefined>;
@@ -131,7 +142,7 @@ export interface BrowserService {
   stopLoading(id: string): Promise<void>;
   activate(id: string): Promise<void>;
   close(caller: Caller, id: string, force: boolean): Promise<void>;
-  closeStale(): Promise<string[]>;
+  closeStale(opts?: { only?: "ended" }): Promise<string[]>;
   pin(caller: Caller, id: string, on: boolean, force: boolean): void;
   session(id: string): CdpSession;
   frames(id: string): FrameRef[];

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { MAX_RULES, exportHar } from "../ext/g13";
 import { describeEval, runtimeEval } from "../ext/g7";
 import { summarizeRequest } from "../decoders";
-import { checkLocalFile, normaliseAddress } from "../tools/common/address";
+import { checkLocalFile, normaliseAddress, resolveAddress } from "../tools/common/address";
 import type { BrowserService, TabRecord } from "../types";
 import type { RouteDeps } from "./deps";
 import { USER, badRequest, impl, tabOf, unknownTab } from "./helpers";
@@ -64,7 +64,7 @@ export const tabsCloseManyRoute = route({
   input: z.strictObject({ ids: z.array(id).min(1).max(100), force: z.boolean().optional() }),
   output: z.strictObject({ closed: z.array(z.string()), errors: z.array(z.strictObject({ id: z.string(), code: z.string(), message: z.string() })) }),
 });
-export const tabsCloseStaleRoute = route({ id: "browser.tabs.closeStale", input: none, output: z.strictObject({ closed: z.array(z.string()) }) });
+export const tabsCloseStaleRoute = route({ id: "browser.tabs.closeStale", input: z.strictObject({ only: z.enum(["ended"]).optional() }), output: z.strictObject({ closed: z.array(z.string()) }) });
 export const tabsActivateRoute = route({ id: "browser.tabs.activate", input: z.strictObject({ id }), output: ok });
 export const tabsNavigateRoute = route({
   id: "browser.tabs.navigate",
@@ -113,8 +113,8 @@ export const devtoolsTicketRoute = route({ id: "browser.devtools.ticket", input:
 export const streamTicketRoute = route({ id: "browser.stream.ticket", input: none, output: z.strictObject({ ticket: z.string() }) });
 
 /** The address a UI route may open: web, `about:blank` or a local file (checked like the tools do). */
-async function addressOf(text: string): Promise<string> {
-  const url = normaliseAddress(text, { allowFile: true });
+async function addressOf(text: string, searchUrl?: string): Promise<string> {
+  const url = searchUrl === undefined ? normaliseAddress(text, { allowFile: true }) : resolveAddress(text, { searchUrl });
   if (url.startsWith("file:")) await checkLocalFile(url);
   return url;
 }
@@ -195,9 +195,9 @@ const eventsOf = (svc: BrowserService, rec: TabRecord) => {
 export function tabRoutes(deps: RouteDeps): RouteImpl[] {
   const open = (svc: BrowserService, url: string) => svc.openTab(USER, url, { activate: true, openedBy: "user", newTab: true });
   return [
-    impl(tabsListRoute, deps, (_i, { svc }) => ({ tabs: svc.list(), active: svc.active() ?? null })),
+    impl(tabsListRoute, deps, (_i, { svc }) => ({ tabs: svc.tabInfos(), active: svc.active() ?? null })),
     impl(tabsOpenRoute, deps, async (i, { svc }) => {
-      const url = i.url?.trim() ? await addressOf(i.url) : "about:blank";
+      const url = await addressOf(i.url ?? "", svc.searchUrl());
       return svc.openTab(USER, url, { activate: i.activate !== false, openedBy: "user", newTab: true });
     }),
     impl(tabsCloseRoute, deps, async (i, { svc }) => {
@@ -210,7 +210,10 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
       const errors: { id: string; code: string; message: string }[] = [];
       for (const tab of i.ids) {
         try {
-          tabOf(svc, tab);
+          if (tabOf(svc, tab).pinned !== null) {
+            errors.push({ id: tab, code: "pinned", message: `Tab ${tab} is pinned.` });
+            continue;
+          }
           await svc.close(USER, tab, i.force === true);
           closed.push(tab);
         } catch (e) {
@@ -220,7 +223,7 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
       }
       return { closed, errors };
     }),
-    impl(tabsCloseStaleRoute, deps, async (_i, { svc }) => ({ closed: await svc.closeStale() })),
+    impl(tabsCloseStaleRoute, deps, async (i, { svc }) => ({ closed: await svc.closeStale(i.only ? { only: i.only } : undefined) })),
     impl(tabsActivateRoute, deps, async (i, { svc }) => {
       tabOf(svc, i.id);
       await svc.activate(i.id);
@@ -236,7 +239,7 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
         else await svc.stopLoading(i.id);
         return { ok: true };
       }
-      const url = await addressOf(i.url!);
+      const url = await addressOf(i.url!, svc.searchUrl());
       const final = await svc.navigate(i.id, url);
       return { ok: true, ...(final ? { url: final } : {}) };
     }),

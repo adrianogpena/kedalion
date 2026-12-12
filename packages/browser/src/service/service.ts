@@ -35,7 +35,9 @@ import { acquireLock, killStaleBrowsers, type LockDeps, releaseLock } from "../l
 import { sanitiseFileName, uniquePath } from "../launch/names";
 import { createSavedTabs, type SavedTab } from "../launch/saved-tabs";
 import { createRegistry } from "../registry/registry";
+import { createFavicons } from "./favicon";
 import type {
+  TabInfoWire,
   BrowserEvent,
   BrowserService,
   BrowserServiceDeps,
@@ -176,7 +178,26 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     const target = tabs?.active();
     return target ? registry.byTarget(target)?.id : undefined;
   };
-  const emitTabs = (): void => emit({ type: "tabs", tabs: registry.list(), active: activeId() });
+  const favicons = createFavicons();
+  const tabInfos = (): TabInfoWire[] =>
+    registry.list().map((rec) => {
+      const label = registry.ownerInfo(rec);
+      const favicon = favicons.get(rec.url);
+      return { ...rec, ...(label ? { label } : {}), ...(dialogs.has(rec.id) ? { dialog: true } : {}), ...(favicon ? { favicon } : {}) };
+    });
+  const emitTabs = (): void => emit({ type: "tabs", tabs: tabInfos(), active: activeId() });
+
+  function loadFavicon(rec: TabRecord): void {
+    if (rec.loading) return;
+    const session = perTab.get(rec.id)?.session;
+    if (!session) return;
+    void favicons
+      .load(rec.url, session)
+      .then((changed) => {
+        if (changed && tabs) emitTabs();
+      })
+      .catch(() => undefined);
+  }
 
   function scheduleSave(): void {
     if (!saveEnabled) return;
@@ -214,6 +235,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
       registry.update(rec.id, { owner: opener?.owner ?? USER, openedBy: "link" });
     }
     registry.update(rec.id, { url: info.url, title: info.title, loading: info.loading, canGoBack: info.canGoBack, canGoForward: info.canGoForward });
+    loadFavicon(rec);
   }
 
   async function attachTab(targetId: string, session: CdpSession): Promise<void> {
@@ -230,6 +252,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
         const info = { kind: d.type, message: d.message, ...(d.defaultPrompt ? { defaultPrompt: d.defaultPrompt } : {}) };
         dialogs.set(id, info);
         emit({ type: "dialog", tab: id, ...info });
+        emitTabs();
       },
       onFileChooser: (f) => {
         const chooser = rememberChooser(id, f.backendNodeId);
@@ -237,7 +260,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
       },
     });
     const offClosed = session.on("Page.javascriptDialogClosed", () => {
-      dialogs.delete(id);
+      if (dialogs.delete(id)) emitTabs();
     });
     const offEntries: Array<() => void> = [];
     if (events) {
@@ -303,6 +326,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     eventStore = undefined;
     emulations.clear();
     dialogs.clear();
+    favicons.clear();
     choosers.clear();
     selects.clear();
     provisional.clear();
@@ -534,6 +558,8 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     },
 
     list: () => registry.list(),
+    tabInfos,
+    searchUrl: () => deps.settings().searchUrl,
     active: activeId,
 
     async openTab(caller, url, o = {}) {
@@ -583,10 +609,10 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
       await requireTabs().close(rec.targetId);
     },
 
-    async closeStale() {
+    async closeStale(o) {
       const t = requireTabs();
       const closed: string[] = [];
-      for (const { id } of registry.stale(activeId())) {
+      for (const { id } of registry.stale(activeId()).filter((s) => !o?.only || s.reason === "ended session")) {
         const rec = registry.get(id);
         if (!rec) continue;
         await t.close(rec.targetId).catch(() => undefined);
@@ -626,7 +652,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     async answerDialog(id, accept, promptText) {
       if (!dialogs.has(id)) throw browserError("not_found", `Tab ${id} has no open dialog.`);
       await answerDialog(service.session(id), accept, promptText);
-      dialogs.delete(id);
+      if (dialogs.delete(id)) emitTabs();
     },
 
     rememberChooser,

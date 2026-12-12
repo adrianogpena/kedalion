@@ -65,6 +65,7 @@ function harness() {
   const svc = {
     ready: async () => {},
     list: () => tabs,
+    tabInfos: () => tabs.map((t) => ({ ...t, label: { text: `by ${t.owner}`, ended: false }, ...(dialogs.has(t.id) ? { dialog: true } : {}) })),
     active: () => active,
     session: (id: string) => {
       const s = sessions.get(id);
@@ -201,6 +202,17 @@ describe("stream socket", () => {
     sockets.handler.close(ws);
     expect(h.shows.at(-1)).toBeNull();
     expect(h.listeners()).toBe(0);
+  });
+
+  test("the tabs message carries the label and the dialog flag from tabInfos", async () => {
+    const { h, sockets } = setup({ tabsMs: 10 });
+    h.dialogs.set("t2", { kind: "alert", message: "x" });
+    const ws = connect(sockets);
+    await flush();
+    const first = ws.texts()[0];
+    expect(first.tabs[0].label).toEqual({ text: "by user", ended: false });
+    expect(first.tabs[0].dialog).toBeUndefined();
+    expect(first.tabs[1].dialog).toBe(true);
   });
 
   test("tab changes are coalesced into one message per window", async () => {

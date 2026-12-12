@@ -42,7 +42,7 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
 
   const sendTabs = (v: Viewer) => {
     const svc = service();
-    sendMsg(v, { type: "tabs", tabs: svc.list(), active: svc.active() });
+    sendMsg(v, { type: "tabs", tabs: svc.tabInfos(), active: svc.active() });
   };
 
   const sendBacklog = (v: Viewer, which: "console" | "network") => {

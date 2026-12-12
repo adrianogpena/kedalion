@@ -31,6 +31,8 @@ export interface TabRegistry {
   stale(active: string | undefined): { id: string; reason: string }[];
   /** `<title>` for a launch owner, `user`, `anonymous`, `ended: <title>`. */
   ownerLabel(rec: TabRecord): string;
+  /** The owner label as text plus the `ended` flag; undefined for `user` tabs. */
+  ownerInfo(rec: TabRecord): { text: string; ended: boolean } | undefined;
   reset(): void;
 }
 
@@ -200,6 +202,12 @@ export function createRegistry(opts: RegistryOptions): TabRegistry {
       return out;
     },
     ownerLabel: label,
+    ownerInfo(rec) {
+      if (rec.owner === USER) return undefined;
+      const isEnded = ended(rec);
+      const text = label(rec);
+      return { text: isEnded ? text.replace(/^ended: /, "") : text, ended: isEnded };
+    },
     reset() {
       tabs.clear();
       counter = 0;

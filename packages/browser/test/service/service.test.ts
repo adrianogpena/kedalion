@@ -206,6 +206,56 @@ describe("tabs", () => {
   });
 });
 
+describe("tabInfos", () => {
+  test("adds the owner label, the ended flag and no label for user tabs", async () => {
+    let live = true;
+    const h = harness({ settings: { maxTabs: 5 }, live: () => live });
+    await h.service.openTab("L1", "https://a.test");
+    await h.service.openTab("user", "https://b.test", { newTab: true });
+    const [a, b] = h.service.tabInfos();
+    expect(a!.label).toEqual({ text: "Session L1", ended: false });
+    expect(b!.label).toBeUndefined();
+    live = false;
+    expect(h.service.tabInfos()[0]!.label).toEqual({ text: "Session L1", ended: true });
+    expect(h.service.list()[0]).not.toHaveProperty("label");
+    await h.service.stop();
+  });
+
+  test("a new and an answered dialog emit a tabs event with the dialog flag", async () => {
+    const h = harness();
+    const a = await h.service.openTab("L1", "https://a.test");
+    const tabsEvents = () => h.events.filter((e): e is Extract<BrowserEvent, { type: "tabs" }> => e.type === "tabs");
+    const before = tabsEvents().length;
+    h.fakes[0]!.client.emit("Page.javascriptDialogOpening", { type: "confirm", message: "Sure?", url: "x" }, "s-x1");
+    expect(tabsEvents().length).toBe(before + 1);
+    expect(tabsEvents().at(-1)!.tabs[0]!.dialog).toBe(true);
+    expect(h.service.tabInfos()[0]!.dialog).toBe(true);
+    await h.service.answerDialog(a.tab.id, true);
+    expect(tabsEvents().at(-1)!.tabs[0]!.dialog).toBeUndefined();
+    await h.service.stop();
+  });
+
+  test("searchUrl comes from the settings", async () => {
+    const h = harness();
+    expect(h.service.searchUrl()).toBe("https://example.test/?q={q}");
+  });
+});
+
+describe("closeStale only ended", () => {
+  test("closes only ended-session tabs; without the option it also closes blank ones", async () => {
+    let live = true;
+    const h = harness({ settings: { maxTabs: 5 }, live: () => live });
+    const a = await h.service.openTab("L1", "https://a.test");
+    const blank = await h.service.openTab("user", "about:blank", { newTab: true });
+    const c = await h.service.openTab("user", "https://c.test", { newTab: true });
+    await h.service.activate(c.tab.id);
+    live = false;
+    expect(await h.service.closeStale({ only: "ended" })).toEqual([a.tab.id]);
+    expect(await h.service.closeStale()).toEqual([blank.tab.id]);
+    await h.service.stop();
+  });
+});
+
 describe("restore", () => {
   test("reopens saved tabs with owners and pins, local hosts via about:blank, and activates the saved one", async () => {
     const h = harness({ existing: [{ id: "pre", url: "about:blank" }] });

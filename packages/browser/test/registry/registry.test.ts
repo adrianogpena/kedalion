@@ -241,4 +241,12 @@ describe("stale and ownerLabel", () => {
     expect(reg.ownerLabel(add("E"))).toBe("ended: Echo");
     expect(reg.ownerLabel(add("Z"))).toBe("ended: Z");
   });
+  test("ownerInfo: text without the prefix and the ended flag, none for user", () => {
+    const { reg, add } = setup();
+    expect(reg.ownerInfo(add("A"))).toEqual({ text: "Alpha", ended: false });
+    expect(reg.ownerInfo(add("user"))).toBeUndefined();
+    expect(reg.ownerInfo(add("anonymous"))).toEqual({ text: "anonymous", ended: false });
+    expect(reg.ownerInfo(add("E"))).toEqual({ text: "Echo", ended: true });
+    expect(reg.ownerInfo(add("Z"))).toEqual({ text: "Z", ended: true });
+  });
 });

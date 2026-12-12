@@ -28,7 +28,7 @@ interface Harness {
   routes: Map<string, (input: unknown) => Promise<any>>;
   calls: string[];
   sent: { method: string; params?: any }[];
-  state: { rules: InterceptRule[]; emulation: any; tabs: TabRecord[]; ready: () => Promise<void>; chooser?: { tab: string; backendNodeId: number } };
+  state: { searchUrl: string; rules: InterceptRule[]; emulation: any; tabs: TabRecord[]; ready: () => Promise<void>; chooser?: { tab: string; backendNodeId: number } };
   deps: RouteDeps;
   stores: ReturnType<typeof createBrowserStores>;
 }
@@ -36,7 +36,7 @@ interface Harness {
 function harness(opts: { files?: RouteDeps["files"]; confirm?: RouteDeps["confirm"]; knowledgeSites?: string[] } = {}): Harness {
   const calls: string[] = [];
   const sent: { method: string; params?: any }[] = [];
-  const state: Harness["state"] = { rules: [], emulation: null, tabs: [tab()], ready: async () => {} };
+  const state: Harness["state"] = { searchUrl: "https://search.test/?q={q}", rules: [], emulation: null, tabs: [tab()], ready: async () => {} };
   const session: CdpSession = {
     async send(method, params) {
       sent.push({ method, params });
@@ -64,6 +64,8 @@ function harness(opts: { files?: RouteDeps["files"]; confirm?: RouteDeps["confir
     },
     status: () => ({ state: "running" }),
     list: () => state.tabs,
+    tabInfos: () => state.tabs,
+    searchUrl: () => state.searchUrl,
     active: () => "t1",
     async openTab(caller: string | null, url: string, o: unknown) {
       calls.push(`open ${caller} ${url} ${JSON.stringify(o)}`);
@@ -82,7 +84,10 @@ function harness(opts: { files?: RouteDeps["files"]; confirm?: RouteDeps["confir
       if (id === "t2") throw Object.assign(new Error("pinned"), { code: "tabs_pinned" });
       calls.push(`close ${caller} ${id} ${force}`);
     },
-    closeStale: async () => ["t9"],
+    closeStale: async (o?: { only?: string }) => {
+      calls.push(`closeStale ${o?.only ?? "all"}`);
+      return ["t9"];
+    },
     pin: (caller: string | null, id: string, on: boolean, force: boolean) => void calls.push(`pin ${caller} ${id} ${on} ${force}`),
     session: () => session,
     events: (id: string) => (id === "t1" ? { console: consoleLog, network, bytes: () => 0 } : undefined),
@@ -215,6 +220,11 @@ describe("tabs", () => {
     await call(h, "browser.tabs.open", { url: "example.com" });
     await call(h, "browser.tabs.close", { id: "t1", force: true });
     expect(await call(h, "browser.tabs.closeStale")).toEqual({ closed: ["t9"] });
+    expect(h.calls.at(-1)).toBe("closeStale all");
+    await call(h, "browser.tabs.closeStale", { only: "ended" });
+    expect(h.calls.at(-1)).toBe("closeStale ended");
+    h.calls.pop();
+    h.calls.splice(h.calls.indexOf("closeStale all"), 1);
     await call(h, "browser.tabs.activate", { id: "t1" });
     await call(h, "browser.tabs.navigate", { id: "t1", url: "localhost:3000/a" });
     await call(h, "browser.tabs.navigate", { id: "t1", action: "reload" });
@@ -229,19 +239,45 @@ describe("tabs", () => {
     ]);
   });
 
-  test("open without a url opens about:blank; a free-text url is invalid_url", async () => {
+  test("open without a url or with empty text opens about:blank", async () => {
     const h = harness();
     await call(h, "browser.tabs.open", {});
     expect(h.calls.at(-1)).toContain("about:blank");
-    expect((await fails(call(h, "browser.tabs.open", { url: "not an address" }))).code).toBe("invalid_url");
+    await call(h, "browser.tabs.open", { url: "   " });
+    expect(h.calls.at(-1)).toContain("about:blank");
   });
 
-  test("closeMany reports per-tab errors", async () => {
+  test("free text opens a search: {q} replaced, else the text appended", async () => {
     const h = harness();
-    h.state.tabs = [tab(), tab({ id: "t2" })];
-    const r = await call(h, "browser.tabs.closeMany", { ids: ["t1", "t2", "t7"] });
+    await call(h, "browser.tabs.open", { url: "not an address" });
+    expect(h.calls.at(-1)).toContain("https://search.test/?q=not%20an%20address");
+    h.state.searchUrl = "https://duck.test/?q=";
+    await call(h, "browser.tabs.navigate", { id: "t1", url: "a&b" });
+    expect(h.calls.at(-1)).toBe("navigate t1 https://duck.test/?q=a%26b");
+    await call(h, "browser.tabs.navigate", { id: "t1", url: "example.com/x" });
+    expect(h.calls.at(-1)).toBe("navigate t1 https://example.com/x");
+  });
+
+  test("a blocked scheme is still invalid_url", async () => {
+    const h = harness();
+    expect((await fails(call(h, "browser.tabs.open", { url: "javascript:alert(1)" }))).code).toBe("invalid_url");
+    expect((await fails(call(h, "browser.tabs.open", { url: "about:config" }))).code).toBe("invalid_url");
+  });
+
+  test("closeMany reports per-tab errors and never closes a pinned tab", async () => {
+    const h = harness();
+    h.state.tabs = [tab(), tab({ id: "t2" }), tab({ id: "t3", pinned: "user" })];
+    const r = await call(h, "browser.tabs.closeMany", { ids: ["t1", "t2", "t3", "t7"], force: true });
     expect(r.closed).toEqual(["t1"]);
-    expect(r.errors.map((e: any) => [e.id, e.code])).toEqual([["t2", "tabs_pinned"], ["t7", "unknownTab"]]);
+    expect(r.errors.map((e: any) => [e.id, e.code])).toEqual([["t2", "tabs_pinned"], ["t3", "pinned"], ["t7", "unknownTab"]]);
+    expect(h.calls.some((c) => c.includes("close user t3"))).toBe(false);
+  });
+
+  test("close still closes a pinned tab", async () => {
+    const h = harness();
+    h.state.tabs = [tab({ id: "t3", pinned: "user" })];
+    await call(h, "browser.tabs.close", { id: "t3" });
+    expect(h.calls.at(-1)).toBe("close user t3 false");
   });
 });
 
