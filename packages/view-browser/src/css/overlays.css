@@ -1,0 +1,14 @@
+.br-stage-text {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.br-stage-hint {
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+}
+
+.br-menu .nc-menu-item[aria-checked="true"]::before {
+  content: "\2713";
+  margin-inline-end: var(--sp-2);
+}
