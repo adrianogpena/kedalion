@@ -66,6 +66,12 @@ describe("projects", () => {
     expect(rows.map((r) => r.name)).toEqual(["One", "Two", "Three"]);
   });
 
+  test("reads the {version, items} file of the old app", async () => {
+    const c = await run("projects.json", { version: 1, items: [{ id: "a", name: "Library", path: "C:\\Users\\x\\.library" }] });
+    expect(c).toEqual({ read: 1, written: 1, skipped: 0 });
+    expect(db.all("select name from projects")).toEqual([{ name: "Library" }]);
+  });
+
   test("hidden projects are skipped", async () => {
     const c = await run("projects.json", { projects: [{ id: "a", name: "One", path: "/x/one" }], hidden: ["/x/one"] });
     expect(c).toEqual({ read: 1, written: 0, skipped: 1 });

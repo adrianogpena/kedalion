@@ -43,7 +43,7 @@ function projectsSource(): ImportSource {
       let skipped = 0;
       let read = 0;
       let next = maxPos + 1;
-      for (const raw of listOf(json, "projects")) {
+      for (const raw of [...listOf(json, "projects"), ...listOf(json, "items")]) {
         read++;
         if (!isRecord(raw)) {
           skipped++;
