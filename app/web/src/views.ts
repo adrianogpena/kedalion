@@ -1,13 +1,10 @@
 import { registerView } from "../../../packages/ui/src/core/registry";
 import { appStrings } from "./strings";
 
-type Placeholder = "explorer" | "browser";
+type Placeholder = "explorer";
 
 /** Rail order and icons of the mock (the Dashboard registers itself first); the icon is the Nocturne symbol name without `i-`. */
-const ORDER: { id: Placeholder; icon: string }[] = [
-  { id: "explorer", icon: "explorer-folder" },
-  { id: "browser", icon: "globe" },
-];
+const ORDER: { id: Placeholder; icon: string }[] = [{ id: "explorer", icon: "explorer-folder" }];
 
 function mountPlaceholder(el: HTMLElement, id: Placeholder): () => void {
   const page = document.createElement("div");
@@ -27,7 +24,7 @@ function mountPlaceholder(el: HTMLElement, id: Placeholder): () => void {
   return () => page.remove();
 }
 
-/** Registers the four placeholder views; P4b and P4c replace them with the real ones. */
+/** Registers the placeholder views that remain (Explorer); its real view replaces it. */
 export function registerPlaceholderViews(): () => void {
   const offs = ORDER.map(({ id, icon }) =>
     registerView({ id, title: appStrings[id].title, icon, mount: (el) => mountPlaceholder(el, id) }),

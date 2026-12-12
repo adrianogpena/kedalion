@@ -76,6 +76,8 @@ describe("web app on the real server", () => {
     expect(text.length).toBeGreaterThan(1000);
     expect(text).toContain("Resize the sessions sidebar");
     expect(text).not.toContain("Agents arrive in a later step.");
+    expect(text).toContain("br-viewport-panel");
+    expect(text).not.toContain("The Browser arrives in a later step.");
   });
 
   test("session exchange, config.schema, socket.ticket and a subscription", async () => {

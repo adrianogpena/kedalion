@@ -14,6 +14,7 @@ import { captureRunning, mountSettings } from "../../../packages/ui/src/settings
 import { registerGeneralPages } from "../../../packages/ui/src/settings-pages";
 import { mountShell } from "../../../packages/ui/src/shell";
 import { registerAgentsView } from "../../../packages/view-agents/src/index";
+import { registerBrowserView } from "../../../packages/view-browser/src/index";
 import { registerDashboardView } from "../../../packages/view-dashboard/src/index";
 import { appStrings } from "./strings";
 import { flattenRailIcons, registerPlaceholderViews } from "./views";
@@ -46,6 +47,7 @@ async function boot(root: HTMLElement): Promise<void> {
   registerDashboardView();
   registerAgentsView();
   registerPlaceholderViews();
+  registerBrowserView();
   mountShell(root);
   flattenRailIcons(root);
   const settingsRoot = document.createElement("div");

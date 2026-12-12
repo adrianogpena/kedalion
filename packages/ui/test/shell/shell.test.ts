@@ -317,6 +317,24 @@ describe("links", () => {
     expect(route.get().params.get("url")).toBe("https://example.com/x");
   });
 
+  test("an internal link with the Browser popped out opens the tab there, then focuses it", async () => {
+    addView("a", "a", true);
+    addView("browser");
+    await start();
+    topic("windows", [{ id: "w1", view: "browser" }]);
+    config.set({ links: { openIn: "internal", scopes: {} } });
+    const ev = new window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    link().dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    await waitFor(() => popCalls().length === 1);
+    const paths = calls.map((c) => c.path);
+    expect(paths.indexOf("/api/browser.tabs.open")).toBeGreaterThanOrEqual(0);
+    expect(paths.indexOf("/api/browser.tabs.open")).toBeLessThan(paths.indexOf("/api/window.popOut"));
+    expect(calls.find((c) => c.path === "/api/browser.tabs.open")!.body).toEqual({ url: "https://example.com/x" });
+    expect(popCalls()[0]!.body).toEqual({ view: "browser", title: "browser" });
+    expect(route.get().view).toBe("a");
+  });
+
   test("an external link goes to link.openExternal, also on middle click", async () => {
     addView("a", "a", true);
     await start();

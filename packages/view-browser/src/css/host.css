@@ -1,0 +1,26 @@
+.br-fill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.br-fill > .br-strip,
+.br-fill > .br-bar {
+  flex: none;
+}
+.br-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.br-content > .nc-viewport {
+  height: 100%;
+}
+.br-content .br-fav[hidden] {
+  display: none;
+}
+.sh-view:has(> .br-fill) {
+  height: 100%;
+}

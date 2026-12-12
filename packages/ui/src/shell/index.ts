@@ -253,7 +253,11 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
       internal(url) {
         const browserHere = popout === "browser" || (popout === undefined && !popped.get().has("browser"));
         if (browserHere) go("browser", { url });
-        else void popOutView("browser");
+        else {
+          void rpc<RouteShape>("browser.tabs.open", { url })
+            .catch(() => {})
+            .then(() => popOutView("browser"));
+        }
       },
     }),
   );
