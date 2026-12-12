@@ -101,7 +101,7 @@ describe("mountTranscript", () => {
     btn.click();
     await h.ready;
     await Promise.resolve();
-    const texts = turnsOf(el).map((t) => t.querySelector(".ag-prompt p")!.textContent);
+    const texts = turnsOf(el).map((t) => t.querySelector(".ag-tr-prompt p")!.textContent);
     expect(texts.length).toBe(45);
     expect(new Set(texts).size).toBe(45);
     expect(texts[0]).toBe("prompt 1");

@@ -19,7 +19,7 @@
   .ag-transcript .ag-md :is(th, td) { padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line); text-align: start; }
   .ag-transcript .ag-md th { background: var(--s2); }
 
-  .ag-transcript .ag-prompt .nc-badge { margin-inline-end: var(--sp-1); }
+  .ag-transcript .ag-tr-prompt .nc-badge { margin-inline-end: var(--sp-1); }
   .ag-transcript .ag-st { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--sp-3); font-size: var(--t-sm); color: var(--fg-muted); align-items: start; }
   .ag-transcript .ag-st-k { font-size: var(--t-xs); color: var(--fg-faint); padding-block-start: 0.25em; }
   .ag-transcript .ag-st[data-k="think"] { font-style: italic; color: var(--fg-faint); }

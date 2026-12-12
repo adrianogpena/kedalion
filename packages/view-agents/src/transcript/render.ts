@@ -41,7 +41,7 @@ function row(c: Ctx, who: "user" | "assistant", label: string, text: string, mar
 }
 
 function promptRow(step: TraceStep): HTMLElement {
-  const r = h("div", "nc-turn-row ag-prompt", undefined, { "data-who": "user" });
+  const r = h("div", "nc-turn-row ag-tr-prompt", undefined, { "data-who": "user" });
   r.append(h("span", "nc-turn-who", S.you));
   const p = h("p");
   const source = str(step, "source");
