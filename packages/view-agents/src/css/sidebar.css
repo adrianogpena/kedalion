@@ -1,0 +1,11 @@
+.ag-sidebar{block-size:100%}
+.ag-sidebar[data-hidden]{visibility:hidden}
+.ag-sidebar .ag-flt-btn{position:relative}
+.ag-sidebar .ag-flt-count{position:absolute;inset-block-start:-2px;inset-inline-end:-2px}
+.ag-sidebar .ag-sb-hint{color:var(--fg-faint);font-size:var(--t-sm)}
+.ag-sidebar .ag-sb-status{padding:var(--sp-2) var(--sp-3);color:var(--fg-faint);font-size:var(--t-sm)}
+.ag-sidebar .ag-note{color:var(--fg-faint);font-weight:normal;margin-inline-start:var(--sp-1)}
+.ag-sidebar .ag-time{inline-size:100%}
+.ag-sidebar .ag-archived{margin-inline-start:0}
+.ag-sidebar .ag-sb-list[hidden]{display:none}
+.ag-sidebar .ag-usage-body{padding:0}
