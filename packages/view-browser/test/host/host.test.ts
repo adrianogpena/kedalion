@@ -3,6 +3,7 @@ import type { BrowserTabInfo } from "@kedalion/contract/browser-protocol";
 import { commands } from "../../../ui/src/core/registry";
 import { go, route } from "../../../ui/src/core/router";
 import { useDom } from "../../../ui/test/dom";
+import { loadElements } from "../elements";
 import { fakeCtx, tick, type FakeCtx } from "../state/fakes";
 
 useDom();
@@ -13,6 +14,7 @@ const g = globalThis as unknown as G;
 let mountBrowser: typeof import("../../src/host/view").mountBrowser;
 
 beforeAll(async () => {
+  await loadElements();
   ({ mountBrowser } = await import("../../src/host/view"));
 });
 

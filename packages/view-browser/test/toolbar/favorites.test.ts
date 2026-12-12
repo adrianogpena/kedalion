@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import { useDom } from "../../../ui/test/dom";
+import { loadElements } from "../elements";
 import { fakeCtx, tick, type FakeCtx } from "../state/fakes";
 
 useDom();
@@ -7,6 +8,7 @@ useDom();
 let mountFavorites: typeof import("../../src/favorites/index").mountFavorites;
 
 beforeAll(async () => {
+  await loadElements();
   ({ mountFavorites } = await import("../../src/favorites/index"));
 });
 

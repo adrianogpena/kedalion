@@ -5,6 +5,7 @@ import { go } from "../../../ui/src/core/router";
 import { provide } from "../../../ui/src/core/services";
 import { fakeFetch, json, restoreFetch, waitFor, type Call } from "../../../ui/test/core/fakes";
 import { useDom } from "../../../ui/test/dom";
+import { loadElements } from "../elements";
 
 useDom();
 
@@ -73,6 +74,12 @@ let calls: Call[] = [];
 let host: HTMLElement;
 let unmount: (() => void) | undefined;
 let off: () => void = () => {};
+function release(): void {
+  unmount?.();
+  unmount = undefined;
+  off();
+  off = () => {};
+}
 let drawn = 0;
 let rect = { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0 };
 const paths = (): string[] => calls.map((c) => c.path.replace("/api/browser.", ""));
@@ -103,8 +110,7 @@ function trackListeners(t: EventTarget): void {
 }
 
 beforeAll(async () => {
-  const stamp = Date.now();
-  for (const file of ["favorites-list", "address-bar", "tab-strip", "popover-menu", "browser-viewport-frame"]) await import(`../../../nocturne/src/${file}.js?w=${stamp}`);
+  await loadElements();
   g.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -158,10 +164,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  unmount?.();
-  unmount = undefined;
-  off();
-  off = () => {};
+  release();
   host.remove();
 });
 
@@ -275,10 +278,7 @@ test("a url route param opens exactly one tab", async () => {
 test("dispose leaves no listener, timer or socket", async () => {
   const warm = await boot();
   warm.drop();
-  unmount?.();
-  unmount = undefined;
-  off();
-  off = () => {};
+  release();
   const baseline = listeners.length;
   BinSocket.instances = [];
 
@@ -287,10 +287,7 @@ test("dispose leaves no listener, timer or socket", async () => {
   s.drop();
   await tick();
   const tickets = paths().filter((p) => p === "stream.ticket").length;
-  unmount?.();
-  unmount = undefined;
-  off();
-  off = () => {};
+  release();
   expect(listeners.length).toBe(baseline);
   expect(host.querySelector(".br-fill")).toBeNull();
   const count = BinSocket.instances.length;
@@ -299,7 +296,6 @@ test("dispose leaves no listener, timer or socket", async () => {
   expect(paths().filter((p) => p === "stream.ticket").length).toBe(tickets);
 
   const live = await boot();
-  unmount?.();
-  unmount = undefined;
+  release();
   expect(live.closed).toBe(true);
 });

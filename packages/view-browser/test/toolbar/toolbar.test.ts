@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
 import type { BrowserTabInfo } from "@kedalion/contract/browser-protocol";
 import { signal } from "../../../ui/src/core/signal";
 import { useDom } from "../../../ui/test/dom";
+import { loadElements } from "../elements";
 import { fakeCtx, tick, type FakeCtx } from "../state/fakes";
 
 useDom();
@@ -10,6 +11,7 @@ let mountToolbar: typeof import("../../src/toolbar/index").mountToolbar;
 let originMatches: typeof import("../../src/toolbar/sites").originMatches;
 
 beforeAll(async () => {
+  await loadElements();
   ({ mountToolbar } = await import("../../src/toolbar/index"));
   ({ originMatches } = await import("../../src/toolbar/sites"));
 });
