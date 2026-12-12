@@ -1,0 +1,43 @@
+.nc-viewport .br-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+  outline: none;
+}
+
+.nc-viewport .br-ime {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nc-viewport:has(.br-ime:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.nc-viewport .br-streamstat {
+  position: absolute;
+  inset-block-end: var(--sp-3);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--t-sm);
+  color: var(--fg);
+  background: var(--s3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-3);
+  pointer-events: none;
+}
+
+.nc-viewport .br-streamstat[hidden] {
+  display: none;
+}
