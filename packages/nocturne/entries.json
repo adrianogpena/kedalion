@@ -15,5 +15,6 @@
   "tooltip", "popout-mark", "command-palette",
   "panel-host", "arrangeable-grid", "meta-row", "ticket-board", "month-calendar", "sparkline", "stat-tiles", "meter",
   "data-table", "connection-chips", "env-variables-table", "tree-view", "sidebar-cards", "transcript", "session-head",
-  "step-list-detail", "activity-graph", "bar-chart", "usage-limit-card", "account-card"
+  "step-list-detail", "activity-graph", "bar-chart", "usage-limit-card", "account-card",
+  "browser-viewport-frame", "address-bar", "favorites-list", "devtools-panel", "devtools-console", "devtools-network", "expandable-row"
 ]

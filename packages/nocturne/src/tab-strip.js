@@ -2,14 +2,20 @@
 import {html, render} from './escaping.js';
 import {scrollBehavior} from './motion-and-contrast-preferences.js';
 const icon = (n) => html`<svg class="nc-icon" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-// tabs: [{id, title, icon?, dirty?, busy?, preview?, spinner?, attention?, owner?: {label, ended?}}]; panelId: the one shared tabpanel.
+// tabs: [{id, title, icon?, iconSrc?, pinned?, dirty?, busy?, preview?, spinner?, attention?, owner?: {label, ended?}}]; panelId: the one shared tabpanel.
+// iconSrc: a data:image/ url shown instead of the symbol; while it loads, or if it fails, the symbol `icon` stays.
 export function renderTabs(list, {tabs, active, panelId}) {
   render(list, html`${tabs.map((t) => { const on = t.id === active; return html`
     <button type="button" role="tab" class="nc-tab" id="tab-${t.id}" data-id="${t.id}" aria-selected="${String(on)}" tabindex="${on ? '0' : '-1'}"
       aria-controls="${panelId}" aria-keyshortcuts="Delete"${t.busy ? html` aria-busy="true"` : ''}${t.preview ? html` data-preview` : ''}${t.attention ? html` data-attention` : ''}>
-      <span class="nc-tab-icon">${t.spinner ? html`<span class="nc-spin" aria-hidden="true"></span>` : icon(t.icon || 'file')}</span><span class="nc-tab-name">${t.title}</span>${t.owner ? html`<span class="nc-tab-owner"${t.owner.ended ? html` data-ended` : ''}>${t.owner.label}${t.owner.ended ? html`<span class="nc-sr"> (ended)</span>` : ''}</span>` : ''}${t.dirty ? html`<span class="nc-sr">, unsaved</span>` : ''}${t.attention ? html`<span class="nc-sr">, needs attention</span>` : ''}
+      <span class="nc-tab-icon"${!t.spinner && /^data:image\//i.test(t.iconSrc || '') ? html` data-src="${t.iconSrc}"` : ''}>${t.spinner ? html`<span class="nc-spin" aria-hidden="true"></span>` : icon(t.icon || 'file')}</span>${t.pinned ? html`<span class="nc-tab-pin" aria-hidden="true">${icon('pin')}</span>` : ''}<span class="nc-tab-name">${t.title}</span>${t.pinned ? html`<span class="nc-sr">, pinned</span>` : ''}${t.owner ? html`<span class="nc-tab-owner"${t.owner.ended ? html` data-ended` : ''}>${t.owner.label}${t.owner.ended ? html`<span class="nc-sr"> (ended)</span>` : ''}</span>` : ''}${t.dirty ? html`<span class="nc-sr">, unsaved</span>` : ''}${t.attention ? html`<span class="nc-sr">, needs attention</span>` : ''}
       <span class="nc-tab-end" aria-hidden="true">${t.dirty ? html`<span class="nc-tab-dirty"></span>` : ''}<span class="nc-tab-x" data-close title="Close">${icon('x')}</span></span>
     </button>`; })}`);
+  for (const slot of list.querySelectorAll('.nc-tab-icon[data-src]')) {   // image icon: swapped in once it loads, the symbol stays when it fails
+    const img = new Image(); img.alt = ''; img.className = 'nc-tab-img'; img.draggable = false;
+    img.onload = () => { if (slot.isConnected) slot.replaceChildren(img); };
+    img.src = slot.dataset.src;
+  }
   const cur = list.querySelector('[aria-selected="true"]');          // keep the active tab in view, scrolling the strip only
   if (cur) { const l = cur.offsetLeft, r = l + cur.offsetWidth;
     if (l < list.scrollLeft || r > list.scrollLeft + list.clientWidth) list.scrollTo({left: l - list.clientWidth / 3, behavior: scrollBehavior()}); }
