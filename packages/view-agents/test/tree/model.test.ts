@@ -38,7 +38,7 @@ const projects = [
   { key: "p2", name: "Beta", path: "/p/beta" },
   { key: "p3", name: "gamma", path: "/p/gamma" },
 ];
-const ids = (rows: TreeRow[]): string[] => rows.map((r) => ("rowKey" in r ? r.rowKey : r.kind));
+const ids = (rows: TreeRow[]): string[] => rows.map((r) => r.rowKey);
 const sessionIds = (rows: TreeRow[]): string[] => rows.filter((r) => r.kind === "session").map((r) => (r as { id: string }).id);
 
 test("manual order: fresh first, then unknown newest first, then stored order", () => {

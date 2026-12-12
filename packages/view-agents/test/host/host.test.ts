@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 test("mounts sidebar, sash and pane, and removes them on dispose", async () => {
-  await setup([sess({ id: "a", title: "alpha" })]);
+  await setup([sess("a", { title: "alpha" })]);
   expect(host.querySelector(".ag-fill > .ag-side .ag-sidebar")).not.toBeNull();
   expect(host.querySelector(".ag-fill > .ag-sash")).not.toBeNull();
   expect(host.querySelector(".ag-fill > .ag-main .ag-pane")).not.toBeNull();
@@ -67,7 +67,7 @@ test("mounts sidebar, sash and pane, and removes them on dispose", async () => {
 });
 
 test("a focus change swaps the pane", async () => {
-  await setup([sess({ id: "a", title: "alpha" })]);
+  await setup([sess("a", { title: "alpha" })]);
   const before = host.querySelector(".ag-pane-view");
   ctx.focus.set({ kind: "trash" });
   await flush();
