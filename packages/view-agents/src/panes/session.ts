@@ -1,0 +1,210 @@
+import { rpc } from "../../../ui/src/core/rpc";
+import { notify } from "../../../ui/src/core/services";
+import { openTerminal } from "../api";
+import { panesStrings as S } from "../strings/panes";
+import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
+import { button, h } from "./dom";
+import { createHead, gitBadge } from "./head";
+import { relTime, shortCwd } from "./model";
+import type { Pane, PaneParts, SessionPaneEnv, TerminalLike, TerminalOptionsLike } from "./types";
+
+const ERROR_KEY = "agents.pane";
+
+const run = (parts: PaneParts, id: string, action: string): void => {
+  parts
+    .headActions([id])
+    .find((i) => i.id === action)
+    ?.run();
+};
+
+async function loadXterm(): Promise<(el: HTMLElement, o: TerminalOptionsLike) => TerminalLike> {
+  const m = await import("../../../xterm/src/index");
+  return m.createTerminal as unknown as (el: HTMLElement, o: TerminalOptionsLike) => TerminalLike;
+}
+
+async function attachByAgentSession(id: string): Promise<{ session: string; ticket: string }> {
+  const list = (await rpc("terminal.sessions", {} as never)) as { id: string; meta?: { agentSession?: string } }[];
+  const found = list.find((s) => s.meta?.agentSession === id);
+  if (!found) throw new Error(S.openFailed);
+  return (await rpc("terminal.attach", { session: found.id } as never)) as { session: string; ticket: string };
+}
+
+const closeSession = async (session: string): Promise<void> => {
+  await rpc("terminal.close", { session } as never);
+};
+
+/** Live (ours): head, xterm terminal, exit bar once the process ended. */
+export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(): boolean } {
+  const { ctx, parts, id, prepared } = env;
+  const head = createHead(ctx, parts, id);
+  const host = h("div", "ag-termhost", { "aria-label": S.terminalLabel });
+  const exit = h("div", "nc-term-exit ag-term-exit", { role: "status" });
+  exit.hidden = true;
+  el.append(head.el, host, exit);
+
+  let term: TerminalLike | undefined;
+  let ptySession: string | undefined;
+  let ended = false;
+  let exitCode: number | null = null;
+  let destroyed = false;
+
+  const paintHead = (): void => head.update(env.session(), [ended ? "restart" : "stop", "copyResponse", "trajectory"]);
+
+  const paintExit = (): void => {
+    exit.hidden = !ended;
+    exit.replaceChildren();
+    if (!ended) return;
+    const failed = exitCode !== null && exitCode !== 0;
+    exit.classList.toggle("nc-tone-crit", failed);
+    exit.append(h("span", undefined, undefined, failed ? S.exitCode(exitCode as number) : S.sessionStopped));
+    exit.append(button({ label: S.restart, act: "restart", onClick: () => run(parts, id, "restart") }));
+    exit.append(
+      button({
+        label: S.closeEnded,
+        act: "closeEnded",
+        onClick: () => {
+          const s = ptySession;
+          term?.destroy();
+          term = undefined;
+          void (s ? (parts.closeTerminal ?? closeSession)(s) : Promise.resolve()).catch(() => {}).finally(() => env.onClosed());
+        },
+      }),
+    );
+  };
+
+  async function open(): Promise<{ session: string; ticket: string }> {
+    try {
+      const r = prepared
+        ? await (parts.openTerminal ?? openTerminal)({ cols: 120, rows: 30, launcher: prepared.launcher, dir: prepared.cwd })
+        : await (parts.attachTerminal ?? attachByAgentSession)(id);
+      ptySession = r.session;
+      notify.errorBar(ERROR_KEY, undefined);
+      return r;
+    } catch (e) {
+      notify.errorBar(ERROR_KEY, e instanceof Error && e.message ? e.message : S.openFailed);
+      throw e;
+    }
+  }
+
+  paintHead();
+  void (parts.loadTerminal ?? loadXterm)().then((create) => {
+    if (destroyed) return;
+    term = create(host, {
+      open,
+      view: "interactive",
+      settings: {},
+      onExit: (code) => {
+        ended = true;
+        exitCode = code;
+        paintExit();
+        paintHead();
+      },
+    });
+  });
+
+  return {
+    ended: () => ended,
+    update: paintHead,
+    destroy() {
+      destroyed = true;
+      term?.destroy();
+      term = undefined;
+      el.replaceChildren();
+    },
+  };
+}
+
+/** Outside session (external or hanging): head, bar, compact transcript fed by `agents.tail`. */
+export function mountFollow(el: HTMLElement, env: SessionPaneEnv): Pane {
+  const { ctx, parts, id } = env;
+  const head = createHead(ctx, parts, id);
+  const bar = h("div", "nc-banner ag-bar");
+  el.append(head.el, bar);
+  const body = h("div", "ag-pane-body");
+  el.append(body);
+  const transcript: TranscriptHandle = mountTranscript(body, { ctx, sessionId: id, mode: "compact", follow: true });
+
+  let lastHanging: boolean | undefined;
+  const paint = (): void => {
+    const s = env.session();
+    const hanging = s?.hanging === true;
+    head.update(s, hanging ? ["copyResponse", "trajectory"] : ["stop", "copyResponse", "trajectory"]);
+    if (hanging === lastHanging) return;
+    lastHanging = hanging;
+    bar.replaceChildren();
+    bar.classList.toggle("nc-tone-warn", hanging);
+    bar.classList.toggle("nc-tone-info", !hanging);
+    bar.append(h("div", "nc-banner-text", undefined, hanging ? S.hangingBar : S.externalBar));
+    const act = hanging
+      ? button({ label: S.closeHanging, variant: "danger", title: S.closeHangingTitle, act: "closeHanging", onClick: () => run(parts, id, "close") })
+      : button({ label: S.takeOver, title: S.takeOverTitle, act: "takeOver", onClick: () => run(parts, id, "takeover") });
+    act.classList.add("nc-banner-act");
+    bar.append(act);
+  };
+  paint();
+
+  return {
+    update: paint,
+    destroy() {
+      transcript.destroy();
+      el.replaceChildren();
+    },
+  };
+}
+
+/** Stopped: session info box above the full transcript. */
+export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
+  const { ctx, parts, id } = env;
+  const head = createHead(ctx, parts, id);
+  const info = h("section", "nc-sinfo", { "aria-label": S.headLabel });
+  const body = h("div", "ag-pane-body");
+  el.append(head.el, info, body);
+
+  let mode: Mode = sessionMode(id);
+  const transcript: TranscriptHandle = mountTranscript(body, { ctx, sessionId: id, mode });
+
+  const toggle = h("div", "nc-seg ag-trbar", { role: "radiogroup", "aria-label": S.transcriptLabel });
+  for (const m of ["compact", "full"] as const) {
+    const label = h("label");
+    const input = h("input", undefined, { type: "radio", name: `tv-${id}`, value: m, "data-tv": true });
+    input.checked = mode === m;
+    input.addEventListener("change", () => {
+      mode = m;
+      setSessionMode(id, m);
+      transcript.setMode(m);
+    });
+    label.append(input, document.createTextNode(` ${m === "full" ? S.full : S.compact}`));
+    toggle.append(label);
+  }
+  body.before(toggle);
+
+  const paint = (): void => {
+    const s = env.session();
+    head.update(s, [], { git: false });
+    info.replaceChildren();
+    if (!s) return;
+    const meta = h("p", "nc-sinfo-meta");
+    meta.append(h("span", undefined, undefined, S.ago(relTime(s.updatedAt))));
+    if (s.cwd) meta.append(h("span", undefined, { title: s.cwd }, shortCwd(s.cwd)));
+    const g = gitBadge(ctx, s);
+    if (g) meta.append(g);
+    if (typeof s.exitCode === "number" && s.exitCode !== 0) meta.append(h("span", "nc-sinfo-fail", undefined, S.exitCodeShort(s.exitCode)));
+    if (s.foreign === true) meta.append(h("span", undefined, undefined, S.account(s.account)));
+    const row = h("div", "nc-sinfo-id");
+    const copy = h("button", "nc-btn", { type: "button", "data-icon": true, "data-size": "sm", "data-variant": "quiet", "data-a": "copyId", title: S.copyId, "aria-label": S.copyId }, "⧉");
+    copy.addEventListener("click", () => run(parts, id, "copyId"));
+    row.append(h("code", undefined, undefined, s.id), copy, h("span", "ag-grow"));
+    row.append(button({ label: S.start, variant: "primary", title: S.startTitle, act: "start", onClick: () => run(parts, id, "start") }));
+    row.append(button({ label: S.trajectory, title: S.trajectoryTitle, act: "trajectory", onClick: () => ctx.open({ kind: "insight", tab: "trajectory", sessionId: id }) }));
+    info.append(meta, row);
+  };
+  paint();
+
+  return {
+    update: paint,
+    destroy() {
+      transcript.destroy();
+      el.replaceChildren();
+    },
+  };
+}
