@@ -21,7 +21,7 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-function harness(over: { settings?: Partial<BrowserConfig>; existing?: { id: string; url: string }[]; live?: (id: string) => boolean } = {}) {
+function harness(over: { settings?: Partial<BrowserConfig>; existing?: { id: string; url: string }[]; live?: (id: string) => boolean; httpBase?: string } = {}) {
   const home = mkdtempSync(join(tmpdir(), "kd-g5-"));
   dirs.push(home);
   const downloads = join(home, "downloads");
@@ -81,6 +81,7 @@ function harness(over: { settings?: Partial<BrowserConfig>; existing?: { id: str
         channel: "pipe",
         capabilities: { channel: "pipe", devtoolsFrontend: true, trace: true },
         exited,
+        ...(over.httpBase ? { httpBase: over.httpBase } : {}),
         stop: async () => {
           stops++;
         },
@@ -104,7 +105,7 @@ describe("start", () => {
     expect(h.service.status().state).toBe("stopped");
     await Promise.all([h.service.ready(), h.service.ready(), h.service.ready()]);
     expect(h.launches).toEqual(["fake-exe"]);
-    expect(h.service.status()).toEqual({ state: "running", capabilities: { channel: "pipe", devtoolsFrontend: true, trace: true } });
+    expect(h.service.status()).toEqual({ state: "running", capabilities: { channel: "pipe", devtoolsFrontend: false, trace: true } });
     expect(h.service.list()).toEqual([]);
     expect(existsSync(join(h.home, "browser-profile", "kedalion.lock"))).toBe(true);
     const m = methods(h.fakes[0]!);
@@ -112,6 +113,28 @@ describe("start", () => {
     await h.service.ready();
     expect(h.launches).toHaveLength(1);
     expect(h.service.client()).toBeDefined();
+    await h.service.stop();
+  });
+
+  test("devtoolsFrontend is true only with an httpBase", async () => {
+    const h = harness({ httpBase: "http://127.0.0.1:9222" });
+    await h.service.ready();
+    expect(h.service.status().capabilities?.devtoolsFrontend).toBe(true);
+    await h.service.stop();
+  });
+
+  test("notifyPaused emits the paused event and pausedInfo keeps the reason", async () => {
+    const h = harness();
+    await h.service.ready();
+    let on = true;
+    h.service.setPausedProbe(() => on);
+    h.service.notifyPaused("a", true, "breakpoint");
+    expect(h.events.at(-1)).toEqual({ type: "paused", tab: "a", paused: true, reason: "breakpoint" });
+    expect(h.service.pausedInfo("a")).toEqual({ paused: true, reason: "breakpoint" });
+    on = false;
+    h.service.notifyPaused("a", false);
+    expect(h.events.at(-1)).toEqual({ type: "paused", tab: "a", paused: false });
+    expect(h.service.pausedInfo("a")).toEqual({ paused: false });
     await h.service.stop();
   });
 

@@ -128,6 +128,10 @@ export interface BrowserService {
   /** Throws `dialog_open` / `paused` for the tab. */
   guard(tabId: string): void;
   setPausedProbe(fn: (tabId: string) => boolean): void;
+  /** Paused state of a tab from the probe, with the reason `notifyPaused` last gave. */
+  pausedInfo(id: string): { paused: boolean; reason?: string };
+  /** Records the reason and emits the `paused` event to the viewers. */
+  notifyPaused(id: string, paused: boolean, reason?: string): void;
   list(): TabRecord[];
   /** `list()` plus `label`, `dialog` and `favicon` for the view. */
   tabInfos(): TabInfoWire[];

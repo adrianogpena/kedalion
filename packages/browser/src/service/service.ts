@@ -159,6 +159,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
   const perTab = new Map<string, PerTab>();
   const provisional = new Set<string>();
   const emulations = new Map<string, Emulation>();
+  const pausedReasons = new Map<string, string>();
   const dialogs = new Map<string, { kind: string; message: string; defaultPrompt?: string }>();
   const choosers = new Map<string, { tab: string; backendNodeId: number }>();
   const selects = new Map<string, { tab: string; nodeRef: string }>();
@@ -325,6 +326,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     eventStore?.clear();
     eventStore = undefined;
     emulations.clear();
+    pausedReasons.clear();
     dialogs.clear();
     favicons.clear();
     choosers.clear();
@@ -541,7 +543,8 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     },
 
     status() {
-      return { state, ...(error ? { error } : {}), ...(state === "running" && capabilities ? { capabilities } : {}) };
+      const caps = capabilities && { ...capabilities, devtoolsFrontend: capabilities.devtoolsFrontend && launched?.httpBase !== undefined };
+      return { state, ...(error ? { error } : {}), ...(state === "running" && caps ? { capabilities: caps } : {}) };
     },
 
     resolveTab(caller, tab, kind: ResolveKind) {
@@ -555,6 +558,16 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     },
     setPausedProbe(fn) {
       pausedProbe = fn;
+    },
+    pausedInfo(id) {
+      const paused = pausedProbe(id);
+      const reason = pausedReasons.get(id);
+      return { paused, ...(paused && reason ? { reason } : {}) };
+    },
+    notifyPaused(id, paused, reason) {
+      if (paused && reason) pausedReasons.set(id, reason);
+      else pausedReasons.delete(id);
+      emit({ type: "paused", tab: id, paused, ...(paused && reason ? { reason } : {}) });
     },
 
     list: () => registry.list(),

@@ -28,7 +28,7 @@ interface Harness {
   routes: Map<string, (input: unknown) => Promise<any>>;
   calls: string[];
   sent: { method: string; params?: any }[];
-  state: { searchUrl: string; rules: InterceptRule[]; emulation: any; tabs: TabRecord[]; ready: () => Promise<void>; chooser?: { tab: string; backendNodeId: number } };
+  state: { searchUrl: string; rules: InterceptRule[]; emulation: any; paused: Set<string>; tabs: TabRecord[]; ready: () => Promise<void>; chooser?: { tab: string; backendNodeId: number } };
   deps: RouteDeps;
   stores: ReturnType<typeof createBrowserStores>;
 }
@@ -36,7 +36,7 @@ interface Harness {
 function harness(opts: { files?: RouteDeps["files"]; confirm?: RouteDeps["confirm"]; knowledgeSites?: string[] } = {}): Harness {
   const calls: string[] = [];
   const sent: { method: string; params?: any }[] = [];
-  const state: Harness["state"] = { searchUrl: "https://search.test/?q={q}", rules: [], emulation: null, tabs: [tab()], ready: async () => {} };
+  const state: Harness["state"] = { searchUrl: "https://search.test/?q={q}", rules: [], emulation: null, paused: new Set(), tabs: [tab()], ready: async () => {} };
   const session: CdpSession = {
     async send(method, params) {
       sent.push({ method, params });
@@ -63,6 +63,7 @@ function harness(opts: { files?: RouteDeps["files"]; confirm?: RouteDeps["confir
       await state.ready();
     },
     status: () => ({ state: "running" }),
+    pausedInfo: (id: string) => ({ paused: state.paused.has(id) }),
     list: () => state.tabs,
     tabInfos: () => state.tabs,
     searchUrl: () => state.searchUrl,
@@ -143,7 +144,7 @@ const IDS = [
   "browser.cookies.set", "browser.storage.list", "browser.storage.set", "browser.storage.remove", "browser.storage.clear", "browser.storage.clearOrigin",
   "browser.site.list", "browser.site.set", "browser.site.remove", "browser.favorites.get", "browser.favorites.set", "browser.rules.get", "browser.rules.set",
   "browser.emulation.get", "browser.emulation.set", "browser.status", "browser.clearSiteData", "browser.fileChooser.answer", "browser.devtools.ticket",
-  "browser.stream.ticket",
+  "browser.stream.ticket", "browser.debugger.resume",
 ];
 
 describe("route table", () => {
@@ -318,7 +319,7 @@ describe("openFile", () => {
 describe("page routes", () => {
   test("eval returns the described result", async () => {
     const h = harness();
-    expect(await call(h, "browser.eval", { tab: "t1", expression: "6*7" })).toEqual({ ok: true, text: "42", value: 42 });
+    expect(await call(h, "browser.eval", { tab: "t1", expression: "6*7" })).toEqual({ ok: true, text: "42", type: "number", value: 42 });
   });
 
   test("network detail, ops and logs", async () => {
@@ -346,7 +347,16 @@ describe("page routes", () => {
     h.state.chooser = { tab: "t1", backendNodeId: 7 };
     await call(h, "browser.fileChooser.answer", { tab: "t1", id: "c1", paths: ["C:/a.txt"] });
     expect(h.sent.at(-1)).toEqual({ method: "DOM.setFileInputFiles", params: { files: ["C:/a.txt"], backendNodeId: 7 } });
-    expect((await fails(call(h, "browser.fileChooser.answer", { tab: "t1", id: "zz", paths: [] }))).code).toBe("badRequest");
+    expect((await fails(call(h, "browser.fileChooser.answer", { tab: "t1", id: "zz", paths: [] }))).message).toBe("Unknown file chooser");
+  });
+
+  test("debugger resume sends Debugger.resume for a paused tab and refuses otherwise", async () => {
+    const h = harness();
+    expect((await fails(call(h, "browser.debugger.resume", { tab: "t1" }))).code).toBe("badRequest");
+    h.state.paused.add("t1");
+    expect(await call(h, "browser.debugger.resume", { tab: "t1" })).toEqual({ ok: true });
+    expect(h.sent.at(-1)?.method).toBe("Debugger.resume");
+    expect((await fails(call(h, "browser.debugger.resume", { tab: "t9" }))).code).toBe("unknownTab");
   });
 
   test("status, tickets", async () => {

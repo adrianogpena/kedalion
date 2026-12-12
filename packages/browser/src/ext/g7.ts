@@ -142,6 +142,12 @@ export async function runtimeEval(
   }
 }
 
+/** The CDP result type of an evaluation; `error` when it threw. */
+export function evalType(r: unknown): string {
+  const reply = (r ?? {}) as any;
+  return reply.exceptionDetails ? "error" : String(reply.result?.type ?? "undefined");
+}
+
 export function describeEval(r: unknown): { ok: boolean; text: string; value?: unknown } {
   const reply = (r ?? {}) as any;
   if (reply.exceptionDetails) return { ok: false, text: String(reply.exceptionDetails.exception?.description ?? reply.exceptionDetails.text ?? "Error") };

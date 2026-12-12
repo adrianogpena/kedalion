@@ -61,6 +61,7 @@ function harness() {
   const answers: unknown[][] = [];
   let clipboard = 0;
   let emu: any = null;
+  const pausedTabs = new Map<string, { paused: boolean; reason?: string }>();
   const logs = { console: [{ id: 1 }, { id: 2 }], network: [{ id: 7 }] };
   const svc = {
     ready: async () => {},
@@ -87,6 +88,7 @@ function harness() {
     answerDialog: async (...a: unknown[]) => void answers.push(a),
     events: (id: string) => (id === "t1" ? { console: { entries: () => logs.console }, network: { entries: () => logs.network } } : undefined),
     emulation: () => emu,
+    pausedInfo: (id: string) => pausedTabs.get(id) ?? { paused: false },
     scheduleClipboardSync: () => void clipboard++,
     rememberSelect: (tab: string, nodeRef: string) => {
       selects.set("s1", { tab, nodeRef });
@@ -106,6 +108,7 @@ function harness() {
     client,
     shows,
     dialogs,
+    pausedTabs,
     activated,
     answers,
     emit: (e: BrowserEvent) => handlers.forEach((h) => h(e)),
@@ -204,6 +207,33 @@ describe("stream socket", () => {
     expect(h.listeners()).toBe(0);
   });
 
+  test("connect sends the shown tab's emulation and paused state after tabs", async () => {
+    const { h, sockets } = setup();
+    h.setEmu({ preset: "phone" });
+    h.pausedTabs.set("t1", { paused: true, reason: "breakpoint" });
+    const ws = connect(sockets);
+    await flush();
+    expect(ws.texts().map((m) => m.type)).toEqual(["tabs", "emulation", "paused"]);
+    expect(ws.texts()[1]).toEqual({ type: "emulation", tab: "t1", emulation: { preset: "phone" } });
+    expect(ws.texts()[2]).toEqual({ type: "paused", tab: "t1", paused: true, reason: "breakpoint" });
+  });
+
+  test("a tab switch sends tabs, emulation and paused of the new tab; a paused event reaches every viewer", async () => {
+    const { h, sockets } = setup();
+    const a = connect(sockets);
+    const b = connect(sockets);
+    await flush();
+    h.pausedTabs.set("t2", { paused: true, reason: "exception" });
+    const n = a.texts().length;
+    send(sockets, a, { type: "activate", tab: "t2" });
+    await flush();
+    expect(a.texts().slice(n).map((m) => m.type)).toEqual(["tabs", "emulation", "paused"]);
+    expect(a.texts().at(-1)).toEqual({ type: "paused", tab: "t2", paused: true, reason: "exception" });
+    h.emit({ type: "paused", tab: "t1", paused: false });
+    expect(a.texts().at(-1)).toEqual({ type: "paused", tab: "t1", paused: false });
+    expect(b.texts().at(-1)).toEqual({ type: "paused", tab: "t1", paused: false });
+  });
+
   test("the tabs message carries the label and the dialog flag from tabInfos", async () => {
     const { h, sockets } = setup({ tabsMs: 10 });
     h.dialogs.set("t2", { kind: "alert", message: "x" });
@@ -263,9 +293,10 @@ describe("stream socket", () => {
     const a = connect(sockets);
     const b = connect(sockets);
     await flush();
+    const base = [a, b].map((ws) => ws.texts().length);
     h.emit({ type: "clipboard", text: "copied" });
     h.emit({ type: "paused", tab: "t1", paused: true });
-    for (const ws of [a, b]) expect(ws.texts().filter((m) => m.type === "clipboard" || m.type === "paused").map((m) => m.type)).toEqual(["clipboard", "paused"]);
+    [a, b].forEach((ws, i) => expect(ws.texts().slice(base[i]).map((m) => m.type)).toEqual(["clipboard", "paused"]));
   });
 
   test("a bad message is ignored and a failing one answers with an error message", async () => {

@@ -54,6 +54,7 @@ export const routeIds = [
   "browser.cookies.delete",
   "browser.cookies.list",
   "browser.cookies.set",
+  "browser.debugger.resume",
   "browser.devtools.ticket",
   "browser.emulation.get",
   "browser.emulation.set",

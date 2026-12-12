@@ -8,7 +8,7 @@ import type { ToolCtx } from "@kedalion/mcp/context";
 import { instructionsFor } from "@kedalion/mcp/status";
 import { getBrowserService } from "../../src/holder";
 import { browserModule, browserSockets } from "../../src/module";
-import { bindBrowserRuntime, setBrowserRuntimeOptions, setBrowserServiceHooks } from "../../src/ext/g17";
+import { bindBrowserRuntime, browserDebugState, setBrowserRuntimeOptions, setBrowserServiceHooks } from "../../src/ext/g17";
 import { browserMigrations } from "../../src/ext/g1";
 import { BROWSER_SOCKET_PATHS } from "../../src/ext/g15";
 
@@ -149,6 +149,24 @@ describe("module run", () => {
     expect(fl.stopped()).toBe(1);
     expect(() => getBrowserService()).toThrow("not running");
     expect(mctx.db.all("select 1 from browser_step")).toEqual([]);
+  });
+
+  test("a debugger pause and resume reach the service as paused events", async () => {
+    const mctx = started();
+    await browserModule.start!(mctx);
+    const events: unknown[] = [];
+    getBrowserService().onEvent((e) => events.push(e));
+    const handlers = new Map<string, (p: unknown) => void>();
+    const session = { send: async () => ({}), on: (ev: string, cb: (p: unknown) => void) => (handlers.set(ev, cb), () => {}) };
+    await browserDebugState.attach("t7", session as never);
+    handlers.get("Debugger.paused")!({ reason: "breakpoint", callFrames: [] });
+    handlers.get("Debugger.resumed")!({});
+    expect(events).toEqual([
+      { type: "paused", tab: "t7", paused: true, reason: "breakpoint" },
+      { type: "paused", tab: "t7", paused: false },
+    ]);
+    browserDebugState.drop("t7");
+    await browserModule.onQuit!();
   });
 
   test("onQuit deletes every step row", async () => {

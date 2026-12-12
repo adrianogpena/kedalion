@@ -1,12 +1,12 @@
 // Tab, file, eval, log, HAR, emulation, rule, status and ticket routes (g16). Spec: browser.md L389-395, L370-382, L383-388.
 // OLD: kedalion/packages/view-browser/src/server/routes.ts.
 import { resolveEmulation, type Emulation, type InterceptRule } from "@kedalion/cdp";
-import { route } from "@kedalion/contract";
+import { AppError, route } from "@kedalion/contract";
 import type { RouteImpl } from "@kedalion/core";
 import { getFiles } from "@kedalion/files";
 import { z } from "zod";
 import { MAX_RULES, exportHar } from "../ext/g13";
-import { describeEval, runtimeEval } from "../ext/g7";
+import { describeEval, evalType, runtimeEval } from "../ext/g7";
 import { summarizeRequest } from "../decoders";
 import { checkLocalFile, normaliseAddress, resolveAddress } from "../tools/common/address";
 import type { BrowserService, TabRecord } from "../types";
@@ -76,8 +76,9 @@ export const openFileRoute = route({ id: "browser.openFile", input: z.strictObje
 export const evalRoute = route({
   id: "browser.eval",
   input: z.strictObject({ tab: id, expression: z.string().min(1).max(100_000) }),
-  output: z.looseObject({ ok: z.boolean(), text: z.string(), value: z.unknown().optional() }),
+  output: z.looseObject({ ok: z.boolean(), text: z.string(), type: z.string(), value: z.unknown().optional() }),
 });
+export const debuggerResumeRoute = route({ id: "browser.debugger.resume", input: z.strictObject({ tab: id }), output: ok });
 export const networkDetailRoute = route({ id: "browser.network.detail", input: z.strictObject({ tab: id, id: z.number().int() }), output: z.strictObject({ detail: z.unknown().nullable() }) });
 export const networkOpsRoute = route({
   id: "browser.network.ops",
@@ -255,8 +256,15 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
     }),
     impl(evalRoute, deps, async (i, { svc }) => {
       tabOf(svc, i.tab);
-      const r = describeEval(await runtimeEval(svc.session(i.tab), i.expression, { returnByValue: true }));
-      return { ok: r.ok, text: r.text, ...(r.value !== undefined ? { value: r.value } : {}) };
+      const raw = await runtimeEval(svc.session(i.tab), i.expression, { returnByValue: true });
+      const r = describeEval(raw);
+      return { ok: r.ok, text: r.text, type: evalType(raw), ...(r.value !== undefined ? { value: r.value } : {}) };
+    }),
+    impl(debuggerResumeRoute, deps, async (i, { svc }) => {
+      tabOf(svc, i.tab);
+      if (!svc.pausedInfo(i.tab).paused) throw badRequest();
+      await svc.session(i.tab).send("Debugger.resume");
+      return { ok: true };
     }),
     impl(networkDetailRoute, deps, async (i, { svc }) => {
       const rec = tabOf(svc, i.tab);
@@ -304,7 +312,7 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
     impl(fileChooserAnswerRoute, deps, async (i, { svc }) => {
       tabOf(svc, i.tab);
       const chooser = svc.takeChooser(i.id);
-      if (!chooser || chooser.tab !== i.tab) throw badRequest();
+      if (!chooser || chooser.tab !== i.tab) throw new AppError("invalid", "unknownChooser", "Unknown file chooser");
       if (i.paths.length) await svc.session(i.tab).send("DOM.setFileInputFiles", { files: i.paths, backendNodeId: chooser.backendNodeId });
       return { ok: true };
     }),

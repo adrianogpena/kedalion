@@ -45,6 +45,14 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
     sendMsg(v, { type: "tabs", tabs: svc.tabInfos(), active: svc.active() });
   };
 
+  const sendTabState = (v: Viewer) => {
+    if (!v.tab) return;
+    const svc = service();
+    sendMsg(v, { type: "emulation", tab: v.tab, emulation: svc.emulation(v.tab) as Record<string, unknown> | null });
+    const p = svc.pausedInfo(v.tab);
+    sendMsg(v, { type: "paused", tab: v.tab, paused: p.paused, ...(p.reason ? { reason: p.reason } : {}) });
+  };
+
   const sendBacklog = (v: Viewer, which: "console" | "network") => {
     if (!v.tab) return;
     const ev = service().events(v.tab);
@@ -63,6 +71,12 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
   const show = (v: Viewer, tab: string | undefined) => {
     if (v.tab === tab) return;
     v.tab = tab;
+    if (v.timer) {
+      clearTimeout(v.timer);
+      v.timer = undefined;
+    }
+    sendTabs(v);
+    sendTabState(v);
     sendPendingDialog(v);
     if (v.panes.console) sendBacklog(v, "console");
     if (v.panes.network) sendBacklog(v, "network");
@@ -151,6 +165,7 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
             if (v.closed) return;
             v.tab = service().active();
             sendTabs(v);
+            sendTabState(v);
             sendPendingDialog(v);
             publishShown();
             v.hub?.refresh();

@@ -118,6 +118,7 @@ export const browserModule = defineModule({
       }),
     );
     service.setPausedProbe((id) => browserDebugState.paused(id));
+    offs.push(browserDebugState.onPausedChange((id, paused, reason) => service.notifyPaused(id, paused, reason)));
     setInstructions("kedalion-browser", browserInstructions);
 
     const sockets = createBrowserSockets(() => service, tickets, { httpBase: () => service.httpBase() });
