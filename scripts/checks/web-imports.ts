@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = join(import.meta.dir, "..", "..");
-const dirs = ["app/web/src", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/view-dashboard/src"];
-const webPackages = new Set(["ui", "editor", "xterm", "nocturne", "lex", "view-dashboard"]);
+const dirs = ["app/web/src", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/view-dashboard/src", "packages/view-browser/src"];
+const webPackages = new Set(["ui", "editor", "xterm", "nocturne", "lex", "view-dashboard", "view-browser"]);
 const contractRuntime = new Set(["terminal-protocol", "errors"]);
 
 function walk(dir: string, out: string[]): void {

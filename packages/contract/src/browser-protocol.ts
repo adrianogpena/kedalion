@@ -67,6 +67,12 @@ const tabSchema = z.object({
   openedAt: z.number(),
   lastUsedAt: z.number(),
   pinned: z.string().nullable(),
+  /** A `data:` url. */
+  favicon: z.string().optional(),
+  /** Absent for `user` tabs. */
+  label: z.object({ text: z.string(), ended: z.boolean() }).optional(),
+  /** A page dialog waits. */
+  dialog: z.boolean().optional(),
 });
 export type BrowserTabInfo = z.infer<typeof tabSchema>;
 
