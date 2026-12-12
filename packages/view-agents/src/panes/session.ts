@@ -2,6 +2,7 @@ import { rpc } from "../../../ui/src/core/rpc";
 import { notify } from "../../../ui/src/core/services";
 import { openTerminal } from "../api";
 import { panesStrings as S } from "../strings/panes";
+import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
 import { button, h } from "./dom";
 import { createHead, gitBadge } from "./head";
@@ -9,6 +10,21 @@ import { relTime, shortCwd } from "./model";
 import type { Pane, PaneParts, SessionPaneEnv, TerminalLike, TerminalOptionsLike } from "./types";
 
 const ERROR_KEY = "agents.pane";
+
+/** Applies a pending Trajectory "Show in transcript" request once the transcript has loaded; the returned function retries it (a pane that stays mounted gets the request after `ctx.open`). */
+function revealWhenReady(transcript: TranscriptHandle, id: string): () => void {
+  let ready = false;
+  const attempt = (): void => {
+    if (!ready) return;
+    const r = takeReveal(id);
+    if (r) transcript.reveal({ ...(r.toolUseId ? { toolUseId: r.toolUseId } : {}), ...(r.ts !== undefined ? { ts: r.ts } : {}) });
+  };
+  void transcript.ready.then(() => {
+    ready = true;
+    attempt();
+  });
+  return attempt;
+}
 
 const run = (parts: PaneParts, id: string, action: string): void => {
   parts
@@ -123,12 +139,14 @@ export function mountFollow(el: HTMLElement, env: SessionPaneEnv): Pane {
   const body = h("div", "ag-pane-body");
   el.append(body);
   const transcript: TranscriptHandle = mountTranscript(body, { ctx, sessionId: id, mode: "compact", follow: true });
+  const reveal = revealWhenReady(transcript, id);
 
   let lastHanging: boolean | undefined;
   const paint = (): void => {
     const s = env.session();
     const hanging = s?.hanging === true;
     head.update(s, hanging ? ["copyResponse", "trajectory"] : ["stop", "copyResponse", "trajectory"]);
+    reveal();
     if (hanging === lastHanging) return;
     lastHanging = hanging;
     bar.replaceChildren();
@@ -162,6 +180,7 @@ export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
 
   let mode: Mode = sessionMode(id);
   const transcript: TranscriptHandle = mountTranscript(body, { ctx, sessionId: id, mode });
+  const reveal = revealWhenReady(transcript, id);
 
   const toggle = h("div", "nc-seg ag-trbar", { role: "radiogroup", "aria-label": S.transcriptLabel });
   for (const m of ["compact", "full"] as const) {
@@ -181,6 +200,7 @@ export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
   const paint = (): void => {
     const s = env.session();
     head.update(s, [], { git: false });
+    reveal();
     info.replaceChildren();
     if (!s) return;
     const meta = h("p", "nc-sinfo-meta");

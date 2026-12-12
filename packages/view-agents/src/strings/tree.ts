@@ -25,6 +25,8 @@ export const treeStrings = {
   days: "{n} d",
   projectTip: "{path} · {state} · {count} sessions",
   activeView: "Switch to the normal view to reorder.",
+  suggestions: "Suggested projects",
+  addProjectFailed: "Could not add the project",
   updateFailed: "Could not update the session",
   movedToFolder: 'Moved project to "{name}"',
 } as const;

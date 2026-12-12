@@ -8,7 +8,7 @@ import { sessionActions } from "./session";
 export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
   const actions = sessionActions(ctx);
   const bar = document.createElement("div");
-  bar.className = "ag-batch";
+  bar.className = "nc-scards-batch ag-batch";
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", S.batchLabel);
   bar.hidden = true;
@@ -18,6 +18,7 @@ export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "nc-btn";
+    b.setAttribute("data-size", "sm");
     if (danger) b.setAttribute("data-variant", "danger");
     b.textContent = label;
     b.addEventListener("click", onClick);
@@ -26,7 +27,10 @@ export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
 
   const stop = effect(() => {
     const known = new Map(ctx.store.sessions.get().map((s) => [s.id, s]));
-    const ids = ctx.selection.get().filter((id) => parseRowId(id).kind === "session" && known.has(id));
+    const focus = ctx.focus.get();
+    const sel = ctx.selection.get();
+    const lone = sel.length === 1 && focus?.kind === "session" && focus.id === sel[0];
+    const ids = lone ? [] : sel.filter((id) => parseRowId(id).kind === "session" && known.has(id));
     bar.hidden = ids.length === 0;
     if (!ids.length) {
       bar.replaceChildren();
@@ -34,8 +38,10 @@ export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
     }
     const unarchive = ids.every((id) => known.get(id)?.archived);
     const count = document.createElement("span");
-    count.className = "ag-batch-count";
-    count.textContent = S.batchSelected(ids.length);
+    count.className = "nc-scards-count ag-batch-count";
+    const num = document.createElement("output");
+    num.textContent = String(ids.length);
+    count.append(num, S.batchSelected(ids.length).replace(/^\d+/, ""));
     bar.replaceChildren(
       count,
       button(S.batchStop, () => void actions.run("batchStop", ids)),

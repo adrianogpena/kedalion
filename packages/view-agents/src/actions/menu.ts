@@ -8,7 +8,7 @@ export function buildMenu(items: readonly ActionMenuItem[]): HTMLElement {
   const menu = document.createElement("div");
   menu.className = "nc-menu ag-menu";
   menu.setAttribute("role", "menu");
-  menu.setAttribute("popover", "manual");
+  menu.setAttribute("popover", "auto");
   for (const it of items) {
     const b = document.createElement("button");
     b.type = "button";
@@ -26,7 +26,10 @@ export function buildMenu(items: readonly ActionMenuItem[]): HTMLElement {
       h.textContent = it.hint;
       b.append(h);
     }
-    b.addEventListener("click", () => it.run());
+    b.addEventListener("click", () => {
+      if (menu.matches(":popover-open")) menu.hidePopover();
+      it.run();
+    });
     menu.append(b);
   }
   return menu;

@@ -1,6 +1,8 @@
 import { initMenu, openMenuAt, pointFromKey } from "@kedalion/nocturne/popover-menu.js";
 import type { AgentsTree } from "@kedalion/contract/agents";
+import { setting } from "../../../ui/src/core/config";
 import { effect, signal } from "../../../ui/src/core/signal";
+import { onTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx } from "../ctx";
 import { sidebarStrings as S } from "../strings/sidebar";
 import { mountTree } from "../tree/mount";
@@ -38,6 +40,9 @@ export interface SidebarSlots {
   /** Stored-state backend; the core `ui.state.get` / `ui.state.put` routes by default. */
   uiState?: UiStateDeps;
 }
+
+/** Key of the indexer-down text in the `status` topic `errors` map (lifecycle.md "Indexer Worker failure"). */
+const INDEXER_ERROR_KEY = "agents.indexer";
 
 const BUCKET_LABEL: Record<Bucket, string> = {
   running: S.bucketRunning,
@@ -128,7 +133,18 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   const cardMenuBtn = mk("button", "nc-btn nc-scard-menu", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm", "aria-label": S.cardMenu.replace("{card}", S.sessionsCard) });
   cardMenuBtn.innerHTML = icon("more");
   cardWrap.append(card, cardMenuBtn);
-  body.append(cardWrap);
+  const indexerBar = mk("div", "nc-banner nc-tone-crit ag-indexer-bar", { role: "alert" });
+  indexerBar.hidden = true;
+  const indexerText = mk("div", "nc-banner-text");
+  indexerBar.append(indexerText);
+  body.append(indexerBar, cardWrap);
+  off.push(
+    onTopic("status", (d) => {
+      const text = (d as { errors?: Record<string, string> } | null)?.errors?.[INDEXER_ERROR_KEY];
+      indexerText.textContent = text ?? "";
+      indexerBar.hidden = !text;
+    }),
+  );
 
   const fixed = mk("div", "nc-scards-fixed");
   const usageCard = mk("details", "nc-scard", { open: "" });
@@ -142,6 +158,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   usageMenuBtn.innerHTML = icon("more");
   usageWrap.append(usageCard, usageMenuBtn);
   fixed.append(usageWrap);
+  off.push(effect(() => { usageMenuBtn.hidden = setting<boolean | undefined>("usage.pinBottom") !== false; }));
   if (slots.usageCard) off.push(slots.usageCard(usageBody));
   else fixed.hidden = true;
 

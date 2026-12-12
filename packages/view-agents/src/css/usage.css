@@ -1,13 +1,17 @@
-.ag-ucard { display: grid; gap: var(--s-2, 0.5rem); padding: var(--s-2, 0.5rem); cursor: pointer; }
+.ag-ucard { display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-3); font-size: var(--t-sm); cursor: pointer; }
+.ag-ucard:hover { background: var(--veil-hover); }
 .ag-ucard[hidden] { display: none; }
-.ag-ucard:focus-visible { outline: 2px solid var(--accent, currentColor); }
-.ag-ucard .mk-line { display: flex; justify-content: space-between; gap: 0.5rem; }
+.ag-ucard:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
+.ag-ucard .mk-line { display: flex; justify-content: space-between; gap: var(--sp-2); }
 .ag-ucard .ag-stale { opacity: 0.55; }
-.ag-ucard .ag-uresets { color: var(--fg-faint, inherit); }
+.ag-ucard .ag-uresets { display: block; margin-block-start: 2px; font-size: var(--t-xs); color: var(--fg-faint); }
+.ag-ucard .ag-today { white-space: nowrap; }
+.ag-ucard .ag-today small { color: var(--fg-faint); }
 .ag-ucompact { font-variant-numeric: tabular-nums; }
-.ag-uaccount { color: var(--fg-faint, inherit); font-size: 0.85em; }
+.ag-uaccount { color: var(--fg-faint); font-size: var(--t-xs); }
 .ag-tone-warn { color: var(--warn, inherit); }
 .ag-tone-crit { color: var(--crit, inherit); }
+details:not([open]) > summary .ag-umodel { display: none; }
 .ag-usage-view .us-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0; }
 .ag-usage-view .us-accname { display: flex; align-items: center; gap: 0.5rem; }
 .ag-usage-view .nc-usage-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }

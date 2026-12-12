@@ -70,8 +70,18 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
     if (!t) {
       if (cur?.key === "none") return;
       mountInto("none", (box) => {
-        box.append(emptyState(S.selectTitle, S.selectText));
-        return { update() {}, destroy: () => box.replaceChildren() };
+        const state = emptyState(S.selectTitle, S.selectText);
+        box.append(state);
+        let alive = true;
+        Promise.all([ctx.call("accounts.list", {}), ctx.call("projects.list", {})]).then(
+          ([a, p]) => {
+            if (!alive) return;
+            if (a.accounts.length === 0) state.replaceWith(emptyState(S.noAccountTitle, S.noAccountText));
+            else if (p.projects.length === 0) state.replaceWith(emptyState(S.noProjectsTitle, S.noProjectsText));
+          },
+          () => {},
+        );
+        return { update() {}, destroy: () => { alive = false; box.replaceChildren(); } };
       });
       return;
     }

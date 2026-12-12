@@ -1,9 +1,11 @@
+import "../css/tree.css";
 import type { AgentAccount, AgentsTreePatch } from "@kedalion/contract/agents";
 import { treeView } from "@kedalion/nocturne/tree-view.js";
 import { setting } from "../../../ui/src/core/config";
 import { notify } from "../../../ui/src/core/services";
 import { effect, signal, type Signal } from "../../../ui/src/core/signal";
 import type { AgentsCtx } from "../ctx";
+import { panesStrings as P } from "../strings/panes";
 import { treeStrings as S } from "../strings/tree";
 import { buildRows, dropPatches, statusKey, statusLabel, statusTip, type StatusKey, type TreeProject, type TreeRow, type TreeSessionRow } from "./model";
 
@@ -67,6 +69,9 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
 
   const projects = opts.projects ?? signal<readonly TreeProject[]>([]);
   const accounts = signal<readonly AgentAccount[]>([]);
+  const loaded = signal(false);
+  const accountsLoaded = signal(false);
+  const suggestions = signal<readonly { path: string; name: string }[]>([]);
   let alive = true;
   let rows: TreeRow[] = [];
   let viaClick = false;
@@ -77,14 +82,24 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     if (!opts.projects) {
       ctx.call("projects.list", {}).then(
         (r) => {
-          if (alive) projects.set(r.projects);
+          if (!alive) return;
+          projects.set(r.projects);
+          loaded.set(true);
         },
         () => {},
       );
-    }
+    } else loaded.set(true);
+    ctx.call("projects.suggestions", {}).then(
+      (r) => {
+        if (alive) suggestions.set(r.suggestions);
+      },
+      () => {},
+    );
     ctx.call("accounts.list", {}).then(
       (r) => {
-        if (alive) accounts.set(r.accounts);
+        if (!alive) return;
+        accounts.set(r.accounts);
+        accountsLoaded.set(true);
       },
       () => {},
     );
@@ -103,6 +118,34 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       errorBar(S.updateFailed);
       return false;
     }
+  };
+
+  const addProject = async (path: string): Promise<void> => {
+    try {
+      const r = await ctx.call("projects.add", { path });
+      if ("error" in r && r.error) errorBar(S.addProjectFailed);
+      else {
+        errorBar(undefined);
+        load();
+      }
+    } catch {
+      errorBar(S.addProjectFailed);
+    }
+  };
+
+  const emptyBlock = (noAccount: boolean): HTMLElement => {
+    const wrap = mk("div", "ag-treeempty", { role: "none" });
+    wrap.append(mk("strong", "", {}, noAccount ? P.noAccountTitle : P.noProjectsTitle), mk("p", "", {}, noAccount ? P.noAccountText : P.noProjectsText));
+    const list = noAccount ? [] : suggestions.get();
+    if (list.length) {
+      wrap.append(mk("span", "nc-label", {}, S.suggestions));
+      for (const sg of list) {
+        const b = mk("button", "nc-btn ag-treeempty-add", { type: "button", "data-size": "sm", "data-variant": "quiet", "data-suggest": sg.path, title: sg.path });
+        b.append(icon("plus"), mk("span", "nc-trunc", {}, sg.name));
+        wrap.append(b);
+      }
+    }
+    return wrap;
   };
 
   const sessionRow = (r: TreeSessionRow, selected: boolean, checked: boolean, now: number): HTMLElement => {
@@ -155,6 +198,10 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     const prj = projects.get();
     const acc = accounts.get();
     const filter = opts.filter?.get() ?? null;
+    const isLoaded = loaded.get();
+    const accsLoaded = accountsLoaded.get();
+    const sugg = suggestions.get();
+    void sugg;
     const share = setting<boolean | undefined>("agents.accounts.shareProjects");
     const showOwner = setting<boolean | undefined>("agents.accounts.showOwner");
     const showAll = setting<boolean | undefined>("agents.accounts.showAllSessions");
@@ -162,6 +209,11 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     if (!tree) {
       rows = [];
       box.replaceChildren();
+      return;
+    }
+    if (isLoaded && accsLoaded && prj.length === 0 && sessions.length === 0) {
+      rows = [];
+      box.replaceChildren(emptyBlock(acc.length === 0));
       return;
     }
     const keep = new Set<string>(selection);
@@ -252,6 +304,12 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
 
   box.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
+    const sg = t.closest<HTMLElement>("[data-suggest]");
+    if (sg) {
+      e.stopImmediatePropagation();
+      void addProject(sg.dataset.suggest!);
+      return;
+    }
     const add = t.closest<HTMLElement>("[data-add]");
     if (add) {
       e.stopImmediatePropagation();
