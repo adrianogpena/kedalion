@@ -45,3 +45,6 @@
 .ag-sash[data-dragging] {
   background: var(--moon);
 }
+.sh-view:has(> .ag-fill) {
+  height: 100%;
+}
