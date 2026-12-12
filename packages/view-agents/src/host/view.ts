@@ -10,7 +10,7 @@ import { SIDEBAR_WIDTH, clampSidebar, type UiStateDeps } from "../sidebar/ui-sta
 import { createAgentsStore } from "../state/store";
 import { hostStrings as S } from "../strings/host";
 import { mountSkillsPage } from "../skills";
-import { mountStatuslineCard, mountUsageCard, mountUsageView, usageTab } from "../usage";
+import { mountUsageCard, mountUsageView, usageTab } from "../usage";
 import { activityTab } from "../activity";
 import { trajectoryTab } from "../trajectory";
 import "../css/host.css";
@@ -136,14 +136,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     mountSidebar(side, ctx, {
       batchBar: (box) => mountBatchBar(box, ctx),
       rowMenu: (ids, at) => void openRowMenu(ctx, ids, at),
-      usageCard: (box) => {
-        const a = mountUsageCard(box, ctx);
-        const b = mountStatuslineCard(box, ctx);
-        return () => {
-          a();
-          b();
-        };
-      },
+      usageCard: (box) => mountUsageCard(box, ctx),
       ...(deps.uiState ? { uiState: deps.uiState } : {}),
     }),
   );
