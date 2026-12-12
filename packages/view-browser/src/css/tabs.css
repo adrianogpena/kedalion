@@ -1,0 +1,5 @@
+.br-strip{flex:none}
+.br-strip .nc-tabstrip-list{flex:0 1 auto}
+.br-strip .nc-tab{max-width:15rem;min-width:0}
+.br-strip .nc-tab .nc-tab-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.br-strip .nc-tab-owner[data-ended]{border-style:dashed}
