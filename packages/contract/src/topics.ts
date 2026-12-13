@@ -58,12 +58,17 @@ export const navigatePayload = z.strictObject({
   value: z.string(),
 });
 
+/** The whole core project list, sent on subscribe and after every change. */
+export const projectsPayload = z.array(z.strictObject({ id: z.string(), path: z.string(), name: z.string(), position: z.number() }));
+
 export const statusTopic =topic('status', statusPayload);
 export const toastTopic = topic('toast', toastPayload);
 export const configTopic = topic('config', configChangedPayload);
 export const windowsTopic = topic('windows', windowsPayload);
 export const confirmTopic = topic('ui.confirm', confirmPayload);
 
+export const projectsTopic = topic('projects', projectsPayload);
+
 export const navigateTopic = topic('navigate', navigatePayload);
 
-export const coreTopics = [statusTopic, toastTopic, configTopic, windowsTopic, confirmTopic, navigateTopic] as const;
+export const coreTopics = [statusTopic, toastTopic, configTopic, windowsTopic, confirmTopic, navigateTopic, projectsTopic] as const;

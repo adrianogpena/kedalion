@@ -299,6 +299,7 @@ export const topicNames = [
   "files.changes",
   "launch.ended",
   "navigate",
+  "projects",
   "status",
   "toast",
   "ui.confirm",

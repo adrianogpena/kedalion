@@ -314,6 +314,18 @@
         "happy-dom": "^20.0.0",
       },
     },
+    "packages/view-explorer": {
+      "name": "@kedalion/view-explorer",
+      "dependencies": {
+        "@kedalion/contract": "workspace:*",
+        "@kedalion/editor": "workspace:*",
+        "@kedalion/nocturne": "workspace:*",
+        "@kedalion/ui": "workspace:*",
+      },
+      "devDependencies": {
+        "happy-dom": "^20.0.0",
+      },
+    },
     "packages/xterm": {
       "name": "@kedalion/xterm",
       "dependencies": {
@@ -442,6 +454,8 @@
     "@kedalion/view-browser": ["@kedalion/view-browser@workspace:packages/view-browser"],
 
     "@kedalion/view-dashboard": ["@kedalion/view-dashboard@workspace:packages/view-dashboard"],
+
+    "@kedalion/view-explorer": ["@kedalion/view-explorer@workspace:packages/view-explorer"],
 
     "@kedalion/xterm": ["@kedalion/xterm@workspace:packages/xterm"],
 
