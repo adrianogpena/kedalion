@@ -1,0 +1,8 @@
+.br-dt-net [hidden] {
+  display: none;
+}
+
+.br-dt-net .br-dt-net-secs {
+  width: 4.5rem;
+  flex: none;
+}
