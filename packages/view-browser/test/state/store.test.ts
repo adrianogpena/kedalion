@@ -73,6 +73,16 @@ describe("store", () => {
     expect(seen).toEqual(["Downloading a"]);
   });
 
+  test("log messages are transient", () => {
+    const f = fakeCtx();
+    const seen: unknown[] = [];
+    f.ctx.store.on("logsCleared", (m) => seen.push(m.kind));
+    f.ctx.store.on("preserve", (m) => seen.push(m.on));
+    f.push({ type: "logsCleared", tab: "a", kind: "network" });
+    f.push({ type: "preserve", tab: "a", on: true });
+    expect(seen).toEqual(["network", true]);
+  });
+
   test("favorites load, optimistic set, revert on error", async () => {
     let fail = false;
     const f = fakeCtx({

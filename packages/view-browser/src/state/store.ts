@@ -7,7 +7,7 @@ import { stateStrings } from "../strings/state";
 import type { BrowserStream } from "./stream";
 
 export type DialogMsg = Extract<ServerMsg, { type: "dialog" }>;
-export type TransientType = "select" | "fileChooser" | "contextmenu" | "clipboard" | "download" | "notice" | "error" | "console" | "network";
+export type TransientType = "select" | "fileChooser" | "contextmenu" | "clipboard" | "download" | "notice" | "error" | "console" | "network" | "logsCleared" | "preserve";
 export type TransientMsg<T extends TransientType> = Extract<ServerMsg, { type: T }>;
 
 export interface BrowserStore {
@@ -27,7 +27,7 @@ export interface BrowserStore {
   dispose(): void;
 }
 
-const TRANSIENT = new Set<string>(["select", "fileChooser", "contextmenu", "clipboard", "download", "notice", "error", "console", "network"]);
+const TRANSIENT = new Set<string>(["select", "fileChooser", "contextmenu", "clipboard", "download", "notice", "error", "console", "network", "logsCleared", "preserve"]);
 
 function without<V>(map: Map<string, V>, keep: (tab: string) => boolean): Map<string, V> {
   const next = new Map<string, V>();
