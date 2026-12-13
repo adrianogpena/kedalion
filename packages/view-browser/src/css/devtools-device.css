@@ -1,0 +1,7 @@
+.br-dt-device-form{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:var(--sp-2);padding:var(--sp-3);font-size:var(--t-sm)}
+.br-dt-device-form label{display:grid;gap:2px}
+.br-dt-device-form label.nc-check{display:flex;align-items:center;gap:var(--sp-2);align-self:end;min-height:var(--h-md)}
+.br-dt-device-form [hidden]{display:none}
+.br-dt-device-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.br-dt-device-net{color:var(--fg-muted)}
+.br-dt-device-act{display:flex;justify-content:flex-end;gap:var(--sp-1)}

@@ -1,0 +1,6 @@
+.br-dt-rules-form{flex:none;max-height:60%;overflow:auto;display:grid;gap:var(--sp-2);padding:var(--sp-3);font-size:var(--t-sm);border-block-end:1px solid var(--line)}
+.br-dt-rules-form label{display:grid;gap:2px}
+.br-dt-rules-form [hidden]{display:none}
+.br-dt-rules-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.br-dt-rules-act{display:flex;justify-content:flex-end}
+.br-dt-rules-table.nc-devtools-table tbody tr{cursor:default}
