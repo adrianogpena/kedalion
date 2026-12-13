@@ -12,6 +12,8 @@ const SERVER_TYPES = new Set([
   "tabs",
   "console",
   "network",
+  "logsCleared",
+  "preserve",
   "dialog",
   "fileChooser",
   "select",
