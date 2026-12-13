@@ -1,0 +1,19 @@
+.br-dt-since {
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.br-dt-prompt textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 8rem;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+}
