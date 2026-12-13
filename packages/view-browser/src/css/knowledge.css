@@ -1,0 +1,61 @@
+.br-kn,
+.br-kn-group,
+.br-kn-group > div,
+.br-kn-site .nc-fold-body {
+  display: grid;
+  gap: 8px;
+}
+
+.br-kn [hidden] {
+  display: none;
+}
+
+.br-kn-muted {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--t-sm);
+}
+
+.br-kn-origin {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.br-kn-entry,
+.br-kn-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.br-kn-name {
+  flex: 0 1 10rem;
+  overflow-wrap: anywhere;
+}
+
+.br-kn-entry > .nc-input,
+.br-kn-add > .nc-input {
+  flex: 1 1 14rem;
+}
+
+.br-kn-entry > .br-kn-kind {
+  flex: 0 0 auto;
+}
+
+.br-kn-entry > .br-kn-json {
+  font-family: var(--font-mono, monospace);
+  resize: vertical;
+}
+
+.br-kn .nc-field-error {
+  flex-basis: 100%;
+}
+
+.br-kn .nc-field-error:empty {
+  display: none;
+}
+
+.br-kn-site .nc-fold-body > button {
+  justify-self: start;
+}

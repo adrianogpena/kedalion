@@ -3,6 +3,7 @@ import { registerRowExtras } from "../../../ui/src/settings/row-extras";
 import { settingsStrings as S } from "../strings/settings";
 import { mountClearData } from "./clear-data";
 import type { BrowserSettingsDeps } from "./deps";
+import { mountSiteKnowledge } from "./knowledge";
 import { BROWSER_KEYS, BROWSER_PAGE, INTEGRATIONS_KEYS, INTEGRATIONS_PAGE, LINKS_KEYS, LINKS_PAGE, browserExtras } from "./rows";
 import "../css/settings.css";
 
@@ -10,11 +11,15 @@ export { BROWSER_KEYS, BROWSER_PAGE, INTEGRATIONS_KEYS, INTEGRATIONS_PAGE, LINKS
 
 /** The Browser page below its key rows. */
 function mountBrowserPage(el: HTMLElement): () => void {
+  const knowledge = document.createElement("div");
   const data = document.createElement("div");
-  el.append(data);
+  el.append(knowledge, data);
+  const stopKnowledge = mountSiteKnowledge(knowledge);
   const stopData = mountClearData(data);
   return () => {
+    stopKnowledge();
     stopData();
+    knowledge.remove();
     data.remove();
   };
 }
