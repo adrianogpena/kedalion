@@ -1,7 +1,9 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { BrowserTabInfo } from "@kedalion/contract/browser-protocol";
-import { commands } from "../../../ui/src/core/registry";
+import { timing } from "../../../ui/src/core/internal";
+import { commands, settingsPages, views } from "../../../ui/src/core/registry";
 import { go, route } from "../../../ui/src/core/router";
+import { fakeFetch, json, restoreFetch } from "../../../ui/test/core/fakes";
 import { useDom } from "../../../ui/test/dom";
 import { loadElements } from "../elements";
 import { fakeCtx, tick, type FakeCtx } from "../state/fakes";
@@ -12,10 +14,20 @@ type G = Record<string, unknown>;
 const g = globalThis as unknown as G;
 
 let mountBrowser: typeof import("../../src/host/view").mountBrowser;
+let registerBrowserView: typeof import("../../src/index").registerBrowserView;
+const debounce = timing.uiStateDebounceMs;
 
 beforeAll(async () => {
   await loadElements();
   ({ mountBrowser } = await import("../../src/host/view"));
+  ({ registerBrowserView } = await import("../../src/index"));
+  timing.uiStateDebounceMs = 0;
+  fakeFetch((call) => json(200, call.path === "/api/ui.state.get" ? { value: null } : { ok: true }));
+});
+
+afterAll(() => {
+  timing.uiStateDebounceMs = debounce;
+  restoreFetch();
 });
 
 function tab(id: string, url = `https://${id}.test/`): BrowserTabInfo {
@@ -158,7 +170,7 @@ describe("commands", () => {
     }
   });
 
-  test("they act on the active tab; devtools does nothing", async () => {
+  test("they act on the active tab", async () => {
     mount();
     f.push({ type: "tabs", tabs: [tab("a"), tab("b")], active: "a" });
     await command("reload").run();
@@ -174,14 +186,99 @@ describe("commands", () => {
     ]);
     expect(f.calls.find((c) => c.name === "tabs.close")?.input).toEqual({ id: "a" });
     expect(f.calls.some((c) => c.name === "tabs.activate")).toBe(true);
-    const before = f.calls.length;
-    await command("devtools").run();
-    expect(f.calls.length).toBe(before);
   });
 
   test("focusUrl focuses the address box", () => {
     mount();
     command("focusUrl").run();
     expect(document.activeElement?.classList.contains("nc-address-input")).toBe(true);
+  });
+});
+
+describe("devtools dock", () => {
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 20));
+  const dock = (): HTMLElement => host.querySelector(".nc-dock") as HTMLElement;
+  const button = (): HTMLButtonElement => host.querySelector('[data-act="devtools"]') as HTMLButtonElement;
+
+  test("the viewport sits in the work area, with favorites inside it", () => {
+    mount();
+    expect(host.querySelector(".br-content > .br-dt-dock > .nc-dock-work > .nc-viewport .br-fav")).not.toBeNull();
+  });
+
+  test("F12 and the toolbar button toggle it", async () => {
+    mount();
+    f.push({ type: "tabs", tabs: [tab("a")], active: "a" });
+    await settle();
+    expect(dock().hidden).toBe(true);
+    await command("devtools").run();
+    await settle();
+    expect(dock().hidden).toBe(false);
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    button().click();
+    await settle();
+    expect(dock().hidden).toBe(true);
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("without a tab F12 does nothing", async () => {
+    mount();
+    await settle();
+    await command("devtools").run();
+    f.push({ type: "tabs", tabs: [tab("a")], active: "a" });
+    await settle();
+    expect(dock().hidden).toBe(true);
+  });
+
+  test("unmount with the dock open leaves no window or document listener", async () => {
+    const live: string[] = [];
+    const restore = [window, document].map((t: EventTarget, n) => {
+      const add = t.addEventListener;
+      const remove = t.removeEventListener;
+      const seen: Array<[string, unknown]> = [];
+      t.addEventListener = function (type, fn, opts) {
+        if (!seen.some(([a, b]) => a === type && b === fn)) {
+          seen.push([type, fn]);
+          live.push(`${n}:${type}`);
+        }
+        add.call(t, type, fn, opts);
+      };
+      t.removeEventListener = function (type, fn, opts) {
+        const i = seen.findIndex(([a, b]) => a === type && b === fn);
+        if (i >= 0) {
+          seen.splice(i, 1);
+          live.splice(live.indexOf(`${n}:${type}`), 1);
+        }
+        remove.call(t, type, fn, opts);
+      };
+      return () => {
+        t.addEventListener = add;
+        t.removeEventListener = remove;
+      };
+    });
+    try {
+      mount();
+      f.push({ type: "tabs", tabs: [tab("a")], active: "a" });
+      await command("devtools").run();
+      await settle();
+      dispose!();
+      dispose = undefined;
+      expect(live).toEqual([]);
+      expect(host.querySelector(".br-dt-dock")).toBeNull();
+    } finally {
+      for (const r of restore) r();
+    }
+  });
+});
+
+describe("registration", () => {
+  test("registers the view and the settings pages, and removes both", () => {
+    const pages = (): string[] => settingsPages.get().map((p) => p.id);
+    const before = pages();
+    const off = registerBrowserView();
+    expect(views.get().some((v) => v.id === "browser")).toBe(true);
+    expect(pages().length).toBe(before.length + 3);
+    off();
+    expect(views.get().some((v) => v.id === "browser")).toBe(false);
+    expect(pages()).toEqual(before);
   });
 });

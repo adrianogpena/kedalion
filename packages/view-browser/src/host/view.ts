@@ -3,6 +3,7 @@ import { route } from "../../../ui/src/core/router";
 import { effect } from "../../../ui/src/core/signal";
 import { registerBrowserCommands, type BrowserParts } from "../commands";
 import { createCtx, type BrowserCtx } from "../ctx";
+import { mountDock } from "../devtools/dock";
 import { mountFavorites } from "../favorites";
 import { mountOverlays } from "../overlays";
 import { mountTabs, tabActions } from "../tabs";
@@ -41,8 +42,8 @@ function clearUrlParam(view: string, params: URLSearchParams): void {
 }
 
 /**
- * The Browser view: tab strip, toolbar and the page viewport with the Favorites overlay, the stage and the page menus on top.
- * A route param `url` opens a `user` tab once. Registers the `browser.*` commands while mounted.
+ * The Browser view: tab strip, toolbar and the page viewport with the Favorites overlay, the stage and the page menus on top,
+ * beside the DevTools dock. A route param `url` opens a `user` tab once. Registers the `browser.*` commands while mounted.
  */
 export function mountBrowser(el: HTMLElement, deps: BrowserHostDeps = {}): () => void {
   const ownCtx = !deps.ctx;
@@ -62,10 +63,13 @@ export function mountBrowser(el: HTMLElement, deps: BrowserHostDeps = {}): () =>
 
   const offs: Array<() => void> = [];
   offs.push(mountTabs(strip, ctx));
-  const toolbar = mountToolbar(bar, ctx);
+  // Pushed before the viewport, so it is disposed after it.
+  const dock = mountDock(content, ctx);
+  offs.push(() => dock.dispose());
+  const toolbar = mountToolbar(bar, ctx, { devtools: { open: dock.open, toggle: () => dock.toggle() } });
   offs.push(() => toolbar.dispose());
 
-  const vp = mountViewport(content, ctx);
+  const vp = mountViewport(dock.work, ctx);
   vp.root.id = PANEL_ID;
   offs.push(() => vp.dispose());
 
@@ -91,7 +95,7 @@ export function mountBrowser(el: HTMLElement, deps: BrowserHostDeps = {}): () =>
   strip.addEventListener("br-newtab", onNewTab);
   offs.push(() => strip.removeEventListener("br-newtab", onNewTab));
 
-  const parts: BrowserParts = { ctx, actions, focusAddress: () => toolbar.focusAddress() };
+  const parts: BrowserParts = { ctx, actions, focusAddress: () => toolbar.focusAddress(), toggleDevtools: () => dock.toggle() };
   offs.push(registerBrowserCommands(() => parts));
 
   const takeUrl = (): void => {

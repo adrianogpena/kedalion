@@ -15,9 +15,6 @@
   min-height: 0;
   overflow: hidden;
 }
-.br-content > .nc-viewport {
-  height: 100%;
-}
 .br-content .br-fav[hidden] {
   display: none;
 }

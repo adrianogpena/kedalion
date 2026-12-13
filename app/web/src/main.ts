@@ -15,7 +15,8 @@ import { registerGeneralPages } from "../../../packages/ui/src/settings-pages";
 import { mountShell } from "../../../packages/ui/src/shell";
 import { registerAgentsView } from "../../../packages/view-agents/src/index";
 import { registerBrowserView } from "../../../packages/view-browser/src/index";
-import { registerDashboardView } from "../../../packages/view-dashboard/src/index";
+import { registerDashboardView, registeredKinds } from "../../../packages/view-dashboard/src/index";
+import { kindTitle } from "../../../packages/view-dashboard/src/strings/host";
 import { appStrings } from "./strings";
 import { flattenRailIcons, registerPlaceholderViews } from "./views";
 
@@ -47,7 +48,7 @@ async function boot(root: HTMLElement): Promise<void> {
   registerDashboardView();
   registerAgentsView();
   registerPlaceholderViews();
-  registerBrowserView();
+  registerBrowserView({ panelKinds: () => registeredKinds().map((id) => ({ id, title: kindTitle(id) })) });
   mountShell(root);
   flattenRailIcons(root);
   const settingsRoot = document.createElement("div");

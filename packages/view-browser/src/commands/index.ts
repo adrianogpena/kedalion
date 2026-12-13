@@ -8,6 +8,8 @@ export interface BrowserParts {
   ctx: BrowserCtx;
   actions: TabActions;
   focusAddress(): void;
+  /** Opens or closes the DevTools dock; does nothing with no tab. */
+  toggleDevtools(): void;
 }
 
 type Nav = "back" | "forward";
@@ -41,7 +43,7 @@ export function registerBrowserCommands(get: () => BrowserParts | undefined): ()
   add("nextTab", S.cmdNextTab, ["Ctrl+Tab"], (p) => p.actions.next());
   add("prevTab", S.cmdPrevTab, ["Ctrl+Shift+Tab"], (p) => p.actions.prev());
   add("reload", S.cmdReload, ["F5", "Ctrl+R"], (p) => p.actions.reload());
-  add("devtools", S.cmdDevtools, ["F12"], () => undefined);
+  add("devtools", S.cmdDevtools, ["F12"], (p) => p.toggleDevtools());
   add("back", S.cmdBack, ["Alt+ArrowLeft"], (p) => nav(p, "back"));
   add("forward", S.cmdForward, ["Alt+ArrowRight"], (p) => nav(p, "forward"));
 

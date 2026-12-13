@@ -1,12 +1,20 @@
-/** The Browser view package (P4c-1a). */
+/** The Browser view package (P4c-1a, P4c-1b). */
 import { registerView } from "../../ui/src/core/registry";
 import { mountBrowser } from "./host/view";
+import { registerBrowserSettings } from "./settings";
+import type { BrowserSettingsDeps } from "./settings/deps";
 import { hostStrings } from "./strings/host";
 
 export { mountBrowser, type BrowserHostDeps } from "./host/view";
 export { registerBrowserCommands, type BrowserParts } from "./commands";
+export type { BrowserSettingsDeps } from "./settings/deps";
 
-/** Registers the view `browser` (icon `globe`). Returns the unregister. */
-export function registerBrowserView(): () => void {
-  return registerView({ id: "browser", title: hostStrings.viewTitle, icon: "globe", mount: (el) => mountBrowser(el) });
+/** Registers the view `browser` (icon `globe`) and its Settings pages. Returns the unregister. */
+export function registerBrowserView(opts?: BrowserSettingsDeps): () => void {
+  const offSettings = registerBrowserSettings(opts);
+  const offView = registerView({ id: "browser", title: hostStrings.viewTitle, icon: "globe", mount: (el) => mountBrowser(el) });
+  return () => {
+    offView();
+    offSettings();
+  };
 }
