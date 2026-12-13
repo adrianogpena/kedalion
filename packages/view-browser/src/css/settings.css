@@ -1,0 +1,21 @@
+.br-set-scopes {
+  display: grid;
+  gap: 4px;
+}
+
+.br-set-scope {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.br-set-program {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.br-set-program > input {
+  flex: 1 1 16rem;
+}

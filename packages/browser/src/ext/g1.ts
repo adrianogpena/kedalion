@@ -260,13 +260,13 @@ export function browserSettings(): GroupShape {
         default: DEFAULTS.ignoreLocalCertErrors,
       }),
       agentTools: setting(z.boolean(), { label: "Agent tools", default: DEFAULTS.agentTools }),
-      knowledgeSites: setting(z.array(z.string().min(1)).max(KNOWLEDGE_SITES_MAX), {
-        label: "Sites where notes, targets and extractors may be saved",
-        default: DEFAULTS.knowledgeSites,
-      }),
       searchUrl: setting(z.string().refine(isHttpUrl, "Must be an http(s) URL"), {
         label: "Search URL template",
         default: DEFAULTS.searchUrl,
+      }),
+      knowledgeSites: setting(z.array(z.string().min(1)).max(KNOWLEDGE_SITES_MAX), {
+        label: "Sites where notes, targets and extractors may be saved",
+        default: DEFAULTS.knowledgeSites,
       }),
     }),
   };
