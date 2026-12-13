@@ -636,6 +636,14 @@ nc-split[data-orientation="vertical"][data-dragging]{cursor:row-resize}
 .nc-tree-row[data-drop]{outline:1px dashed var(--moon);outline-offset:-1px;background:var(--veil-hover)}
 .nc-tree-new{display:flex;align-items:center;block-size:var(--h-sm);padding-inline:calc(var(--sp-2) + var(--d,0) * var(--sp-4) + 14px) var(--sp-2)}
 .nc-tree-new .nc-input{--h:calc(var(--h-sm) - var(--sp-1));flex:1;min-inline-size:0}
+.nc-tree-seg{border-radius:var(--r-2);padding-inline:2px;cursor:pointer}
+.nc-tree-seg:hover{text-decoration:underline}
+.nc-tree-seg:focus-visible{outline-offset:-2px}
+.nc-tree-seg[data-selected]{background:var(--veil-select);color:var(--fg)}
+.nc-tree-sep{color:var(--fg-faint)}
+.nc-tree[data-virtual]{display:block;padding:0}                         /* virtualTree: the host scrolls, give it a bounded height */
+.nc-tree-body{position:relative}
+.nc-tree-body > *{position:absolute;inset-inline:0;box-sizing:border-box}
 @media (forced-colors:active){.nc-tree-row[aria-selected="true"]{outline:2px solid Highlight}.nc-tree-row[data-drop]{outline-color:Highlight}}
 }
 

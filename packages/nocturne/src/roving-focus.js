@@ -4,11 +4,28 @@ import {scrollBehavior} from './motion-and-contrast-preferences.js';
 const TYPE_MS = 700;
 const fold = (s) => s.normalize('NFC').toLocaleLowerCase().trim();
 
-export function rovingFocus(container, {items = '[data-item]', orientation = 'vertical', loop = true, typeahead = true, onActivate, control = '[data-control]'} = {}) {
+// Returns find(key, count, labelOf(i), currentIndex) -> matching index or null; the buffer resets after 700 ms.
+export function typeaheadFinder() {
+  let text = '', at = 0;
+  return (key, n, labelOf, cur) => {
+    const now = performance.now();
+    text = now - at > TYPE_MS ? fold(key) : text + fold(key); at = now;
+    const chars = [...text], repeat = chars.length > 1 && chars.every((c) => c === chars[0]);
+    const prefix = repeat ? chars[0] : text;                          // the same letter again cycles
+    const from = chars.length > 1 && !repeat ? cur : cur + 1;          // a longer prefix may still fit the current item
+    for (let k = 0; k < n; k++) {
+      const j = (from + k) % n;
+      if (fold(labelOf(j)).startsWith(prefix)) return j;
+    }
+    return null;
+  };
+}
+
+export function rovingFocus(container, {items = '[data-item]', orientation = 'vertical', loop = true, typeahead = true, typeaheadFilter, onActivate, control = '[data-control]'} = {}) {
   const ctl = new AbortController(), on = {signal: ctl.signal};
   const list = () => (typeof items === 'function' ? items() : [...container.querySelectorAll(items)])
     .filter((el) => !el.hidden && (el.checkVisibility?.() ?? true));
-  const ta = {text: '', at: 0};
+  const find = typeaheadFinder();
   let current = null;
 
   function sync() {
@@ -54,22 +71,12 @@ export function rovingFocus(container, {items = '[data-item]', orientation = 've
         if (onActivate) { e.preventDefault(); onActivate(item, i, e); }
         return;
       default:
-        if (typeahead && e.key.length === 1 && e.key !== ' ') to = find(e.key, all, i);
+        if (typeahead && e.key.length === 1 && e.key !== ' ' && (typeaheadFilter?.(e.key) ?? true)) {
+          to = find(e.key, n, (j) => all[j].dataset.label ?? all[j].textContent, i);
+        }
     }
     if (to == null || to === i) { if (to === i) e.preventDefault(); return; }
     e.preventDefault(); focus(to);
-  }
-  function find(key, all, cur) {
-    const now = performance.now();
-    ta.text = now - ta.at > TYPE_MS ? fold(key) : ta.text + fold(key); ta.at = now;
-    const chars = [...ta.text], repeat = chars.length > 1 && chars.every((c) => c === chars[0]);
-    const prefix = repeat ? chars[0] : ta.text;                       // the same letter again cycles
-    const from = chars.length > 1 && !repeat ? cur : cur + 1;          // a longer prefix may still fit the current item
-    for (let k = 0; k < all.length; k++) {
-      const j = (from + k) % all.length;
-      if (fold(all[j].dataset.label ?? all[j].textContent).startsWith(prefix)) return j;
-    }
-    return null;
   }
 
   container.addEventListener('keydown', keys, on);
