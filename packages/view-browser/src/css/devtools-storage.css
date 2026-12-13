@@ -1,0 +1,2 @@
+.br-dt-origin{flex:none;padding:var(--sp-1) var(--sp-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg-muted);font-family:var(--font-mono);font-size:var(--t-xs);border-block-end:1px solid var(--line)}
+.br-dt-origin[hidden]{display:none}

@@ -1,0 +1,8 @@
+/* Glue the Nocturne devtools entries lack; the row and form rules serve the Storage pane too. */
+.br-dt-table tbody tr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.br-dt-rowact{display:flex;gap:var(--sp-1);justify-content:flex-end}
+.br-dt-form{display:grid;gap:var(--sp-2);align-content:start;min-height:0;overflow:auto;padding:var(--sp-2) var(--sp-3);font-size:var(--t-sm)}
+.br-dt-form label{display:grid;gap:2px}
+.br-dt-form .nc-check{display:flex;align-items:center;gap:var(--sp-2)}
+.br-dt-form > .nc-btn{justify-self:start}
+.br-dt-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-sm)}
