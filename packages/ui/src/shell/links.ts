@@ -2,6 +2,7 @@ import { setting } from "../core/config";
 import { rpc, type RouteShape } from "../core/rpc";
 import { notify } from "../core/services";
 import { shellStrings as S } from "../strings/shell";
+import { mountLinkMenu, type RoutableLink } from "./link-menu";
 
 export const SCOPE_ATTR = "data-link-scope";
 
@@ -48,31 +49,54 @@ export function resolveTarget(from: Element | null): "internal" | "external" {
 
 export type LinkHooks = { internal(url: string): void };
 
-/** Window-wide link interception (capture phase) and `window.open` routing. Returns the cleanup. */
+function findLink(target: EventTarget | null): RoutableLink | undefined {
+  const a = (target as Element | null)?.closest?.("a") ?? null;
+  if (!a) return undefined;
+  const url = routableUrl(a.getAttribute("href") ?? a.getAttributeNS(XLINK, "href"));
+  return url ? { a, url } : undefined;
+}
+
+/** Window-wide link interception (capture phase), the link context menu and `window.open` routing. Returns the cleanup. */
 export function mountLinks(hooks: LinkHooks): () => void {
   let lastTarget: Element | null = null;
 
-  const route = (url: string, from: Element | null): void => {
-    if (resolveTarget(from) === "internal") {
-      hooks.internal(url);
-      return;
-    }
+  const external = (url: string): void => {
     void rpc<RouteShape>("link.openExternal", { url }).catch(() => {
       notify.errorBar("link", S.openExternalFailed);
     });
   };
 
+  const route = (url: string, from: Element | null): void => {
+    if (resolveTarget(from) === "internal") hooks.internal(url);
+    else external(url);
+  };
+
+  const copy = (url: string): void => {
+    void Promise.resolve()
+      .then(() => navigator.clipboard.writeText(url))
+      .then(
+        () => notify.notice(S.linkCopied),
+        () => notify.errorBar("link", S.linkCopyFailed),
+      );
+  };
+
+  const offMenu = mountLinkMenu({
+    find: findLink,
+    entries: ({ a, url }) => [
+      { label: S.linkOpen, run: () => route(url, a) },
+      { label: S.linkOpenInternal, run: () => hooks.internal(url) },
+      { label: S.linkOpenExternal, run: () => external(url) },
+      { label: S.linkCopy, run: () => copy(url) },
+    ],
+  });
+
   const handle = (e: MouseEvent, button: number): void => {
     if (e.defaultPrevented || e.button !== button) return;
-    const t = e.target as Element | null;
-    const a = t?.closest?.("a") ?? null;
-    if (!a) return;
-    const href = a.getAttribute("href") ?? a.getAttributeNS(XLINK, "href");
-    const url = routableUrl(href);
-    if (!url) return;
+    const hit = findLink(e.target);
+    if (!hit) return;
     e.preventDefault();
     e.stopPropagation();
-    route(url, a);
+    route(hit.url, hit.a);
   };
 
   const onClick = (e: MouseEvent): void => handle(e, 0);
@@ -97,6 +121,7 @@ export function mountLinks(hooks: LinkHooks): () => void {
   }) as typeof window.open;
 
   return () => {
+    offMenu();
     document.removeEventListener("click", onClick, true);
     document.removeEventListener("auxclick", onAux, true);
     document.removeEventListener("pointerdown", track, true);

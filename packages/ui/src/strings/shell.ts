@@ -13,5 +13,11 @@ export const shellStrings = {
   sessionEnded: "This session has ended. Open Kedalion again.",
   stopped: "Kedalion has stopped.",
   openExternalFailed: "Could not open the system browser.",
+  linkOpen: "Open",
+  linkOpenInternal: "Open in Kedalion browser",
+  linkOpenExternal: "Open in system browser",
+  linkCopy: "Copy address",
+  linkCopied: "Address copied",
+  linkCopyFailed: "Could not copy the address.",
   railLabel: "Views",
 } as const;
