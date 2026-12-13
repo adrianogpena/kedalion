@@ -459,6 +459,50 @@ describe("toasts, warning, clipboard, site data", () => {
   });
 });
 
+describe("log messages", () => {
+  async function opened() {
+    const h = harness();
+    const a = await h.service.openTab("L1", "https://a.test");
+    const id = a.tab.id;
+    const emit = (method: string, params: unknown) => h.fakes[0]!.client.emit(method, params, "s-x1");
+    const logs = h.service.events(id)!;
+    const told = () => h.events.filter((e) => ["console", "network", "logsCleared", "preserve"].includes(e.type));
+    return { h, id, emit, logs, told };
+  }
+  const request = (requestId: string) => ({ requestId, timestamp: 1, request: { url: `https://a.test/${requestId}`, method: "GET" } });
+
+  test("a navigation tells both clears, then the kept document request", async () => {
+    const { h, id, emit, told } = await opened();
+    emit("Network.requestWillBeSent", request("old"));
+    emit("Network.requestWillBeSent", request("L2"));
+    const n = told().length;
+    emit("Page.frameNavigated", { frame: { loaderId: "L2" } });
+    const after = told().slice(n);
+    expect(after.filter((e) => e.type === "logsCleared")).toEqual([
+      { type: "logsCleared", tab: id, kind: "console" },
+      { type: "logsCleared", tab: id, kind: "network" },
+    ]);
+    expect(after.map((e) => e.type)).toEqual(["logsCleared", "logsCleared", "network"]);
+    expect((after[2] as { entry: { requestId: string } }).entry.requestId).toBe("L2");
+    await h.service.stop();
+  });
+
+  test("with preserve a navigation clears nothing; a clear still tells; both flags give one message", async () => {
+    const { h, id, emit, logs, told } = await opened();
+    logs.console.preserve = true;
+    logs.network.preserve = true;
+    expect(told()).toEqual([{ type: "preserve", tab: id, on: true }]);
+    emit("Page.frameNavigated", { frame: { loaderId: "L2" } });
+    expect(told()).toHaveLength(1);
+    logs.network.clear();
+    expect(told().at(-1)).toEqual({ type: "logsCleared", tab: id, kind: "network" });
+    logs.console.preserve = false;
+    logs.network.preserve = false;
+    expect(told().slice(2)).toEqual([{ type: "preserve", tab: id, on: false }]);
+    await h.service.stop();
+  });
+});
+
 describe("downloads", () => {
   test("a completed download moves to its suggested name, a clash gets (1), a cancel removes the partial", async () => {
     const h = harness();

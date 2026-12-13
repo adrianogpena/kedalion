@@ -82,6 +82,10 @@ export const serverMsgSchema = z.discriminatedUnion("type", [
   /** Entries upsert by `entry.id`. */
   z.object({ type: z.literal("console"), tab: z.string(), entry: z.unknown() }),
   z.object({ type: z.literal("network"), tab: z.string(), entry: z.unknown() }),
+  /** The log was emptied; also sent before every backlog. */
+  z.object({ type: z.literal("logsCleared"), tab: z.string(), kind: z.enum(["console", "network"]) }),
+  /** Preserve log of the tab (one flag for both logs). */
+  z.object({ type: z.literal("preserve"), tab: z.string(), on: z.boolean() }),
   z.object({ type: z.literal("dialog"), tab: z.string(), kind: z.string(), message: z.string(), defaultPrompt: z.string().optional() }),
   z.object({ type: z.literal("fileChooser"), tab: z.string(), id: z.string(), multiple: z.boolean() }),
   z.object({ type: z.literal("select"), tab: z.string(), id: z.string(), options: z.array(z.unknown()) }),

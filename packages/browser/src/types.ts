@@ -94,6 +94,8 @@ export type BrowserEvent =
   | { type: "tabs"; tabs: TabInfoWire[]; active: string | undefined }
   | { type: "console"; tab: string; entry: unknown }
   | { type: "network"; tab: string; entry: unknown }
+  | { type: "logsCleared"; tab: string; kind: "console" | "network" }
+  | { type: "preserve"; tab: string; on: boolean }
   | { type: "dialog"; tab: string; kind: string; message: string; defaultPrompt?: string }
   | { type: "fileChooser"; tab: string; id: string; multiple: boolean }
   | { type: "select"; tab: string; id: string; options: unknown[] }

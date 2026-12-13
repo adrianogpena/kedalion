@@ -256,6 +256,8 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
     }),
     impl(evalRoute, deps, async (i, { svc }) => {
       tabOf(svc, i.tab);
+      // A paused page answers no evaluation until it is resumed.
+      if (svc.pausedInfo(i.tab).paused) return { ok: false, type: "error", text: "page is paused at a breakpoint; use browser_debugger_eval or browser_debugger_step" };
       const raw = await runtimeEval(svc.session(i.tab), i.expression, { returnByValue: true });
       const r = describeEval(raw);
       return { ok: r.ok, text: r.text, type: evalType(raw), ...(r.value !== undefined ? { value: r.value } : {}) };
@@ -288,7 +290,10 @@ export function tabRoutes(deps: RouteDeps): RouteImpl[] {
       return { ok: true };
     }),
     impl(logsPreserveRoute, deps, (i, { svc }) => {
-      eventsOf(svc, tabOf(svc, i.tab))[i.kind].preserve = i.on;
+      // One flag per tab, like browser_preserve_logs: both logs whatever `kind` says.
+      const events = eventsOf(svc, tabOf(svc, i.tab));
+      events.console.preserve = i.on;
+      events.network.preserve = i.on;
       return { ok: true };
     }),
     impl(harExportRoute, deps, async (i, { svc }) => exportHar(svc, tabOf(svc, i.tab), deps.now?.())),

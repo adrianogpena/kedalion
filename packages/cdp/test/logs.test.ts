@@ -167,6 +167,22 @@ test("network log clears on navigation but keeps the document request, or everyt
   expect(log.entries()).toHaveLength(1);
 });
 
+test("logs tell their clears and preserve changes; the kept document entry follows the clear", () => {
+  const { client, session } = setup();
+  const log = createNetworkLog(session);
+  const seen: string[] = [];
+  log.on("entry", (e) => seen.push(e.requestId));
+  log.on("clear", () => seen.push("clear"));
+  log.on("preserve", (on) => seen.push(`preserve ${on}`));
+  emit(client, "Network.requestWillBeSent", { requestId: "L1", timestamp: 1, request: { url: "http://x/doc", method: "GET" } });
+  emit(client, "Page.frameNavigated", { frame: { loaderId: "L1" } });
+  log.preserve = true;
+  log.preserve = true;
+  emit(client, "Page.frameNavigated", { frame: { loaderId: "L2" } });
+  log.clear();
+  expect(seen).toEqual(["L1", "clear", "L1", "preserve true", "clear"]);
+});
+
 test("detail fetches post data and the body, flagging base64", async () => {
   const { client, session } = setup();
   client.handlers["Network.getRequestPostData"] = () => ({ postData: "a=1" });

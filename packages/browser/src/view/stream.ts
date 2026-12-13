@@ -51,13 +51,16 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
     sendMsg(v, { type: "emulation", tab: v.tab, emulation: svc.emulation(v.tab) as Record<string, unknown> | null });
     const p = svc.pausedInfo(v.tab);
     sendMsg(v, { type: "paused", tab: v.tab, paused: p.paused, ...(p.reason ? { reason: p.reason } : {}) });
+    const ev = svc.events(v.tab);
+    sendMsg(v, { type: "preserve", tab: v.tab, on: !!ev && (ev.console.preserve || ev.network.preserve) });
   };
 
   const sendBacklog = (v: Viewer, which: "console" | "network") => {
     if (!v.tab) return;
-    const ev = service().events(v.tab);
-    if (!ev) return;
     const tab = v.tab;
+    sendMsg(v, { type: "logsCleared", tab, kind: which });
+    const ev = service().events(tab);
+    if (!ev) return;
     if (which === "console") for (const entry of ev.console.entries()) sendMsg(v, { type: "console", tab, entry });
     else for (const entry of ev.network.entries()) sendMsg(v, { type: "network", tab, entry });
   };
@@ -104,6 +107,12 @@ export function createStream(service: () => BrowserService, hub: ScreencastHub, 
           break;
         case "network":
           if (v.tab === e.tab && v.panes.network) sendMsg(v, { type: "network", tab: e.tab, entry: e.entry });
+          break;
+        case "logsCleared":
+          if (v.tab === e.tab && v.panes[e.kind]) sendMsg(v, e);
+          break;
+        case "preserve":
+          if (v.tab === e.tab) sendMsg(v, e);
           break;
         default:
           sendMsg(v, e as ServerMsg);

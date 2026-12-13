@@ -17,10 +17,20 @@ export interface QueryOptions<F> {
   filter?: F;
 }
 
+/** What a log tells: a stored or updated entry, that it was emptied, and that `preserve` changed. */
+export interface LogEvents<T> {
+  entry: T;
+  clear: void;
+  preserve: boolean;
+}
+
+export type LogOn<T> = <K extends keyof LogEvents<T>>(event: K, cb: (value: LogEvents<T>[K]) => void) => () => void;
+
 class Ring<T extends { id: number }> {
   items: T[] = [];
   private seq = 0;
-  private handlers = new Set<(e: T) => void>();
+  private handlers: { [K in keyof LogEvents<T>]: Set<(v: LogEvents<T>[K]) => void> } = { entry: new Set(), clear: new Set(), preserve: new Set() };
+  private kept = false;
   constructor(
     private cap: number,
     private onEvict?: (e: T) => void,
@@ -37,7 +47,15 @@ class Ring<T extends { id: number }> {
     this.emit(e);
   }
   emit(e: T) {
-    for (const cb of [...this.handlers]) cb(e);
+    for (const cb of [...this.handlers.entry]) cb(e);
+  }
+  get preserve() {
+    return this.kept;
+  }
+  set preserve(on: boolean) {
+    if (this.kept === on) return;
+    this.kept = on;
+    for (const cb of [...this.handlers.preserve]) cb(on);
   }
   query(pred: (e: T) => boolean, o: { since?: number; limit?: number }): T[] {
     let out = this.items.filter((e) => (o.since === undefined || e.id > o.since) && pred(e));
@@ -46,13 +64,14 @@ class Ring<T extends { id: number }> {
   }
   clear() {
     this.items = [];
+    for (const cb of [...this.handlers.clear]) cb();
   }
-  on(cb: (e: T) => void) {
-    this.handlers.add(cb);
+  on: LogOn<T> = (event, cb) => {
+    this.handlers[event].add(cb);
     return () => {
-      this.handlers.delete(cb);
+      this.handlers[event].delete(cb);
     };
-  }
+  };
 }
 
 export type ConsoleLevel = "log" | "info" | "warn" | "error" | "debug";
@@ -80,7 +99,7 @@ export interface ConsoleLog {
   preserve: boolean;
   /** Rough memory estimate of the kept entries, in bytes (for the EventStore budget). */
   byteSize(): number;
-  on(event: "entry", cb: (e: ConsoleEntry) => void): () => void;
+  on: LogOn<ConsoleEntry>;
   dispose(): void;
 }
 
@@ -130,7 +149,12 @@ const ENTRY_OVERHEAD = 120;
 export function createConsoleLog(session: CdpSession, opts: { cap?: number } = {}): ConsoleLog {
   const ring = new Ring<ConsoleEntry>(opts.cap ?? CONSOLE_CAP);
   const log: ConsoleLog = {
-    preserve: false,
+    get preserve() {
+      return ring.preserve;
+    },
+    set preserve(on: boolean) {
+      ring.preserve = on;
+    },
     entries(o = {}) {
       const f = o.filter ?? {};
       const levels = f.level === undefined ? undefined : Array.isArray(f.level) ? f.level : [f.level];
@@ -139,7 +163,7 @@ export function createConsoleLog(session: CdpSession, opts: { cap?: number } = {
     },
     clear: () => ring.clear(),
     byteSize: () => ring.items.reduce((n, e) => n + ENTRY_OVERHEAD + e.text.length * 2 + (e.stack?.length ?? 0) * 2 + e.args.reduce((a, s) => a + s.length * 2, 0) + (e.source?.url.length ?? 0) * 2, 0),
-    on: (_event, cb) => ring.on(cb),
+    on: ring.on,
     dispose() {
       for (const off of offs) off();
     },
@@ -271,7 +295,7 @@ export interface NetworkLog {
   residentBodies(): { id: number; bytes: number }[];
   /** Moves the recorded texts of entry `id` to the spill store; returns the bytes freed (0 without a spill store or nothing to move). */
   spill(id: number): number;
-  on(event: "entry", cb: (e: NetworkEntry) => void): () => void;
+  on: LogOn<NetworkEntry>;
   dispose(): void;
 }
 
@@ -348,10 +372,10 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number; spil
   });
   const reset = () => {
     for (const [id, x] of extras) dropSpilled(id, x);
-    ring.clear();
     byRequest.clear();
     extras.clear();
     info.clear();
+    ring.clear();
   };
   const addFrame = (requestId: string, f: NetworkFrame) => {
     const e = byRequest.get(requestId);
@@ -369,7 +393,12 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number; spil
     ring.emit(e);
   };
   const net: NetworkLog = {
-    preserve: false,
+    get preserve() {
+      return ring.preserve;
+    },
+    set preserve(on: boolean) {
+      ring.preserve = on;
+    },
     entries(o = {}) {
       const f = o.filter ?? {};
       const text = f.text?.toLowerCase();
@@ -462,7 +491,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number; spil
       }
       return n;
     },
-    on: (_event, cb) => ring.on(cb),
+    on: ring.on,
     dispose() {
       for (const off of offs) off();
       for (const [id, x] of extras) dropSpilled(id, x);
@@ -596,6 +625,7 @@ export function createNetworkLog(session: CdpSession, opts: { cap?: number; spil
         byRequest.set(e.requestId, e);
         extras.set(e.id, x);
       }
+      for (const [e] of kept) ring.emit(e);
     }),
   ];
   return net;

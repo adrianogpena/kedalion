@@ -267,6 +267,18 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     if (events) {
       offEntries.push(events.console.on("entry", (e: unknown) => emit({ type: "console", tab: id, entry: e })));
       offEntries.push(events.network.on("entry", (e: unknown) => emit({ type: "network", tab: id, entry: e })));
+      let preserve = events.console.preserve || events.network.preserve;
+      const onPreserve = () => {
+        // Both flags are set one after the other; only a change of the tab's flag is told.
+        const on = events.console.preserve || events.network.preserve;
+        if (on === preserve) return;
+        preserve = on;
+        emit({ type: "preserve", tab: id, on });
+      };
+      for (const kind of ["console", "network"] as const) {
+        offEntries.push(events[kind].on("clear", () => emit({ type: "logsCleared", tab: id, kind })));
+        offEntries.push(events[kind].on("preserve", onPreserve));
+      }
     }
     perTab.set(id, { offs: [offCert, offPage, offClosed, ...offEntries], interceptor, session });
     for (const l of [...attachListeners]) {

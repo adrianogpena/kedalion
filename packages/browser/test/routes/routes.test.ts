@@ -333,6 +333,15 @@ describe("page routes", () => {
     await call(h, "browser.logs.clear", { tab: "t1", kind: "network" });
     await call(h, "browser.logs.preserve", { tab: "t1", kind: "console", on: true });
     expect(h.calls).toContain("net.clear");
+    const events = h.deps.service().events("t1")!;
+    expect([events.console.preserve, events.network.preserve]).toEqual([true, true]);
+  });
+
+  test("eval on a paused tab answers at once without evaluating", async () => {
+    const h = harness();
+    h.state.paused.add("t1");
+    expect(await call(h, "browser.eval", { tab: "t1", expression: "1" })).toEqual({ ok: false, type: "error", text: "page is paused at a breakpoint; use browser_debugger_eval or browser_debugger_step" });
+    expect(h.sent.filter((s) => s.method === "Runtime.evaluate")).toEqual([]);
   });
 
   test("har export writes a file", async () => {

@@ -63,6 +63,7 @@ function harness() {
   let emu: any = null;
   const pausedTabs = new Map<string, { paused: boolean; reason?: string }>();
   const logs = { console: [{ id: 1 }, { id: 2 }], network: [{ id: 7 }] };
+  const kept = { on: false };
   const svc = {
     ready: async () => {},
     list: () => tabs,
@@ -86,7 +87,7 @@ function harness() {
     setViewerShows: (t: string | null) => void shows.push(t),
     pendingDialog: (id: string) => dialogs.get(id),
     answerDialog: async (...a: unknown[]) => void answers.push(a),
-    events: (id: string) => (id === "t1" ? { console: { entries: () => logs.console }, network: { entries: () => logs.network } } : undefined),
+    events: (id: string) => (id === "t1" ? { console: { preserve: kept.on, entries: () => logs.console }, network: { preserve: kept.on, entries: () => logs.network } } : undefined),
     emulation: () => emu,
     pausedInfo: (id: string) => pausedTabs.get(id) ?? { paused: false },
     scheduleClipboardSync: () => void clipboard++,
@@ -109,6 +110,7 @@ function harness() {
     shows,
     dialogs,
     pausedTabs,
+    kept,
     activated,
     answers,
     emit: (e: BrowserEvent) => handlers.forEach((h) => h(e)),
@@ -213,7 +215,8 @@ describe("stream socket", () => {
     h.pausedTabs.set("t1", { paused: true, reason: "breakpoint" });
     const ws = connect(sockets);
     await flush();
-    expect(ws.texts().map((m) => m.type)).toEqual(["tabs", "emulation", "paused"]);
+    expect(ws.texts().map((m) => m.type)).toEqual(["tabs", "emulation", "paused", "preserve"]);
+    expect(ws.texts()[3]).toEqual({ type: "preserve", tab: "t1", on: false });
     expect(ws.texts()[1]).toEqual({ type: "emulation", tab: "t1", emulation: { preset: "phone" } });
     expect(ws.texts()[2]).toEqual({ type: "paused", tab: "t1", paused: true, reason: "breakpoint" });
   });
@@ -227,8 +230,9 @@ describe("stream socket", () => {
     const n = a.texts().length;
     send(sockets, a, { type: "activate", tab: "t2" });
     await flush();
-    expect(a.texts().slice(n).map((m) => m.type)).toEqual(["tabs", "emulation", "paused"]);
-    expect(a.texts().at(-1)).toEqual({ type: "paused", tab: "t2", paused: true, reason: "exception" });
+    expect(a.texts().slice(n).map((m) => m.type)).toEqual(["tabs", "emulation", "paused", "preserve"]);
+    expect(a.texts().at(-2)).toEqual({ type: "paused", tab: "t2", paused: true, reason: "exception" });
+    expect(a.texts().at(-1)).toEqual({ type: "preserve", tab: "t2", on: false });
     h.emit({ type: "paused", tab: "t1", paused: false });
     expect(a.texts().at(-1)).toEqual({ type: "paused", tab: "t1", paused: false });
     expect(b.texts().at(-1)).toEqual({ type: "paused", tab: "t1", paused: false });
@@ -286,6 +290,42 @@ describe("stream socket", () => {
     expect(ws.texts().find((m) => m.type === "dialog")).toEqual({ type: "dialog", tab: "t2", kind: "alert", message: "hello" });
     h.emit({ type: "console", tab: "t1", entry: { id: 99 } });
     expect(ws.texts().some((m) => m.type === "console" && m.entry.id === 99)).toBe(false);
+  });
+
+  test("each backlog follows logsCleared, on pane on and on tab switch", async () => {
+    const { sockets } = setup();
+    const ws = connect(sockets);
+    await flush();
+    const logged = () => ws.texts().filter((m) => ["logsCleared", "console", "network"].includes(m.type)).map((m) => `${m.type}:${m.kind ?? m.entry.id}`);
+    send(sockets, ws, { type: "panes", console: true, network: true });
+    const full = ["logsCleared:console", "console:1", "console:2", "logsCleared:network", "network:7"];
+    expect(logged()).toEqual(full);
+    send(sockets, ws, { type: "activate", tab: "t2" });
+    await flush();
+    send(sockets, ws, { type: "activate", tab: "t1" });
+    await flush();
+    expect(logged()).toEqual([...full, "logsCleared:console", "logsCleared:network", ...full]);
+  });
+
+  test("logsCleared needs the tab and its pane, preserve only the tab", async () => {
+    const { h, sockets } = setup();
+    h.kept.on = true;
+    const a = connect(sockets);
+    const b = connect(sockets);
+    await flush();
+    expect(a.texts().at(-1)).toEqual({ type: "preserve", tab: "t1", on: true });
+    send(sockets, a, { type: "panes", console: true });
+    const base = [a, b].map((ws) => ws.texts().length);
+    h.emit({ type: "logsCleared", tab: "t1", kind: "console" });
+    h.emit({ type: "logsCleared", tab: "t1", kind: "network" });
+    h.emit({ type: "logsCleared", tab: "t2", kind: "console" });
+    h.emit({ type: "preserve", tab: "t1", on: false });
+    h.emit({ type: "preserve", tab: "t2", on: true });
+    expect(a.texts().slice(base[0])).toEqual([
+      { type: "logsCleared", tab: "t1", kind: "console" },
+      { type: "preserve", tab: "t1", on: false },
+    ]);
+    expect(b.texts().slice(base[1])).toEqual([{ type: "preserve", tab: "t1", on: false }]);
   });
 
   test("other events are forwarded to every viewer", async () => {
