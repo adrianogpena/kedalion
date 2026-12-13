@@ -1,0 +1,33 @@
+.br-content > .br-dt-dock {
+  height: 100%;
+}
+.br-dt-dock > .nc-dock-work {
+  position: relative;
+}
+.br-dt-dock > .nc-dock-work > .nc-viewport {
+  height: 100%;
+}
+.br-dt-dock .nc-dock[hidden] {
+  display: none;
+}
+.br-dt-dock .nc-dock-bar {
+  padding-inline-start: 0;
+}
+.br-dt-dock .nc-dock-bar > .nc-devtools-tabs {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+}
+.br-dt-dock .nc-dock-body > .nc-devtools {
+  height: 100%;
+}
+.br-dt-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+}
+.br-dt-frame[hidden] {
+  display: none;
+}
