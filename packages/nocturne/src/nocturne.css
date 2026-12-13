@@ -1851,8 +1851,9 @@ header.nc-shead{padding:var(--sp-2) var(--sp-4);border-block-end:1px solid var(-
 .nc-devtools-log li[data-l="warn"]{background:var(--warn-soft);color:var(--warn)}
 .nc-devtools-log li[data-l="debug"]{color:var(--fg-faint)}
 .nc-devtools-text{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.nc-devtools-src{flex:none;border:0;background:none;color:var(--fg-faint);font:inherit;text-decoration:underline;cursor:pointer}
-.nc-devtools-src:hover{color:var(--fg)}
+.nc-devtools-src{flex:none;border:0;background:none;color:var(--fg-faint);font:inherit}
+button.nc-devtools-src{text-decoration:underline;cursor:pointer}
+button.nc-devtools-src:hover{color:var(--fg)}
 .nc-devtools-req{flex:none;color:var(--fg-faint)}
 .nc-devtools-log .nc-btn{flex:none;opacity:.5}
 .nc-devtools-log li:is(:hover,:focus-within) .nc-btn{opacity:1}
@@ -1871,6 +1872,7 @@ header.nc-shead{padding:var(--sp-2) var(--sp-4);border-block-end:1px solid var(-
 .nc-devtools-table .num{text-align:end;font-variant-numeric:tabular-nums}
 .nc-devtools-table tbody tr{cursor:pointer}
 .nc-devtools-table tbody tr:hover td{background:var(--veil-hover)}
+.nc-devtools-table tr[data-stuck] td{background:var(--warn-soft)}
 .nc-devtools-table tr[aria-current="true"] td{background:var(--veil-select)}
 .nc-devtools-table tr[aria-current="true"] td:first-child{box-shadow:inset 2px 0 0 var(--moon)}
 .nc-devtools-table tr[data-bad] td{color:var(--crit)}

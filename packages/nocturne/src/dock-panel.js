@@ -2,44 +2,72 @@
 import {load, save} from './storage.js';
 const SIZE = {right: {def: 480, min: 280}, bottom: {def: 320, min: 140}};
 // One size per axis: a width for right, a height for bottom, so switching sides never stretches the panel.
-export function initDock(host, {step = 24} = {}) {
+// min: {right, bottom} px. max: px, one number or {right, bottom}; the 70% of the host limit applies as well.
+// state: {side, size: {right, bottom}} given by the caller replaces storage.js; onChange(state) gets the new one.
+export function initDock(host, {step = 24, min, max, state, onChange} = {}) {
   const dock = host.querySelector('.nc-dock'), grip = dock.querySelector('.nc-dock-grip');
+  const ctl = new AbortController(), {signal} = ctl;
   const side = () => host.dataset.dock;
-  const max = () => Math.round((side() === 'right' ? host.clientWidth : host.clientHeight) * 0.7);
-  const clamp = (v) => Math.max(SIZE[side()].min, Math.min(max(), Math.round(v)));
-  const apply = (v, store = true) => {
-    const px = clamp(v);
+  const low = () => min?.[side()] ?? SIZE[side()].min;
+  const high = () => {
+    const len = side() === 'right' ? host.clientWidth : host.clientHeight;
+    const cap = (typeof max === 'number' ? max : max?.[side()]) ?? Infinity;
+    return Math.min(cap, len ? Math.round(len * 0.7) : Infinity);   // a host with no layout yet has no 70% limit
+  };
+  const clamp = (v) => Math.max(low(), Math.min(high(), Math.round(v)));
+  // The wanted size per side. The shown size is it, clamped: a small window never overwrites it.
+  const sizes = {};
+  for (const s of ['right', 'bottom']) sizes[s] = (state ? state.size?.[s] : load(`dock.size.${s}`)) || SIZE[s].def;
+  const show = (v) => {
+    const px = clamp(v), top = high();
     host.style.setProperty('--dock-size', px + 'px');
     grip.setAttribute('aria-orientation', side() === 'right' ? 'vertical' : 'horizontal');
-    grip.setAttribute('aria-valuenow', px); grip.setAttribute('aria-valuemin', SIZE[side()].min); grip.setAttribute('aria-valuemax', max());
-    if (store) save(`dock.size.${side()}`, px);
+    grip.setAttribute('aria-valuenow', px); grip.setAttribute('aria-valuemin', low());
+    if (Number.isFinite(top)) grip.setAttribute('aria-valuemax', top); else grip.removeAttribute('aria-valuemax');
+    return px;
   };
-  const size = () => parseFloat(host.style.getPropertyValue('--dock-size')) || SIZE[side()].def;
-  const setSide = (s) => {
-    host.dataset.dock = s; save('dock.side', s);
+  const shown = () => parseFloat(host.style.getPropertyValue('--dock-size')) || clamp(sizes[side()]);
+  const changed = () => onChange?.({side: side(), size: {...sizes}});
+  const resize = (v) => {
+    sizes[side()] = show(v);
+    if (!state) save(`dock.size.${side()}`, sizes[side()]);
+    changed();
+  };
+  const place = (s) => {
+    host.dataset.dock = s;
     for (const b of dock.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed', String(b.dataset.side === s));
-    apply(load(`dock.size.${s}`, SIZE[s].def), false);   // clamped on read: the window may be smaller than last time
+    show(sizes[s]);
   };
-  const open = (on) => { dock.hidden = !on; if (on) { apply(size(), false); dock.querySelector('.nc-dock-body').focus?.(); } };
+  const setSide = (s) => { place(s); if (!state) save('dock.side', s); changed(); };
+  const open = (on) => { dock.hidden = !on; if (on) { show(sizes[side()]); dock.querySelector('.nc-dock-body').focus?.(); } };
   dock.addEventListener('click', (e) => {
     const b = e.target.closest('[data-side],[data-dock-close]'); if (!b) return;
     if (b.dataset.side) setSide(b.dataset.side); else { open(false); host.dispatchEvent(new Event('dock-close')); }
-  });
+  }, {signal});
   grip.addEventListener('keydown', (e) => {
     const grow = side() === 'right' ? {ArrowLeft: 1, ArrowRight: -1} : {ArrowUp: 1, ArrowDown: -1};
-    if (e.key in grow) { e.preventDefault(); apply(size() + grow[e.key] * step); }
-    else if (e.key === 'Home') { e.preventDefault(); apply(SIZE[side()].min); }
-    else if (e.key === 'End') { e.preventDefault(); apply(max()); }
-  });
+    if (e.key in grow) { e.preventDefault(); resize(shown() + grow[e.key] * step); }
+    else if (e.key === 'Home') { e.preventDefault(); resize(low()); }
+    else if (e.key === 'End') { e.preventDefault(); if (Number.isFinite(high())) resize(high()); }
+  }, {signal});
+  let drag;
   grip.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     grip.setPointerCapture(e.pointerId);
-    const r = side() === 'right', start = r ? e.clientX : e.clientY, s0 = size();
-    const move = (ev) => apply(s0 - ((r ? ev.clientX : ev.clientY) - start), false);
-    const end = () => { grip.removeEventListener('pointermove', move); apply(size()); };
-    grip.addEventListener('pointermove', move); grip.addEventListener('lostpointercapture', end, {once: true});
-  });
-  new ResizeObserver(() => { if (!dock.hidden) apply(size(), false); }).observe(host);   // re-clamp when the window shrinks
-  setSide(load('dock.side', host.dataset.dock || 'bottom'));
-  return {open, setSide, toggle: () => open(dock.hidden)};
+    const r = side() === 'right';
+    drag = {r, start: r ? e.clientX : e.clientY, from: shown(), moved: false};
+  }, {signal});
+  grip.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    drag.moved = true;
+    show(drag.from - ((drag.r ? e.clientX : e.clientY) - drag.start));
+  }, {signal});
+  grip.addEventListener('lostpointercapture', () => {
+    const moved = drag?.moved; drag = null;
+    if (moved) resize(shown());
+  }, {signal});
+  const observer = new ResizeObserver(() => { if (!dock.hidden && !drag) show(sizes[side()]); });   // re-clamp when the window shrinks
+  observer.observe(host);
+  place(state ? state.side : load('dock.side', host.dataset.dock || 'bottom'));
+  return {open, setSide, toggle: () => open(dock.hidden), destroy: () => { observer.disconnect(); ctl.abort(); }};
 }
