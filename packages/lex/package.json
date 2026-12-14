@@ -2,5 +2,5 @@
   "name": "@kedalion/lex",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./*": "./src/*.ts" }
+  "exports": { ".": "./src/index.ts", "./http": "./src/http/index.ts", "./*": "./src/*.ts" }
 }

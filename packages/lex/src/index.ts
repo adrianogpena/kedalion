@@ -9,3 +9,4 @@ export { sqlLint, SQL_LINT_SEVERITY, type SqlLintCode, type SqlLintSeverity, typ
 export { formatSql, DEFAULT_FORMAT_OPTIONS, FORMAT_OPTION_META, type FormatOptionMeta, type SqlFormatOptions } from './format';
 export { sqlOutline, type SqlOutline, type SqlStatementOutline, type SqlStatementKind, type SqlStep, type SqlRead, type SqlJoin, type SqlJoinType, type SqlSetOp } from './outline';
 export { lineageGraph, lineageOf, layoutGraph, sqlNameKey, type LineageGraph, type LineageNode, type LineageEdge, type LineageNodeKind, type LineageJoin, type Layout, type LayoutBox, type LayoutPoint, type LayoutOptions } from './lineage';
+export { parseXmlQueries, spliceXmlStatement, combineXmlStatements, splitXmlStatements, applyCombinedXml, mergeXmlStatements, escapeXml, unescapeXml, type XmlQueries, type XmlQueryStatement } from './xmlQuery';
