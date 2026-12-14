@@ -1,0 +1,14 @@
+/* What the file tree adds to Nocturne's tree view. The host needs a bounded height. */
+.ex-tree-body{flex:1;min-height:0}
+.ex-nochev{flex:none;inline-size:14px}
+.ex-tree-body:focus-within .nc-tree-row:focus{outline:1px solid var(--focus);outline-offset:-1px}
+.nc-tree-row[data-git="ok"] .nc-tree-name{color:var(--ok)}
+.nc-tree-row[data-git="warn"] .nc-tree-name{color:var(--warn)}
+.nc-tree-row[data-git="err"] .nc-tree-name{color:var(--crit)}
+.nc-tree-row[data-ignored] .nc-tree-name{color:var(--fg-faint)}
+.nc-tree-end + .nc-tree-mark{margin-inline-start:var(--sp-1)}
+.ex-branch{display:inline-flex;align-items:center;gap:2px;color:var(--fg-faint);font-weight:normal;font-size:var(--t-xs)}
+.nc-tree-row .ex-branch .nc-icon{inline-size:11px;block-size:11px}
+.ex-link{color:var(--fg-faint)}
+.ex-rowload{display:flex;align-items:center;gap:var(--sp-2);padding-inline-start:calc(var(--sp-2) + var(--d,0) * var(--sp-4) + 14px);color:var(--fg-faint);font-size:var(--t-sm)}
+.ex-err{color:var(--warn);font-size:var(--t-xs)}
