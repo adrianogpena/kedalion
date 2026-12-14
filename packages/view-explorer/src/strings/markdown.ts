@@ -13,4 +13,7 @@ export const markdownStrings = {
   imageBlocked: "Blocked image",
   leavesProject: "This link leaves the project.",
   reload: "Reload",
+  htmlFiles: "HTML files",
+  exported: (path: string) => `Exported to ${path}`,
+  exportFailed: (text: string) => `Export failed: ${text}`,
 };
