@@ -10,6 +10,8 @@ export const sqlStrings = {
   runAllHint: "Run every statement of the file (Ctrl+Shift+Enter)",
   explain: "Explain",
   explainHint: "Explain the selection or the statement at the cursor",
+  format: "Format",
+  formatHint: "Format the selection, else everything (Shift+Alt+F)",
   results: "SQL results",
   log: "Log",
   cancel: "Cancel",

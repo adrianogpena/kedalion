@@ -1,4 +1,5 @@
 /** The SQL runner of a `.sql` text tab (data-ui.md L14-31): connection and Run in the toolbar, results in the bottom slot. */
+import { EditorView } from "@codemirror/view";
 import { copyText } from "@kedalion/nocturne/clipboard-copy.js";
 import "@kedalion/nocturne/data-table.js";
 import { sortRows } from "@kedalion/nocturne/data-table.js";
@@ -14,6 +15,7 @@ import type { TextContext, TextFeature, TextFeatureHandle } from "../text/seams"
 import type { ExplorerState } from "../types";
 import { type SqlClient, sqlClient, type SqlConnection } from "./client";
 import { EXPORT_ROWS, formatCopy, formatExport } from "./copy";
+import { formatView, registerSqlEditor, sqlFormatOptions } from "./editor";
 import { cellDisplay, sqlSettings } from "./format";
 import { askParams } from "./params";
 import { type PlanRow, planText, planView } from "./plan";
@@ -47,6 +49,7 @@ const ANALYSE_AFTER = 200;
 
 export function createSqlFeature(state: ExplorerState, options: SqlFeatureOptions = {}): TextFeature {
   const client = options.client ?? sqlClient;
+  registerSqlEditor(state.deps.setting);
   const peers = new Set<Peer>();
   /** Parameter values and Steps state per tab, kept over a remount. */
   const memories = new Map<string, StepsMemory>();
@@ -282,6 +285,13 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
     await runner.explain(text);
   }
 
+  /** Of the XML query view's editor when it shows, else of the tab's own. */
+  function format(): void {
+    const el = (tabRoot.querySelector(".ex-xml:not([hidden])") ?? tabRoot).querySelector<HTMLElement>(".cm-editor");
+    const view = el && EditorView.findFromDOM(el);
+    if (view) formatView(view, sqlFormatOptions(deps.setting));
+  }
+
   // --- results --------------------------------------------------------------------------------
 
   function ordered(): unknown[][] {
@@ -498,6 +508,7 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
         { id: "sql.run", label: S.run, icon: "play", primary: true, title: why ?? S.runHint, disabled: off, run: () => void start(false) },
         { id: "sql.runAll", label: S.runAll, title: why ?? S.runAllHint, disabled: off, run: () => void start(true) },
         { id: "sql.explain", label: S.explain, title: why ?? S.explainHint, disabled: off, run: () => void explain() },
+        { id: "sql.format", label: S.format, title: S.formatHint, run: format },
         { id: "sql.steps", label: T.steps, title: T.stepsHint, pressed: memory.open, run: () => openSteps(!memory.open) },
         { id: "sql.problems", label: T.problems(analysed?.problems.length ?? 0), title: T.problemsHint, run: () => openSteps(true, "problems") },
       ];

@@ -59,3 +59,13 @@
 .ex-graph-node.is-dim,.ex-graph-edge.is-dim{opacity:.3}
 .ex-graph-tip{position:absolute;display:flex;flex-direction:column;gap:var(--sp-1);max-inline-size:40ch;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-2);background:var(--s1);pointer-events:none;overflow-wrap:anywhere}
 .ex-graph-tip code{display:block;font-family:var(--font-mono)}
+/* Markers and `{n}` in a SQL editor. */
+.cm-sql-marker,.cm-sql-marker span{color:var(--fg-muted);font-style:italic}
+.cm-sql-param,.cm-sql-param span{color:var(--moon);font-weight:600}
+.cm-sql-fragment{background:color-mix(in srgb,var(--moon) 9%,transparent)}
+/* XML query files: the SQL view covers the XML editor. */
+.ex-xml{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;background:var(--code-bg)}
+.ex-xml[hidden],.ex-xml-strip[hidden],.ex-text[data-xml-view] .ex-ed{display:none}
+.ex-xml-strip{display:flex;flex:none;flex-wrap:wrap;gap:var(--sp-1);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1);font-size:var(--t-sm)}
+.ex-xml-ed{display:flex;flex:1;min-block-size:0}
+.ex-xml-ed > .cm-editor{flex:1;min-inline-size:0}
