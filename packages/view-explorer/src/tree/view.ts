@@ -63,7 +63,8 @@ export interface Tree {
   setCut(paths: string[]): void;
   collapseAll(): void;
   setShowExcluded(on: boolean): void;
-  reveal(path: string, opts?: { focus?: boolean }): Promise<void>;
+  /** `open` also expands the entry, for a folder. */
+  reveal(path: string, opts?: { focus?: boolean; open?: boolean }): Promise<void>;
   setFind(query: string, filter: boolean): Promise<void>;
   stepFind(delta: number): Promise<void>;
   edit(edit: TreeEdit | undefined): void;
@@ -437,7 +438,7 @@ export function mountTree(host: HTMLElement, state: ExplorerState, project: stri
     on,
   );
 
-  async function reveal(path: string, opts: { focus?: boolean } = {}): Promise<void> {
+  async function reveal(path: string, opts: { focus?: boolean; open?: boolean } = {}): Promise<void> {
     await ready;
     expanded.add(rootId);
     await data.load("");
@@ -455,6 +456,10 @@ export function mountTree(host: HTMLElement, state: ExplorerState, project: stri
       for (const [parent, children] of new FileNesting(patterns).nest(files, dir ? nameOfPath(dir) : rootName())) {
         if (children.has(name)) expanded.add(nodeId(project, join(dir, parent)));
       }
+    }
+    if (opts.open && parts.length) {
+      expanded.add(nodeId(project, parts.join("/")));
+      await data.load(parts.join("/"));
     }
     if (dead) return;
     persist();

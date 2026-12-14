@@ -35,7 +35,7 @@ export interface Sidebar {
   /** `explorer.collapseAll`. */
   collapseAll(): void;
   /** Selects an entry. `auto` (`explorer.autoReveal`) never changes the shown project, the find or the collapsed state. */
-  reveal(ref: FileRef, opts?: { auto?: boolean; focus?: boolean }): Promise<void>;
+  reveal(ref: FileRef, opts?: { auto?: boolean; focus?: boolean; open?: boolean }): Promise<void>;
   /** Shows a panel in place of the focused tree; undefined removes it. */
   cover(panel?: HTMLElement): void;
   addProject(): Promise<void>;
@@ -204,7 +204,7 @@ export function mountSidebar(host: HTMLElement, work: HTMLElement, state: Explor
     if (ui.state.get().collapsed) ui.patch({ collapsed: false });
   };
 
-  async function reveal(ref: FileRef, { auto = false, focus = false } = {}): Promise<void> {
+  async function reveal(ref: FileRef, { auto = false, focus = false, open = false } = {}): Promise<void> {
     await starting;
     if (dead || !listed().some((p) => p.id === ref.project)) return;
     const paneOf = () => panes.find((p) => p.project?.id === ref.project);
@@ -216,7 +216,7 @@ export function mountSidebar(host: HTMLElement, work: HTMLElement, state: Explor
     if (!pane || (auto && pane.finding())) return;
     // The filter can hide the entry.
     pane.closeFind(false);
-    await pane.tree?.reveal(ref.path, { focus });
+    await pane.tree?.reveal(ref.path, { focus, open });
   }
 
   empty.addEventListener("click", (e) => {

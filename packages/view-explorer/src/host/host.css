@@ -1,0 +1,11 @@
+.ex-root { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sh-view:has(> .ex-root) { height: 100%; }
+.ex-host { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.ex-host > .ex-split { flex: 1; min-height: 0; }
+.ex-main { display: flex; min-width: 0; min-height: 0; }
+.ex-compare { width: min(1100px, 92vw); height: 80vh; padding: 0; }
+.ex-compare[open] { display: flex; flex-direction: column; }
+.ex-compare header { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.ex-compare header h2 { margin: 0; font-size: 1em; }
+.ex-compare header button { margin-left: auto; }
+.ex-compare-body { flex: 1; min-height: 0; overflow: auto; }
