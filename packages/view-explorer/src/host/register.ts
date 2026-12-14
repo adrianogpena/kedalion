@@ -6,7 +6,7 @@ import { registerView } from "../../../ui/src/core/registry";
 import { go } from "../../../ui/src/core/router";
 import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { onTopic, popout } from "../../../ui/src/core/socket";
-import { registerExplorerSettings } from "../settings";
+import { registerExplorerSettings, registerTerminalSettings } from "../settings";
 import { hostStrings as S } from "../strings/host";
 import { registerExplorerAsks } from "./asks";
 import { createExplorer, type ExplorerHost, type ExplorerHostOptions } from "./view";
@@ -28,6 +28,7 @@ export function registerExplorerView(options: ExplorerHostOptions = {}): () => v
 
   const offs = [
     registerExplorerSettings(),
+    registerTerminalSettings(),
     registerExplorerAsks(() => explorer?.state),
     onTopic("windows", (data) => {
       popped = new Set(Array.isArray(data) ? data.map((w) => (w as { view?: unknown } | null)?.view) : []);

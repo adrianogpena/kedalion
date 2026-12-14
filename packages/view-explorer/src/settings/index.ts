@@ -18,3 +18,4 @@ export function registerExplorerSettings(deps: ExplorerSettingsDeps = {}): () =>
     for (const o of offs) o();
   };
 }
+export { registerTerminalSettings, TERMINAL_KEYS, TERMINAL_PAGE, type TerminalSettingsDeps } from "./terminal";

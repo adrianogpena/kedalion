@@ -1,0 +1,5 @@
+.tset-list { display: grid; gap: 8px; min-width: 0; }
+.tset-line { display: flex; gap: 8px; align-items: center; }
+.tset-main { display: grid; gap: 2px; margin-right: auto; min-width: 0; }
+.tset-main code { overflow-wrap: anywhere; }
+.tset-path { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; gap: 8px; align-items: center; }
