@@ -91,7 +91,7 @@ export function builtInKinds(services: TabServices, recent: Recent): Partial<Rec
         ...view,
         editor: () => shownEditor(host, text),
         // The Markdown view is inside the frame, which passes its menu through.
-        command: (name) => markdownCommand(ctx, result, name, markdown),
+        command: (name) => (name.startsWith("sql.") ? text?.command(name) : markdownCommand(ctx, result, name, markdown)),
         find: () => markdown?.find() ?? false,
       };
       return result;

@@ -57,7 +57,7 @@ const full = {
 describe("page", () => {
   test("registers every key of the group", () => {
     expect(settingsPages.get().some((p) => p.id === TERMINAL_PAGE)).toBe(true);
-    expect([...TERMINAL_KEYS] as string[]).toEqual(Object.keys(terminalGroup.terminal.shape).map((k) => `terminal.${k}`));
+    expect([...TERMINAL_KEYS] as string[]).toEqual(Object.keys(terminalGroup.shape).map((k) => `terminal.${k}`));
     for (const k of TERMINAL_KEYS) {
       expect(pageOf(k)).toBe(TERMINAL_PAGE);
       expect(rowExtras[k]!.description).toBeTruthy();

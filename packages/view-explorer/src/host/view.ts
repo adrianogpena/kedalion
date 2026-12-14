@@ -10,11 +10,15 @@ import { onTopic } from "../../../ui/src/core/socket";
 import { ask, notify } from "../../../ui/src/core/services";
 import { createFileActions } from "../actions/files";
 import { call, stream } from "../api";
+import { createCurlFeature, type CurlFeatureOptions } from "../curl/feature";
 import { createTreeDnd } from "../dnd/tree-dnd";
+import { richEditor } from "../markdown/rich/editor";
 import { createPathBar, createRecent } from "../nav";
 import { mountPanes } from "../panes";
 import { createQuickOpen, createSearchPanel, type SearchPanel } from "../search";
 import { mountSidebar, type Sidebar } from "../sidebar";
+import { createSqlFeature, type SqlFeatureOptions } from "../sql/feature";
+import { createXmlQueryFeature } from "../sql/xml";
 import { createExplorerState } from "../state/persist";
 import { watchTerminals } from "../terminal/watch";
 import { type UiStateIo, uiStateIo } from "../state/ui";
@@ -26,7 +30,7 @@ import { type CommandTarget, registerExplorerCommands } from "./commands";
 import { openCompare } from "./compare";
 import { builtInKinds } from "./content";
 import { openInbound, parseInbound } from "./inbound";
-import { mountKind, type TabServices } from "./kinds";
+import { currentRichEditor, mountKind, registerRichEditor, registerTextFeature, type TabServices } from "./kinds";
 import { autoReveal, createTabMarks } from "./reactions";
 import "./host.css";
 
@@ -34,6 +38,8 @@ export interface ExplorerHostOptions {
   /** Tests pass fakes. */
   deps?: StateDeps;
   io?: UiStateIo;
+  sql?: SqlFeatureOptions;
+  curl?: CurlFeatureOptions;
   /** Brings the Browser view forward after "Open in Kedalion browser". */
   showBrowser?(): void;
 }
@@ -107,6 +113,10 @@ export function createExplorer(doc: Document, options: ExplorerHostOptions = {})
 
   function build(): void {
     body.replaceChildren();
+    // Before the panes: a tab reads the features when it is mounted.
+    const sql = createSqlFeature(state, options.sql);
+    offs.push(registerTextFeature(sql), registerTextFeature(createXmlQueryFeature(state, sql)), registerTextFeature(createCurlFeature(state, options.curl)));
+    if (!currentRichEditor()) offs.push(registerRichEditor(richEditor));
     const work = doc.createElement("div");
     work.className = "ex-main";
 

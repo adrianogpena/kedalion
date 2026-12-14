@@ -5,7 +5,7 @@ import { effectiveBindings, type KeyCommand } from "../../../ui/src/keys/binding
 import { useDom } from "../../../ui/test/dom";
 import { registerExplorerAsks } from "../../src/host/asks";
 import { openInbound, parseInbound } from "../../src/host/inbound";
-import { registerRichEditor, registerTabKind } from "../../src/host/kinds";
+import { registerTabKind } from "../../src/host/kinds";
 import type { ExplorerHost } from "../../src/host/view";
 import type { ExplorerState, FileRef } from "../../src/types";
 import { fakeServer } from "../integration/fake-server";
@@ -55,10 +55,7 @@ describe("commands", () => {
     expect(command("explorer.markdown.italic").when!()).toBe(false);
     explorer.state.workspace.openFile({ project: "p1", path: "a.md" });
     expect(command("explorer.markdown.toggleSource").when!()).toBe(true);
-    expect(command("explorer.markdown.italic").when!()).toBe(false);
-    const off = registerRichEditor(() => ({ headings: () => [], destroy: () => {} }));
     expect(command("explorer.markdown.italic").when!()).toBe(true);
-    off();
     expect(command("explorer.sql.format").when!()).toBe(false);
   });
 

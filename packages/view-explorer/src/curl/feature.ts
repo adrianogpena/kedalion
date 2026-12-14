@@ -197,7 +197,7 @@ function mountCurl(state: ExplorerState, ctx: TextContext, shared: Shared, memor
     if (all) return curlCommands(text);
     const selection = shared.views.get(tabId)?.state.selection.main;
     if (selection && !selection.empty) return curlCommands(text).filter((c) => c.from < selection.to && c.to > selection.from);
-    const at = curlAt(text, cursor());
+    const at = curlAt(text, cursor()) ?? curlCommands(text)[0];
     return at ? [at] : [];
   }
 

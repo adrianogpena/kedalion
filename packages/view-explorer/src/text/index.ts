@@ -56,6 +56,8 @@ export interface TextTabOptions {
 
 export interface TextTabView extends TabView {
   editor(): Editor | undefined;
+  /** Runs a feature's toolbar action by its id. */
+  command(id: string): void;
 }
 
 const fmtSize = (n: number): string => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -331,17 +333,19 @@ export function mountTextTab(state: ExplorerState, host: HTMLElement, tab: Tab<R
     if (at.dataset.s === "enc") menuAt(at, S.encoding, ENCODINGS.map(([id, label]) => entry(label, meta.encoding === id, () => buffer.setEncoding(id))));
     else menuAt(at, S.eol, EOLS.map((eol) => entry(eol, meta.eol === eol, () => buffer.setEol(eol))));
   });
+  function command(id: string): void {
+    for (const { handle } of mounted.values()) {
+      const action = handle.actions?.().find((a) => a.id === id);
+      if (action) return void (action.disabled || action.run());
+    }
+  }
   toolbar.addEventListener("change", (e) => {
     const el = e.target as HTMLSelectElement;
     if (el.id === `ex-syn-${tabId}`) buffer.setLang(el.value);
   });
   toolbar.addEventListener("click", (e) => {
     const id = (e.target as Element).closest<HTMLElement>("button[data-act]")?.dataset.act;
-    if (id === undefined) return;
-    for (const { handle } of mounted.values()) {
-      const action = handle.actions?.().find((a) => a.id === id);
-      if (action) return action.run();
-    }
+    if (id !== undefined) command(id);
   });
   center.addEventListener("click", (e) => {
     if ((e.target as Element).closest('[data-act="retry"]')) void buffer.reload();
@@ -377,6 +381,7 @@ export function mountTextTab(state: ExplorerState, host: HTMLElement, tab: Tab<R
 
   return {
     editor: () => editor,
+    command,
     focus: () => (editor && !edHost.hidden ? editor.focus() : center.querySelector<HTMLElement>("button")?.focus()),
     shown: (visible) => void (visible && takeLine()),
     menu: () => [

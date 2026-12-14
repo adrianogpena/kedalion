@@ -51,6 +51,8 @@ function setup(opts: Partial<MarkdownTabOptions> & { settings?: Record<string, u
     text: signal(TEXT),
     ref: signal({ project: "p", path: "docs/readme.md" }),
     meta: signal(undefined),
+    banner: signal(undefined),
+    error: signal(undefined),
     reload: async () => true,
   };
   const ui = { state: signal({ markdownMode: {} as Record<string, "rich" | "source"> }), patch: (p: object) => ui.state.set({ ...ui.state.get(), ...p }) };
