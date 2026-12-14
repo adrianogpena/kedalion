@@ -1,14 +1,61 @@
 /* The SQL runner under a text tab: bar, result grid or plan, and the log. */
 .ex-sql{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;font-size:var(--t-sm)}
 .ex-sql-bar,.ex-sql-held{display:flex;align-items:center;flex:none;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1)}
-.ex-sql-held[hidden],.ex-sql-error[hidden]{display:none}
+.ex-sql[hidden],.ex-sql-held[hidden],.ex-sql-error[hidden]{display:none}
 .ex-sql-error{margin:0;padding:var(--sp-2) var(--sp-3);border-block-end:1px solid var(--line);color:var(--crit)}
 .ex-sql-body{display:flex;flex:1;min-block-size:0}
 .ex-sql-result{display:flex;flex-direction:column;flex:2;min-inline-size:0;min-block-size:0}
 .ex-sql-result > nc-data-table{display:flex;flex-direction:column;flex:1;min-block-size:0}
 .ex-sql-result > nc-data-table[hidden],.ex-sql-plan[hidden]{display:none}
-.ex-sql-plan{flex:1;margin:0;overflow:auto;padding:var(--sp-3);font-family:var(--font-mono)}
+.ex-sql-plan{flex:1;margin:0;overflow:auto;padding:var(--sp-2) var(--sp-3)}
+.ex-plan td{font-family:var(--font-mono);white-space:pre}
+.ex-plan tr[data-hot="true"] td{color:var(--warn)}
 .ex-sql-log{flex:1;min-inline-size:0;margin:0;overflow:auto;padding:var(--sp-2) var(--sp-3);border-inline-start:1px solid var(--line);list-style:none;font-family:var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .ex-sql-log li[data-tone="info"]{color:var(--fg-muted)}
 .ex-sql-log li[data-tone="warn"]{color:var(--warn)}
 .ex-sql-log li[data-tone="err"]{color:var(--crit)}
+/* Parameter dialog. */
+.ex-params-dialog .nc-dialog-body{display:flex;flex-direction:column;gap:var(--sp-3)}
+.ex-params-dialog p{margin:0}
+/* Steps: head, per-tab filter row, then the list or the graph. */
+.ex-steps{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;font-size:var(--t-sm)}
+.ex-steps[hidden],.ex-steps [hidden],.ex-steps-top:empty{display:none}
+.ex-steps-head,.ex-steps-top,.ex-graph-bar{display:flex;align-items:center;flex:none;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1)}
+.ex-steps-tabs{display:flex;gap:var(--sp-1)}
+.ex-steps-tab{display:flex;align-items:center;gap:var(--sp-1);padding:var(--sp-1) var(--sp-2);border:0;border-block-end:2px solid transparent;background:none;color:var(--fg-muted);font:inherit;cursor:pointer}
+.ex-steps-tab[aria-selected="true"]{border-block-end-color:var(--moon);color:var(--fg)}
+.ex-steps-list{flex:1;min-block-size:0;overflow:auto;padding:var(--sp-2) var(--sp-3)}
+.ex-steps-list code{font-family:var(--font-mono);overflow-wrap:anywhere}
+.ex-steps-none{padding:var(--sp-3)}
+.ex-step-group,.ex-step-name{padding:0;border:0;background:none;color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
+.ex-step-group{display:block;margin-block:var(--sp-2);color:var(--fg-muted)}
+.ex-step{display:flex;flex-direction:column;gap:var(--sp-1);margin-block-end:var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-2);background:var(--s1)}
+.ex-step[data-active="true"]{border-color:var(--moon)}
+.ex-step-head,.ex-step-flags{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
+.ex-step-row{display:grid;grid-template-columns:10ch 1fr;gap:var(--sp-2)}
+.ex-step-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-3);min-inline-size:0}
+.ex-step-value code[data-cte="true"]{color:var(--moon)}
+.ex-step-join{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-2);inline-size:100%}
+.ex-problem{display:flex;align-items:baseline;gap:var(--sp-3);inline-size:100%;padding:var(--sp-1) var(--sp-2);border:0;border-radius:var(--r-1);background:none;color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.ex-problem:hover{background:var(--veil-hover)}
+.ex-problem-text{flex:1}
+.ex-param-detail{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-1);padding-inline-start:var(--sp-5)}
+.ex-steps-graph{display:flex;flex-direction:column;flex:1;min-block-size:0}
+.ex-graph-canvas{position:relative;flex:1;min-block-size:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+.ex-graph-empty{padding:var(--sp-3)}
+.ex-graph-svg{display:block;inline-size:100%;block-size:100%}
+.ex-graph-box{fill:var(--s1);stroke:var(--line)}
+.ex-graph-node[data-kind="cte"] .ex-graph-box{stroke:var(--moon)}
+.ex-graph-node[data-kind="main"] .ex-graph-box,.ex-graph-node[data-kind="target"] .ex-graph-box{stroke:var(--fg-muted);stroke-width:2}
+.ex-graph-node[data-link="true"]{cursor:pointer}
+.ex-graph-label{fill:var(--fg);font-family:var(--font-mono);font-size:12px}
+.ex-graph-tag{fill:none;stroke:var(--line)}
+.ex-graph-tag-text,.ex-graph-join{fill:var(--fg-muted);font-size:10px}
+.ex-graph-edge path{fill:none;stroke:var(--fg-muted);stroke-width:1.2}
+.ex-graph-edge[data-outer="true"] path{stroke-dasharray:4 3}
+.ex-graph-edge.is-hot path{stroke:var(--moon);stroke-width:2}
+.ex-graph-arrow{fill:var(--fg-muted)}
+.ex-graph-dot{fill:var(--warn)}
+.ex-graph-node.is-dim,.ex-graph-edge.is-dim{opacity:.3}
+.ex-graph-tip{position:absolute;display:flex;flex-direction:column;gap:var(--sp-1);max-inline-size:40ch;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-2);background:var(--s1);pointer-events:none;overflow-wrap:anywhere}
+.ex-graph-tip code{display:block;font-family:var(--font-mono)}

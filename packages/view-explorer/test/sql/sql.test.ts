@@ -95,7 +95,7 @@ function setup(text: string, opts: { settings?: Record<string, unknown>; lines?:
   const feature = createSqlFeature(state, { client, copy: async (t) => (copied.push(t), true) });
   const ctx = {
     tabId: "t1",
-    buffer: { ref: signal({ project: "p", path: "q.sql" }) },
+    buffer: { ref: signal({ project: "p", path: "q.sql" }), text: signal(text) },
     editor,
     bottom: { el: bottom, open: (on: boolean) => void (bottom.hidden = !on) },
     refresh: () => {},

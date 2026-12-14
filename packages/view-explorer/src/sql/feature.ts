@@ -9,18 +9,23 @@ import { splitStatements, statementAt } from "../../../lex/src/statements";
 import { go } from "../../../ui/src/core/router";
 import { baseName } from "../actions/paths";
 import { sqlStrings as S } from "../strings/sql";
+import { stepsStrings as T } from "../strings/steps";
 import type { TextContext, TextFeature, TextFeatureHandle } from "../text/seams";
 import type { ExplorerState } from "../types";
 import { type SqlClient, sqlClient, type SqlConnection } from "./client";
 import { EXPORT_ROWS, formatCopy, formatExport } from "./copy";
 import { cellDisplay, sqlSettings } from "./format";
+import { askParams } from "./params";
+import { type PlanRow, planText, planView } from "./plan";
+import { lineOf, lineStarts } from "./problems";
 import { createSqlRunner, type SqlRunner, type Transaction } from "./runner";
+import { analyse, type Analysis, mountSteps, type StepsMemory, stepsMemory, type StepsTab } from "./steps";
 import "./sql.css";
 
 export interface SqlFeatureOptions {
   client?: SqlClient;
   copy?(text: string): Promise<boolean>;
-  /** The `{n}` values of a run; undefined cancels it. */
+  /** The `{n}` values of a run; undefined cancels it. Without it the value dialog asks. */
   params?(tabId: string, text: string): Promise<Record<number, string> | undefined>;
 }
 
@@ -37,14 +42,22 @@ interface Table extends HTMLElement {
 type Row = { id: number; cells: unknown[] };
 
 const MANAGE = "::manage";
+/** How long typing rests before the SQL is analysed again. */
+const ANALYSE_AFTER = 200;
 
 export function createSqlFeature(state: ExplorerState, options: SqlFeatureOptions = {}): TextFeature {
   const client = options.client ?? sqlClient;
   const peers = new Set<Peer>();
+  /** Parameter values and Steps state per tab, kept over a remount. */
+  const memories = new Map<string, StepsMemory>();
   return {
     id: "sql",
     matches: (file) => file.language === "sql",
-    mount: (ctx) => mountSql(state, ctx, client, peers, options),
+    mount(ctx) {
+      let memory = memories.get(ctx.tabId);
+      if (!memory) memories.set(ctx.tabId, (memory = stepsMemory()));
+      return mountSql(state, ctx, client, peers, memory, options);
+    },
   };
 }
 
@@ -54,7 +67,7 @@ function age(status: Transaction | undefined, now: number): string {
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
-function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, peers: Set<Peer>, options: SqlFeatureOptions): TextFeatureHandle {
+function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, peers: Set<Peer>, memory: StepsMemory, options: SqlFeatureOptions): TextFeatureHandle {
   const { deps, ui, projects, names } = state;
   const { buffer, editor, tabId, bottom } = ctx;
   const doc = bottom.el.ownerDocument;
@@ -78,7 +91,7 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
   root.innerHTML = `<div class="ex-sql-bar" role="toolbar" aria-label="${S.results}"></div>
     <p class="ex-sql-error" role="alert" hidden></p>
     <div class="ex-sql-held" hidden></div>
-    <div class="ex-sql-body"><div class="ex-sql-result"><nc-data-table label="${S.results}" hidden></nc-data-table><pre class="ex-sql-plan" hidden></pre></div>
+    <div class="ex-sql-body"><div class="ex-sql-result"><nc-data-table label="${S.results}" hidden></nc-data-table><div class="ex-sql-plan" hidden></div></div>
     <ol class="ex-sql-log" role="log" aria-label="${S.log}"></ol></div>`;
   bottom.el.append(root);
   const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
@@ -145,9 +158,68 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
 
   // --- running --------------------------------------------------------------------------------
 
+  /** Results and Steps share the bottom slot. */
+  function layout(): void {
+    root.hidden = memory.open || !shown;
+    steps.el.hidden = !memory.open;
+    bottom.open(shown || memory.open);
+  }
+
+  /** The results; a run closes Steps. */
   function show(on: boolean): void {
     shown = on;
-    bottom.open(on);
+    if (on) memory.open = false;
+    layout();
+    if (on) ctx.refresh();
+  }
+
+  // --- steps ----------------------------------------------------------------------------------
+
+  let analysed: Analysis | undefined;
+  function analysis(): Analysis {
+    const text = editor.getValue();
+    if (analysed?.text !== text) analysed = analyse(text);
+    return analysed;
+  }
+
+  const cursorOffset = () => {
+    const { ranges, main } = editor.scrollState();
+    return ranges[main]?.[1] ?? 0;
+  };
+
+  function drawSteps(at = cursorOffset()): void {
+    if (memory.open) steps.update(analysis(), at);
+  }
+
+  function openSteps(on: boolean, tab?: StepsTab): void {
+    memory.open = on;
+    layout();
+    if (tab) steps.select(tab);
+    drawSteps();
+    ctx.refresh();
+  }
+
+  const steps = mountSteps(doc, {
+    memory,
+    onClose: () => openSteps(false),
+    onJump(from) {
+      const starts = lineStarts(editor.getValue());
+      const line = lineOf(starts, from);
+      editor.reveal(line, from - starts[line - 1]! + 1);
+      drawSteps(from);
+    },
+  });
+  bottom.el.append(steps.el);
+
+  let pause: ReturnType<typeof setTimeout> | undefined;
+  function edited(): void {
+    clearTimeout(pause);
+    pause = setTimeout(() => {
+      const before = analysed?.problems.length;
+      analysis();
+      drawSteps();
+      if (analysed!.problems.length !== before) ctx.refresh();
+    }, ANALYSE_AFTER);
   }
 
   /** The selection, else the statement at the cursor. */
@@ -159,10 +231,22 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
     return statementAt(value, head!)?.text ?? "";
   }
 
+  const closed = new AbortController();
+  let asking = false;
+
   /** Markers and `{n}` first; undefined when cancelled or refused. */
   async function resolve(text: string): Promise<string | undefined> {
-    if (!sqlParams(text).length && !sqlMarkers(text).length) return text;
-    const values = options.params ? await options.params(tabId, text) : {};
+    const params = sqlParams(text);
+    if (!params.length && !sqlMarkers(text).length) return text;
+    let values: Record<number, string> | undefined = memory.values;
+    if (params.length) {
+      if (asking) return undefined;
+      asking = true;
+      values = await (options.params ? options.params(tabId, text) : askParams(doc, params, memory.values, closed.signal));
+      asking = false;
+      if (values) Object.assign(memory.values, values);
+      drawSteps();
+    }
     if (!values || destroyed) return undefined;
     const out = resolveMarkers(text, values);
     if (out.error === undefined) return out.sql;
@@ -177,7 +261,7 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
     if (blocked()) return;
     const connection = run.connection!.id;
     const text = await resolve(all ? editor.getValue() : currentText());
-    if (text === undefined) return;
+    if (text === undefined || blocked() || run.connection?.id !== connection) return;
     const statements = all ? splitStatements(text) : text.trim() ? [text] : [];
     if (!statements.length) return;
     const risky = settings().confirmDestructive ? statements.flatMap(destructiveStatements) : [];
@@ -193,7 +277,7 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
   async function explain(): Promise<void> {
     if (blocked()) return;
     const text = await resolve(currentText());
-    if (!text?.trim()) return;
+    if (!text?.trim() || blocked()) return;
     show(true);
     await runner.explain(text);
   }
@@ -205,7 +289,15 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
     return at < 0 ? run.rows : (sortRows(run.rows, (r: unknown[]) => r[at], sort!.dir) as unknown[][]);
   }
 
+  const planRows = () => (run.plan?.rows ?? []) as unknown as PlanRow[];
+
   async function copy(): Promise<void> {
+    if (run.plan) {
+      if (!planRows().length) return;
+      if (await copyOut(planText(planRows()))) runner.log(T.planCopied, "ok");
+      else runner.log(S.copyFailed, "err");
+      return;
+    }
     if (!run.columns || !run.rows.length) return;
     const selected = new Set(table.selection);
     // Selection keys are positions in the received rows; the copy follows the shown order.
@@ -258,18 +350,22 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
   let lines: unknown;
   let result = -1;
   let count = -1;
+  let plan: unknown;
 
   function draw(): void {
     if (destroyed) return;
     // A pending transaction opens the results of every SQL tab on its connection.
-    if ((run.status?.pending && !shown) || (run.heldStatus?.pending && !shown)) show(true);
+    if ((run.status?.pending && !shown) || (run.heldStatus?.pending && !shown)) {
+      shown = true;
+      layout();
+    }
 
     const hasRows = !!run.columns && !run.plan;
     const busy = run.running || run.explaining;
     const pending = !!run.status?.pending;
     const view = html`<span class="ex-sql-name">${run.connection?.name ?? S.pickConnection}</span
       >${pending ? html`<span class="nc-badge nc-tone-warn" data-age></span>` : ""}<span class="ex-grow"></span
-      >${run.running ? button("cancel", S.cancel) : ""}${button("copy", table.selection?.length ? S.copySelected : S.copy, !run.rows.length || !!run.plan)}${button("csv", S.exportCsv, !hasRows || run.running)}${button("json", S.exportJson, !hasRows || run.running)}${button("commit", S.commit, !pending || busy)}${button("rollback", S.rollback, !pending || busy)}${button("disconnect", S.disconnect, !run.status?.connected)}${button("close", S.close)}`;
+      >${run.running ? button("cancel", S.cancel) : ""}${button("copy", table.selection?.length ? S.copySelected : S.copy, run.plan ? !run.plan.rows.length : !run.rows.length)}${button("csv", S.exportCsv, !hasRows || run.running)}${button("json", S.exportJson, !hasRows || run.running)}${button("commit", S.commit, !pending || busy)}${button("rollback", S.rollback, !pending || busy)}${button("disconnect", S.disconnect, !run.status?.connected)}${button("close", S.close)}`;
     if (bar !== (bar = String(view))) render($(".ex-sql-bar"), view);
 
     const heldView = run.held
@@ -290,7 +386,10 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
 
     table.hidden = !hasRows;
     $(".ex-sql-plan").hidden = !run.plan;
-    $(".ex-sql-plan").textContent = run.plan?.text ?? "";
+    if (plan !== run.plan) {
+      plan = run.plan;
+      render($(".ex-sql-plan"), run.plan ? planView(planRows()) : html``);
+    }
     if (run.columns && result !== run.result) {
       sort = null;
       count = -1;
@@ -366,6 +465,10 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
   select.addEventListener("change", () => pick(select.value));
   select.addEventListener("focus", () => void load());
 
+  const onCursor = (e: Event) => {
+    if (memory.open && (e.target as Element).closest(".cm-editor")) drawSteps();
+  };
+
   // Before the editor's own keys.
   const tabRoot = bottom.el.closest<HTMLElement>(".ex-text") ?? bottom.el.parentElement!;
   const onKey = (e: KeyboardEvent) => {
@@ -375,11 +478,15 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
     void start(e.shiftKey);
   };
   tabRoot.addEventListener("keydown", onKey, true);
+  tabRoot.addEventListener("keyup", onCursor);
+  tabRoot.addEventListener("pointerup", onCursor);
   const onFocus = () => void runner.refreshStatus();
   doc.defaultView!.addEventListener("focus", onFocus);
 
-  const offs = [ui.state.subscribe(sync), buffer.ref.subscribe(sync)];
+  const offs = [ui.state.subscribe(sync), buffer.ref.subscribe(sync), buffer.text.subscribe(edited)];
+  analysis();
   sync();
+  if (memory.open) openSteps(true);
   void load();
 
   return {
@@ -391,10 +498,16 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
         { id: "sql.run", label: S.run, icon: "play", primary: true, title: why ?? S.runHint, disabled: off, run: () => void start(false) },
         { id: "sql.runAll", label: S.runAll, title: why ?? S.runAllHint, disabled: off, run: () => void start(true) },
         { id: "sql.explain", label: S.explain, title: why ?? S.explainHint, disabled: off, run: () => void explain() },
+        { id: "sql.steps", label: T.steps, title: T.stepsHint, pressed: memory.open, run: () => openSteps(!memory.open) },
+        { id: "sql.problems", label: T.problems(analysed?.problems.length ?? 0), title: T.problemsHint, run: () => openSteps(true, "problems") },
       ];
     },
     destroy() {
       destroyed = true;
+      closed.abort();
+      clearTimeout(pause);
+      tabRoot.removeEventListener("keyup", onCursor);
+      tabRoot.removeEventListener("pointerup", onCursor);
       for (const off of offs) off();
       clearInterval(tick);
       tabRoot.removeEventListener("keydown", onKey, true);
@@ -406,6 +519,7 @@ function mountSql(state: ExplorerState, ctx: TextContext, client: SqlClient, pee
         if (![...peers].some((p) => p.runner.state.connection?.id === connection.id)) deps.notify.notice(S.stillPending(connection.name));
       }
       root.remove();
+      steps.el.remove();
       select.remove();
     },
   };
