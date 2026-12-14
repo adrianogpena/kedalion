@@ -1,0 +1,15 @@
+/* The viewer frame and its binary viewers; Nocturne's file-viewer classes do the rest. */
+.ex-view,.ex-view-src,.ex-view-pre,.ex-view-body{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0}
+.ex-view [hidden]{display:none}
+.ex-view > .ex-toolbar{display:flex;align-items:center;flex:none;padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1)}
+.ex-view-wait{margin:auto;color:var(--fg-muted)}
+.ex-view-body .ex-banners{flex:none}
+.ex-view-body .ex-banners > .nc-banner{margin:0;border-radius:0}
+.ex-view-body > .ex-image{flex:1;min-block-size:0;block-size:auto;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.ex-image img[data-unsized]{inline-size:100%;block-size:100%}
+.ex-media{display:grid;flex:1;place-content:center;justify-items:center;gap:var(--sp-3);min-block-size:0;background:var(--sunk)}
+.ex-media video{max-inline-size:80%;min-block-size:160px;background:var(--sunk)}
+.ex-strip{display:flex;flex:none;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line)}
+.ex-font-input{flex:1}
+.ex-scroll{flex:1;min-block-size:0;overflow:auto;padding:var(--sp-4)}
+.ex-hex{flex:1;min-block-size:0;overflow:auto;padding:var(--sp-3)}
