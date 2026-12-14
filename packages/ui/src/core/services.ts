@@ -1,7 +1,8 @@
 import { coreStrings } from "../strings/core";
 
 export type Action = { label: string; run: () => void };
-export type ToastOptions = { key?: string; level: "info" | "error"; text: string; action?: Action };
+/** `progress` needs a `key`: no timeout and a bar, moving while `total` is unknown. */
+export type ToastOptions = { key?: string; level: "info" | "error"; text: string; action?: Action; progress?: { done?: number; total?: number } };
 /** `required` (default true) keeps OK disabled while the text is empty. */
 export type TextInput = { value?: string; multiline?: boolean; label?: string; required?: boolean };
 export type ConfirmOptions = {
@@ -19,10 +20,21 @@ export type ConfirmOptions = {
   signal?: AbortSignal;
 };
 export type ConfirmResult = { ok: boolean; value?: string; choice?: "alt" };
-export type FileOptions = { mode: "open" | "save" | "folder"; purpose?: string; start?: string; title?: string };
+/** `extensions` without the dot; empty matches every file ("All files"). */
+export type FileFilter = { label: string; extensions: string[] };
+export type FileOptions = {
+  mode: "open" | "save" | "folder";
+  purpose?: string;
+  start?: string;
+  title?: string;
+  /** Default file name in save mode; its base name is selected. */
+  name?: string;
+  filters?: FileFilter[];
+};
 
 export type Notify = {
   toast(opts: ToastOptions): void;
+  dismissToast?(key: string): void;
   notice(text: string): void;
   errorBar(key: string, text: string | undefined, action?: Action): void;
 };
@@ -37,10 +49,14 @@ function missing(what: string): void {
   console.warn(`${coreStrings.notProvided} (${what})`);
 }
 
-export const notify: Notify = {
+export const notify: Required<Notify> = {
   toast(opts) {
     if (slots.notify) slots.notify.toast(opts);
     else missing("notify.toast");
+  },
+  dismissToast(key) {
+    if (slots.notify) slots.notify.dismissToast?.(key);
+    else missing("notify.dismissToast");
   },
   notice(text) {
     if (slots.notify) slots.notify.notice(text);

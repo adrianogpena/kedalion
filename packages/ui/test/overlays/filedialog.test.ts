@@ -168,6 +168,38 @@ test("save mode commits a replace once confirmed and a new name without asking",
   expect(asked).toEqual([]);
 });
 
+test("open mode filters files, keeps folders and offers the filter choice", async () => {
+  entries = [...entries, { name: "a.HAR", kind: "file" }];
+  const filters = [{ label: "HAR", extensions: ["har"] }, { label: "All files", extensions: [] }];
+  void openFileDialog(root, { mode: "open", filters }, confirm);
+  await loaded();
+  expect(rows()).toEqual([".hid", "docs", "a.HAR"]);
+  const select = q<HTMLSelectElement>('[data-role="filter"]');
+  select.value = "1";
+  select.dispatchEvent(new Event("change"));
+  expect(rows()).toEqual([".hid", "docs", "a.HAR", "b.txt"]);
+});
+
+test("save mode fills the default name and adds the missing extension", async () => {
+  stats["/home/u/out.har"] = { exists: true, kind: "file" };
+  const filters = [{ label: "HAR", extensions: ["har"] }];
+  const p = openFileDialog(root, { mode: "save", name: "out", filters }, confirm);
+  await loaded();
+  expect(q<HTMLInputElement>('[data-role="name"]').value).toBe("out");
+  expect(root.querySelector('[data-role="filter"]')).toBeNull();
+  submit();
+  expect(await p).toBe("/home/u/out.har");
+  expect(asked[0]).toContain("out.har");
+});
+
+test("save mode selects the base name of the default name", async () => {
+  void openFileDialog(root, { mode: "save", name: "req.json" }, confirm);
+  const input = () => q<HTMLInputElement>('[data-role="name"]');
+  await loaded();
+  await waitFor(() => input().selectionEnd === 3);
+  expect(input().selectionStart).toBe(0);
+});
+
 test("Esc resolves undefined and commits nothing", async () => {
   const p = openFileDialog(root, { mode: "open" }, confirm);
   await loaded();

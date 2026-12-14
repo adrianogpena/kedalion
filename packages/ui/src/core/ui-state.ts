@@ -14,6 +14,7 @@ type StatePut = RouteShape & {
 };
 
 const pending = new Map<string, { value: unknown; timer: ReturnType<typeof setTimeout> }>();
+const sending = new Set<Promise<void>>();
 
 export async function loadUiState<T>(key: string): Promise<T | undefined> {
   const queued = pending.get(key);
@@ -26,9 +27,27 @@ export async function loadUiState<T>(key: string): Promise<T | undefined> {
 export function saveUiState(key: string, value: unknown): void {
   const prev = pending.get(key);
   if (prev) clearTimeout(prev.timer);
-  const timer = setTimeout(() => {
-    pending.delete(key);
-    rpc<StatePut>("ui.state.put", { key, value }).catch((e: unknown) => console.warn(`ui state ${key}:`, e));
-  }, timing.uiStateDebounceMs);
+  const timer = setTimeout(() => send(key, value), timing.uiStateDebounceMs);
   pending.set(key, { value, timer });
+}
+
+/** Sends every waiting value now; resolves once all of them, and the ones already on the way, are answered. */
+export async function flushUiState(): Promise<void> {
+  for (const [key, { value, timer }] of [...pending]) {
+    clearTimeout(timer);
+    send(key, value);
+  }
+  await Promise.all(sending);
+}
+
+function send(key: string, value: unknown): void {
+  pending.delete(key);
+  const p: Promise<void> = rpc<StatePut>("ui.state.put", { key, value }).then(
+    () => void sending.delete(p),
+    (e: unknown) => {
+      sending.delete(p);
+      console.warn(`ui state ${key}:`, e);
+    },
+  );
+  sending.add(p);
 }

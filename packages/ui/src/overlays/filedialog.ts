@@ -24,7 +24,15 @@ export function baseName(p: string): string {
   return i >= 0 ? t.slice(i + 1) || t : t;
 }
 
-const errText = (e: unknown, fallback: string): string => (e instanceof RpcError ? e.message : fallback);
+const dotted = (ext: string): string => `.${ext.replace(/^\*?\./, "").toLowerCase()}`;
+
+/** True when `name` has one of the extensions; no extensions matches every name. */
+function matches(name: string, extensions: string[]): boolean {
+  const low = name.toLowerCase();
+  return extensions.length === 0 || extensions.some((x) => low.endsWith(dotted(x)));
+}
+
+const errText =(e: unknown, fallback: string): string => (e instanceof RpcError ? e.message : fallback);
 
 function sorted(entries: Entry[], foldersOnly: boolean): Entry[] {
   const list = entries.slice(0, FILE_CAP).filter((e) => !foldersOnly || e.kind === "dir");
@@ -43,6 +51,9 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
     let path = "";
     let selected = "";
     let busy = false;
+    let listing: Listing | undefined;
+    const filters = mode === "folder" ? [] : (opts.filters ?? []);
+    let filter = filters[0];
 
     const dlg = el("dialog", "nc-dialog ov-files", { "data-size": "lg", "aria-labelledby": "ov-file-title" });
     const form = el("form", "", { method: "dialog" });
@@ -80,10 +91,13 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
       spellcheck: "false",
     });
     if (mode === "open") nameInput.readOnly = true;
+    if (mode === "save" && opts.name) nameInput.value = opts.name;
+    const filterSelect = el("select", "nc-input ov-files-filter", { "aria-label": S.fileType, "data-role": "filter" });
+    filters.forEach((f, i) => filterSelect.append(el("option", "", { value: String(i) }, f.label)));
     const cancel = el("button", "nc-btn", { type: "button", "data-act": "cancel" }, S.cancel);
     const okLabel = mode === "save" ? S.save : mode === "folder" ? S.choose : S.open;
     const ok = el("button", "nc-btn", { type: "submit", "data-act": "ok", "data-variant": "primary" }, okLabel);
-    foot.append(nameInput, cancel, ok);
+    foot.append(nameInput, ...(filters.length > 1 ? [filterSelect] : []), cancel, ok);
 
     form.append(head, body, foot);
     dlg.append(form);
@@ -105,8 +119,10 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
     }
 
     function renderList(l: Listing): void {
+      listing = l;
       list.replaceChildren();
-      const entries = sorted(l.entries, mode === "folder");
+      const all = sorted(l.entries, mode === "folder");
+      const entries = mode === "open" && filter ? all.filter((e) => e.kind === "dir" || matches(e.name, filter!.extensions)) : all;
       for (const e of entries) {
         const li = el("li", "ov-files-row", { role: "option", "data-name": e.name, "data-kind": e.kind, tabindex: "-1" });
         if (e.hidden) li.dataset.hidden = "";
@@ -204,7 +220,7 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
           if (selected) await go(joinPath(path, selected));
           return;
         }
-        const target = joinPath(path, name);
+        let target = joinPath(path, name);
         if (mode === "open") {
           const st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
           if (st?.exists && st.kind === "dir") {
@@ -214,14 +230,24 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
           await commit(target);
           return;
         }
-        const st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
+        let st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
         if (st?.exists && st.kind === "dir") {
           await go(target);
           nameInput.value = "";
           return;
         }
+        const file = filter && !matches(name, filter.extensions) ? name + dotted(filter.extensions[0]!) : name;
+        if (file !== name) {
+          target = joinPath(path, file);
+          st = await call<{ exists: boolean; kind?: string }>("dialog.stat", { path: target }).catch(() => undefined);
+          if (st?.exists && st.kind === "dir") {
+            await go(target);
+            nameInput.value = "";
+            return;
+          }
+        }
         if (st?.exists) {
-          const r = await confirm({ title: S.replaceTitle, message: S.replaceMessage(name), ok: S.replace, danger: true });
+          const r = await confirm({ title: S.replaceTitle, message: S.replaceMessage(file), ok: S.replace, danger: true });
           if (!r.ok) return;
         }
         await commit(target);
@@ -242,6 +268,13 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
       }
     }
 
+    filterSelect.addEventListener("change", () => {
+      filter = filters[Number(filterSelect.value)];
+      if (mode !== "open" || !listing) return;
+      selected = "";
+      nameInput.value = "";
+      renderList(listing);
+    });
     closeBtn.addEventListener("click", () => end(undefined));
     cancel.addEventListener("click", () => end(undefined));
     dlg.addEventListener("cancel", (e) => {
@@ -295,6 +328,10 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
       renderSide(p);
       await go(p.start);
       nameInput.focus();
+      if (mode === "save" && nameInput.value) {
+        const dot = nameInput.value.lastIndexOf(".");
+        nameInput.setSelectionRange(0, dot > 0 ? dot : nameInput.value.length);
+      }
     })();
   });
 }

@@ -17,6 +17,7 @@ export const realTimer: Timer = (fn, ms) => {
 
 type Entry = {
   key?: string;
+  progress: boolean;
   node: HTMLElement;
   ms: number;
   stop?: () => void;
@@ -27,26 +28,65 @@ type Entry = {
 
 export type Toasts = {
   toast(opts: ToastOptions): void;
+  dismiss(key: string): void;
   /** Closes the newest toast; false when there is none. */
   closeNewest(): boolean;
   count(): number;
   destroy(): void;
 };
 
+const toneClass = (level: ToastOptions["level"]): string => (level === "error" ? "nc-tone-crit" : "nc-tone-info");
+
 export function createToasts(box: HTMLElement, timer: Timer = realTimer): Toasts {
   const entries: Entry[] = [];
 
   function build(opts: ToastOptions, entry: Entry): HTMLElement {
-    const node = el("div", `nc-toast ${opts.level === "error" ? "nc-tone-crit" : "nc-tone-info"}`);
+    const node = el("div", `nc-toast ${toneClass(opts.level)}`);
     node.append(icon(opts.level === "error" ? "alert" : "info"));
     node.append(el("span", "nc-toast-text", {}, opts.text));
     if (opts.action) node.append(actionButton(opts.action, entry));
     const x = iconButton("x", S.close);
     x.addEventListener("click", () => entry.close());
     node.append(x);
+    if (opts.progress) {
+      node.classList.add("ov-toast-progress");
+      const bar = el("progress", "ov-toast-bar");
+      fill(bar, opts);
+      node.append(bar);
+    }
     node.addEventListener("mouseenter", () => pause(entry));
     node.addEventListener("mouseleave", () => resume(entry));
     return node;
+  }
+
+  function fill(bar: HTMLProgressElement, opts: ToastOptions): void {
+    const { done = 0, total } = opts.progress ?? {};
+    bar.setAttribute("aria-label", opts.text);
+    if (total !== undefined && total > 0) {
+      bar.max = total;
+      bar.value = Math.min(done, total);
+    } else bar.removeAttribute("value");
+  }
+
+  /** Updates a shown progress toast without a new node, which would fade in again. */
+  function update(entry: Entry, opts: ToastOptions): boolean {
+    const bar = entry.node.querySelector("progress");
+    if (!bar || !opts.progress || opts.action || entry.node.querySelector(".nc-btn:not([data-icon])")) return false;
+    if (!entry.node.classList.contains(toneClass(opts.level))) return false;
+    entry.node.querySelector(".nc-toast-text")!.textContent = opts.text;
+    fill(bar, opts);
+    return true;
+  }
+
+  /** Drops the oldest plain toasts until `room` more fit; progress toasts are outside the limit. */
+  function trim(room: number, keep?: Entry): void {
+    for (;;) {
+      const plain = entries.filter((e) => !e.progress);
+      if (plain.length + room <= TOAST_MAX) return;
+      const drop = plain.find((e) => e.key !== STARTUP_KEY && e !== keep) ?? plain.find((e) => e !== keep);
+      if (!drop) return;
+      remove(drop);
+    }
   }
 
   function actionButton(action: Action, entry: Entry): HTMLButtonElement {
@@ -90,32 +130,36 @@ export function createToasts(box: HTMLElement, timer: Timer = realTimer): Toasts
   }
 
   function msFor(opts: ToastOptions): number {
-    if (opts.key === STARTUP_KEY) return 0;
+    if (opts.key === STARTUP_KEY || opts.progress) return 0;
     return opts.level === "error" ? TOAST_ERROR_MS : TOAST_INFO_MS;
   }
 
   return {
     toast(opts) {
       const same = opts.key !== undefined ? entries.find((e) => e.key === opts.key) : undefined;
-      const entry: Entry = same ?? { key: opts.key, node: document.createElement("div"), ms: 0, started: 0, remaining: 0, close: () => {} };
+      if (same && update(same, opts)) return;
+      const entry: Entry = same ?? { key: opts.key, progress: false, node: document.createElement("div"), ms: 0, started: 0, remaining: 0, close: () => {} };
       entry.close = () => remove(entry);
+      entry.progress = opts.progress !== undefined;
       entry.ms = msFor(opts);
       const node = build(opts, entry);
       if (same) {
         same.node.replaceWith(node);
         same.node = node;
+        if (!entry.progress) trim(0, entry);
       } else {
         entry.node = node;
-        while (entries.length >= TOAST_MAX) {
-          const drop = entries.find((e) => e.key !== STARTUP_KEY) ?? entries[0];
-          if (!drop) break;
-          remove(drop);
-        }
+        if (!entry.progress) trim(1);
         entries.push(entry);
         box.append(node);
       }
       showPopover(box);
+      entry.stop?.();
+      entry.stop = undefined;
       arm(entry, entry.ms);
+    },
+    dismiss(key) {
+      entries.find((e) => e.key === key)?.close();
     },
     closeNewest() {
       const last = entries[entries.length - 1];

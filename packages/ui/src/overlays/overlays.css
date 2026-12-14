@@ -4,6 +4,9 @@
   .ov-notice { position: absolute; inset: auto auto var(--sp-4) var(--sp-4); pointer-events: auto; }
   .ov-errbar { position: absolute; inset: var(--sp-12) 0 auto 0; margin-inline: auto; width: min(26rem, 100% - var(--sp-8)); display: grid; gap: var(--sp-2); pointer-events: none; }
   .ov-errbar > * { pointer-events: auto; }
+  .ov-toast-progress { flex-wrap: wrap; }
+  .ov-toast-bar { flex-basis: 100%; inline-size: 100%; block-size: var(--sp-1); accent-color: var(--moon); }
+  .ov-files-filter { width: auto; flex: none; }
   .ov-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .ov-files-body { display: flex; gap: var(--sp-4); min-height: calc(var(--u) * 120); }
   .ov-files-side { display: flex; flex-direction: column; gap: var(--sp-1); flex: none; width: calc(var(--u) * 45); overflow: auto; }

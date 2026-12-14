@@ -19,6 +19,7 @@ export const overlaysStrings = {
   open: "Open",
   save: "Save",
   fileName: "Name",
+  fileType: "File type",
   folderName: "Folder name (optional)",
   up: "Up",
   newFolder: "New folder",

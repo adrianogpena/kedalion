@@ -70,6 +70,35 @@ test("a toast action runs and closes the toast; Escape path closes the newest", 
   expect(t.closeNewest()).toBe(false);
 });
 
+test("a progress toast has no timeout, updates in place and is closed by dismiss", () => {
+  const t = createToasts(box, timer);
+  t.toast({ key: "up", level: "info", text: "Adding", progress: {} });
+  const node = box.querySelector(".nc-toast")!;
+  const bar = node.querySelector("progress")!;
+  expect(timers.length).toBe(0);
+  expect(bar.hasAttribute("value")).toBe(false);
+  t.toast({ key: "up", level: "info", text: "2 of 4", progress: { done: 2, total: 4 } });
+  expect(box.querySelector(".nc-toast")).toBe(node);
+  expect([bar.value, bar.max, texts()[0]]).toEqual([2, 4, "2 of 4"]);
+  t.toast({ key: "up", level: "info", text: "Done" });
+  expect(box.querySelector("progress")).toBeNull();
+  expect(timers.map((x) => x.ms)).toEqual([TOAST_INFO_MS]);
+  t.dismiss("up");
+  t.dismiss("none");
+  expect(t.count()).toBe(0);
+});
+
+test("a progress toast is outside the limit of 3", () => {
+  const t = createToasts(box, timer);
+  for (const text of ["a", "b", "c"]) t.toast({ level: "info", text });
+  t.toast({ key: "up", level: "info", text: "p", progress: {} });
+  expect(texts()).toEqual(["a", "b", "c", "p"]);
+  t.toast({ level: "info", text: "d" });
+  expect(texts()).toEqual(["b", "c", "p", "d"]);
+  t.toast({ key: "up", level: "info", text: "done" });
+  expect(texts()).toEqual(["c", "done", "d"]);
+});
+
 test("the notice line lasts 3000 ms and a new text restarts it", () => {
   const n = document.createElement("div");
   const line = createNotice(n, timer);

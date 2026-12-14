@@ -40,6 +40,7 @@ export function mountOverlays(root: HTMLElement): () => void {
 
   const notify: Notify = {
     toast: (opts) => toasts.toast(opts),
+    dismissToast: (key) => toasts.dismiss(key),
     notice: (text) => notice.notice(text),
     errorBar: (key, text, action) => errors.errorBar(key, text, action),
   };
