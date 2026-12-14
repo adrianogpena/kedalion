@@ -26,3 +26,6 @@
 .ex-har-body{margin:0;font:var(--t-sm) var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .ex-har-note{margin:var(--sp-1) 0;color:var(--fg-muted);font-size:var(--t-sm)}
 .ex-table-empty{margin:auto;padding:var(--sp-4);color:var(--fg-muted);text-align:center}
+.ex-view-body > .nc-fv-sqlite{flex:1;block-size:auto}
+.nc-fv-sqlite > .ex-sqlite-main{display:flex;flex-direction:column;overflow:hidden}
+.ex-grow{flex:1}
