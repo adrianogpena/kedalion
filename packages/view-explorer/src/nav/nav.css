@@ -1,0 +1,19 @@
+/* The path bar and the Welcome tab. */
+.ex-crumbs{display:flex;align-items:center;padding:0 var(--sp-3);min-height:var(--h-sm);border-block-end:1px solid var(--line)}
+.ex-crumbs[hidden]{display:none}
+.ex-crumbs > ol{flex:1;min-inline-size:0}
+.ex-welcome{flex:1;min-block-size:0;overflow:auto;display:flex;flex-direction:column;gap:var(--sp-4);
+  padding:var(--sp-6) max(var(--sp-6),calc((100% - 62ch) / 2))}
+.ex-welcome :is(h2,h3,p){margin:0}
+.ex-welcome h3{font-size:var(--t-md);margin-block-end:var(--sp-2)}
+.ex-wl-dim,.ex-welcome small{color:var(--fg-muted)}
+.ex-wl-list,.ex-wl-keys{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
+.ex-wl-row{display:flex;align-items:center;gap:var(--sp-2)}
+.ex-wl-row > div{flex:1;min-inline-size:0;display:grid;overflow-wrap:anywhere}
+.ex-wl-link{display:flex;align-items:baseline;gap:var(--sp-3);inline-size:100%;padding:var(--sp-1) var(--sp-2);text-align:start;
+  background:none;border:0;border-radius:var(--r-1);color:inherit;font:inherit;cursor:pointer}
+.ex-wl-link:hover{background:var(--veil-hover)}
+.ex-wl-link b{font-weight:inherit;white-space:nowrap}
+.ex-wl-link small{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-wl-keys{font-size:var(--t-sm);color:var(--fg-muted)}
+.ex-wl-keys li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
