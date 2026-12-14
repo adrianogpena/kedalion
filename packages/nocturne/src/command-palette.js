@@ -12,24 +12,29 @@ export const score = (title, q) => {
   return k === s.length ? 10 : 0;
 };
 
-export function commandPalette({dialog, input, list, note, commands, run}) {
+const byScore = (items, q) => items.map((c) => ({c, s: score(c.title, q)})).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).map((r) => r.c);
+const commandRow = (c) => html`<span>${c.title}</span>${c.keys ? html`<kbd>${c.keys}</kbd>` : ''}`;
+const count = (n) => (n ? `${n} command${n === 1 ? '' : 's'}` : 'No command matches. Clear the text to see all of them.');
+
+// filter(items, q) -> rows replaces the scoring; row(item, q) -> the content of a row; notice(n, q) -> the line below.
+export function commandPalette({dialog, input, list, note, commands, run, filter = byScore, row = commandRow, notice = count}) {
   let rows = [], sel = 0;
   const draw = () => {
     const q = input.value.trim();
-    rows = commands().filter((c) => !c.when || c.when()).map((c) => ({c, s: score(c.title, q)})).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).map((r) => r.c);
+    rows = filter(commands().filter((c) => !c.when || c.when()), q);
     sel = Math.min(sel, Math.max(0, rows.length - 1));
-    render(list, html`${rows.map((c, i) => html`<li role="option" id="pal-${i}" data-i="${i}" aria-selected="${i === sel}"><span>${c.title}</span>${c.keys ? html`<kbd>${c.keys}</kbd>` : ''}</li>`)}`);
+    render(list, html`${rows.map((c, i) => html`<li role="option" id="pal-${i}" data-i="${i}" aria-selected="${i === sel}">${row(c, q)}</li>`)}`);
     input.setAttribute('aria-activedescendant', rows.length ? `pal-${sel}` : '');
-    note.textContent = rows.length ? `${rows.length} command${rows.length === 1 ? '' : 's'}` : 'No command matches. Clear the text to see all of them.';
+    note.textContent = notice(rows.length, q);
     list.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest'});
   };
-  const pick = (i) => { const c = rows[i]; if (!c) return; dialog.close(); run(c); };
+  const pick = (i, e) => { const c = rows[i]; if (!c) return; dialog.close(); run(c, e); };
   input.addEventListener('input', () => { sel = 0; draw(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (rows.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length; draw(); } }
     else if (e.key === 'Home' || e.key === 'End') { if (rows.length) { e.preventDefault(); sel = e.key === 'Home' ? 0 : rows.length - 1; draw(); } }
-    else if (e.key === 'Enter') { e.preventDefault(); pick(sel); }
+    else if (e.key === 'Enter') { e.preventDefault(); pick(sel, e); }
   });
-  list.addEventListener('click', (e) => { const li = e.target.closest('[role="option"]'); if (li) pick(+li.dataset.i); });
-  return {show() { input.value = ''; sel = 0; draw(); dialog.showModal(); input.focus(); }};
+  list.addEventListener('click', (e) => { const li = e.target.closest('[role="option"]'); if (li) pick(+li.dataset.i, e); });
+  return {show() { input.value = ''; sel = 0; draw(); dialog.showModal(); input.focus(); }, refresh: draw};
 }

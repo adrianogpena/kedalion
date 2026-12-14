@@ -5,10 +5,12 @@ import {rovingFocus} from './roving-focus.js';
 const mark = (t, q) => { const i = t.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? t : html`${t.slice(0, i)}<mark>${t.slice(i, i + q.length)}</mark>${t.slice(i + q.length)}`; };
 
 class NcSearchPanel extends HTMLElement {
-  // el.setup({source, open(hit), close(), context(hit, at), max})
-  setup({source, open, close, context = null, max = 500}) {
+  // el.setup({source, open(hit), close(), context(hit, at), max, folders, icon(hit), find(text, q), line(el, hit, q)})
+  // folders: folder hits are openable. icon: symbol name without "i-". find: [start, end] to mark in the path, or null.
+  // line: fills the hit's text line (own marks or syntax colours) instead of the marked plain text.
+  setup({source, open, close, context = null, max = 500, folders = false, icon = null, find = null, line = null}) {
     const $ = (s) => this.querySelector(s);
-    Object.assign(this, {source, open, close, context, max, input: $('input'), status: $('.nc-sp-status'), list: $('.nc-sp-hits'), toggle: $('[data-content]')});
+    Object.assign(this, {source, open, close, context, max, folders, icon, find, line, input: $('input'), status: $('.nc-sp-status'), list: $('.nc-sp-hits'), toggle: $('[data-content]')});
     rovingFocus(this.list, {items: '.nc-hit', orientation: 'vertical'});
     $('form').onsubmit = (e) => { e.preventDefault(); this.run(); };
     this.toggle.onclick = () => { this.toggle.setAttribute('aria-pressed', String(!this.content)); if (this.q) this.run(); };
@@ -51,12 +53,20 @@ class NcSearchPanel extends HTMLElement {
   add(batch) {
     const start = this.hits.length; this.hits.push(...batch);
     const frag = document.createElement('template');
-    render(frag, html`${batch.map((h, k) => html`<button type="button" role="listitem" class="nc-hit" tabindex="-1" data-i="${start + k}" title="${h.path}" ${h.kind === 'dir' ? 'aria-disabled="true"' : ''}>
-      <svg class="nc-icon" aria-hidden="true"><use href="#i-${h.kind === 'dir' ? 'folder' : 'file'}"/></svg>
-      <span class="nc-hit-path">${mark(h.path, this.q)}${h.line ? `:${h.line}` : ''}</span>
-      ${h.text ? html`<span class="nc-hit-line">${mark(h.text, this.q)}</span>` : ''}</button>`)}`);
+    render(frag, html`${batch.map((h, k) => html`<button type="button" role="listitem" class="nc-hit" tabindex="-1" data-i="${start + k}" title="${h.path}" ${h.kind === 'dir' && !this.folders ? html`aria-disabled="true"` : ''}>
+      <svg class="nc-icon" aria-hidden="true"><use href="#i-${this.icon ? this.icon(h) : h.kind === 'dir' ? 'folder' : 'file'}"/></svg>
+      <span class="nc-hit-path">${this.marked(h.path)}${h.line ? `:${h.line}` : ''}</span>
+      ${h.text ? html`<span class="nc-hit-line">${this.line ? '' : mark(h.text, this.q)}</span>` : ''}</button>`)}`);
+    if (this.line) frag.content.querySelectorAll('.nc-hit').forEach((el, k) => { const to = el.querySelector('.nc-hit-line'); if (to) this.line(to, batch[k], this.q); });
     this.list.append(frag.content);
   }
+  marked(path) {
+    if (!this.find) return mark(path, this.q);
+    const at = this.find(path, this.q);
+    return at ? html`${path.slice(0, at[0])}<mark>${path.slice(at[0], at[1])}</mark>${path.slice(at[1])}` : path;
+  }
+  // Removed for good (not just moved): the stream is aborted.
+  disconnectedCallback() { queueMicrotask(() => { if (!this.isConnected) { this.ctl?.abort(); this.ctl = null; } }); }
   stop(word) { this.ctl?.abort(); this.ctl = null; this.done(word); }
   done(word) {
     const n = this.hits.length;
