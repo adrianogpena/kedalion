@@ -17,13 +17,22 @@ export interface TableOptions {
   /** A banner above the table, for a cut file. */
   notice?: string;
   status?(summary: string): void;
+  /** Makes the rows selectable by click or Enter; `row` is the index in `data.rows`. */
+  select?(row: number): void;
+}
+export interface TableHandle extends ViewerHandle {
+  /** Unmarks the selected row and gives it the focus. */
+  deselect(): void;
 }
 
-export function mountTable(host: HTMLElement, data: TableData, opts: TableOptions = {}): ViewerHandle {
+export function mountTable(host: HTMLElement, data: TableData, opts: TableOptions = {}): TableHandle {
   const { header, types, rows } = data;
   let filter = "";
   let sort: Sort | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const indexes = opts.select && new Map(rows.map((row, i) => [row, i]));
+  let selected: number | undefined;
 
   const num = (column: number) => types[column] === "number";
   const hint = (type: ColumnType) => S.types[type];
@@ -49,6 +58,44 @@ export function mountTable(host: HTMLElement, data: TableData, opts: TableOption
     return html`<td title="${value}" ${num(column) ? "data-num" : ""} ${extra?.method ? html`data-method="${extra.method}"` : ""} ${extra?.status ? html`data-status="${extra.status}"` : ""}>${value}</td>`;
   }
 
+  function rowHtml(row: Cell[]): unknown {
+    if (!indexes) return html`<tr>${row.map(cellHtml)}</tr>`;
+    const i = indexes.get(row)!;
+    return html`<tr data-row="${i}" tabindex="-1" aria-selected="${String(i === selected)}">${row.map(cellHtml)}</tr>`;
+  }
+
+  const rowAt = (index: number | undefined) => (index === undefined ? null : body?.querySelector<HTMLElement>(`tr[data-row="${index}"]`));
+
+  function choose(tr: HTMLElement): void {
+    rowAt(selected)?.setAttribute("aria-selected", "false");
+    selected = Number(tr.dataset.row);
+    tr.setAttribute("aria-selected", "true");
+    rove(tr);
+    opts.select!(selected);
+  }
+
+  function rove(tr: HTMLElement): void {
+    body!.querySelector('tr[tabindex="0"]')?.setAttribute("tabindex", "-1");
+    tr.setAttribute("tabindex", "0");
+    tr.focus();
+  }
+
+  if (opts.select && body) {
+    body.addEventListener("click", (e) => {
+      const tr = (e.target as Element).closest<HTMLElement>("tr");
+      if (tr) choose(tr);
+    });
+    body.addEventListener("keydown", (e) => {
+      const tr = (e.target as Element).closest<HTMLElement>("tr");
+      if (!tr) return;
+      const next = e.key === "ArrowDown" ? tr.nextElementSibling : e.key === "ArrowUp" ? tr.previousElementSibling : null;
+      if (e.key === "Enter" || e.key === " ") choose(tr);
+      else if (next) rove(next as HTMLElement);
+      else return;
+      e.preventDefault();
+    });
+  }
+
   function draw(): void {
     const found = viewRows(rows, (row) => row, filter, sort);
     const summary = `${S.summary(found.length, rows.length, header.length)}${opts.extra ? ` · ${opts.extra}` : ""}`;
@@ -59,7 +106,9 @@ export function mountTable(host: HTMLElement, data: TableData, opts: TableOption
       found.length > ROW_LIMIT && bannerHtml({ key: "capped", tone: "info", title: "", text: S.capped(ROW_LIMIT, found.length) }),
     ].filter(Boolean);
     render($(".ex-banners"), html`${banners}`);
-    if (body) render(body, html`${found.slice(0, ROW_LIMIT).map((row) => html`<tr>${row.map(cellHtml)}</tr>`)}`);
+    if (body) render(body, html`${found.slice(0, ROW_LIMIT).map(rowHtml)}`);
+    // One row takes Tab: the selected one, else the first.
+    if (indexes) (rowAt(selected) ?? body?.querySelector("tr"))?.setAttribute("tabindex", "0");
   }
 
   input.addEventListener("input", () => {
@@ -81,6 +130,13 @@ export function mountTable(host: HTMLElement, data: TableData, opts: TableOption
 
   return {
     focus: () => input.focus(),
+    deselect() {
+      const tr = rowAt(selected);
+      selected = undefined;
+      tr?.setAttribute("aria-selected", "false");
+      if (tr) rove(tr);
+      else input.focus();
+    },
     destroy: () => clearTimeout(timer),
   };
 }
