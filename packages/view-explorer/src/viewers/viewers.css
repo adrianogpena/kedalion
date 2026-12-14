@@ -39,3 +39,10 @@
 .nc-fv-cell > div{min-inline-size:0}
 .nc-fv-cell pre + pre{margin-block-start:var(--sp-2)}
 .nc-fv-cell img{max-inline-size:100%}
+.ex-pdf-bar{align-items:center;flex-wrap:wrap}
+.ex-pdf-bar .ex-pdf-page{inline-size:7ch}
+.ex-pdf-main{display:flex;flex:1;min-block-size:0}
+.ex-pdf{position:relative;flex:1;min-inline-size:0;overflow:auto}
+.ex-pdf > .ex-pdf-box{aspect-ratio:auto;padding:0;background:#fff}
+.ex-pdf-box canvas{display:block;inline-size:100%;block-size:100%}
+.ex-pdf-layers{display:flex;flex-direction:column;flex:none;gap:var(--sp-1);inline-size:22ch;overflow:auto;padding:var(--sp-3);border-inline-start:1px solid var(--line);background:var(--s1)}

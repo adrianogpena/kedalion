@@ -10,7 +10,8 @@
     "@kedalion/contract": "workspace:*",
     "@kedalion/editor": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
-    "@kedalion/ui": "workspace:*"
+    "@kedalion/ui": "workspace:*",
+    "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
     "happy-dom": "^20.0.0"
