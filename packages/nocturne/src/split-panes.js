@@ -8,7 +8,8 @@ class NcSplit extends HTMLElement {
     this.vertical = this.dataset.orientation === 'vertical';
     const n = this.panes.length, even = Array(n).fill(1 / n);
     this.defaults = (this.dataset.sizes || '').split(',').map(Number).filter((f) => f > 0).length === n ? this.dataset.sizes.split(',').map(Number) : even;
-    const saved = load(this.dataset.store, null);
+    this.controlled = this.hasAttribute('data-controlled');
+    const saved = this.controlled ? null : load(this.dataset.store, null);
     this.sizes = this.norm(Array.isArray(saved) && saved.length === n ? saved : this.defaults);
     this.bars = this.panes.slice(1).map((pane, i) => {
       const bar = document.createElement('div');
@@ -19,7 +20,7 @@ class NcSplit extends HTMLElement {
       bar.setAttribute('aria-label', `Resize ${this.panes[i].getAttribute('aria-label') || 'pane'}`);
       bar.addEventListener('pointerdown', (e) => this.drag(e, i));
       bar.addEventListener('keydown', (e) => this.key(e, i));
-      bar.addEventListener('dblclick', () => this.set(this.defaults));
+      bar.addEventListener('dblclick', () => this.apply(this.defaults));
       pane.before(bar); return bar;
     });
     this.draw();
@@ -37,27 +38,33 @@ class NcSplit extends HTMLElement {
       b.setAttribute('aria-valuemin', 0); b.setAttribute('aria-valuemax', 100);
     });
   }
-  set(sizes) { this.sizes = this.norm(sizes); this.draw(); save(this.dataset.store, this.sizes.map((f) => +f.toFixed(4))); }
-  // move the line between pane i and i+1 by d (a share of the box); both neighbours keep their minimum
-  nudge(i, d) {
-    const s = [...this.sizes], pair = s[i] + s[i + 1];
-    const a = Math.min(pair - this.minOf(i + 1), Math.max(this.minOf(i), s[i] + d));
-    s[i] = a; s[i + 1] = pair - a; this.set(s);
+  set(sizes) { this.sizes = this.norm(sizes); this.draw(); if (!this.controlled) save(this.dataset.store, this.sizes.map((f) => +f.toFixed(4))); }
+  same(sizes) { return this.sizes.every((f, i) => Math.abs(f - sizes[i]) < 1e-6); }
+  changed(final) { this.dispatchEvent(new CustomEvent('nc-split-change', {detail: {sizes: [...this.sizes], final}})); }
+  apply(sizes, final = true) { const was = this.sizes; this.set(sizes); if (!this.same(was)) this.changed(final); }   // a user resize
+  // the sizes with the line between pane i and i+1 moved by d (a share of the box); both neighbours keep their minimum
+  nudged(i, d, from = this.sizes) {
+    const s = [...from], pair = s[i] + s[i + 1], lo = this.minOf(i), hi = pair - this.minOf(i + 1);
+    if (lo > hi) return s;   // no room for both minimums: the line stays
+    const a = Math.min(hi, Math.max(lo, s[i] + d));
+    s[i] = a; s[i + 1] = pair - a; return s;
   }
+  nudge(i, d) { this.apply(this.nudged(i, d)); }
   key(e, i) {
     const back = this.vertical ? 'ArrowUp' : 'ArrowLeft', fwd = this.vertical ? 'ArrowDown' : 'ArrowRight';
     const d = {[back]: -STEP, [fwd]: STEP, Home: -1, End: 1}[e.key];
-    if (d === undefined) { if (e.key === 'Enter') this.set(this.defaults); return; }
+    if (d === undefined) { if (e.key === 'Enter') this.apply(this.defaults); return; }
     e.preventDefault(); this.nudge(i, d * (e.shiftKey ? 5 : 1));
   }
   drag(e, i) {
     if (e.button !== 0) return;
     const bar = this.bars[i], start = this.vertical ? e.clientY : e.clientX, s0 = [...this.sizes], total = this.total();
     bar.setPointerCapture(e.pointerId); bar.dataset.dragging = ''; this.dataset.dragging = '';
-    const move = (ev) => { this.sizes = s0; this.nudge(i, ((this.vertical ? ev.clientY : ev.clientX) - start) / total); };
-    const end = () => { bar.removeEventListener('pointermove', move); delete bar.dataset.dragging; delete this.dataset.dragging; };
-    bar.addEventListener('pointermove', move);
-    bar.addEventListener('pointerup', end, {once: true}); bar.addEventListener('pointercancel', end, {once: true});
+    const ctl = new AbortController(), on = {signal: ctl.signal};
+    const move = (ev) => this.apply(this.nudged(i, ((this.vertical ? ev.clientY : ev.clientX) - start) / total, s0), false);
+    const end = () => { ctl.abort(); delete bar.dataset.dragging; delete this.dataset.dragging; if (!this.same(s0)) this.changed(true); };
+    bar.addEventListener('pointermove', move, on);
+    bar.addEventListener('pointerup', end, on); bar.addEventListener('pointercancel', end, on);
   }
 }
 customElements.get('nc-split') || customElements.define('nc-split', NcSplit);

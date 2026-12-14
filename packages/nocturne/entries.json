@@ -7,7 +7,7 @@
   "button", "field", "links", "checkbox-and-radio", "switch", "switch-list", "segmented-control",
   "search-panel", "setting-rows", "draft-list-editors", "keybindings", "secret-input", "repeatable-row-editor",
   "app-shell", "sidebar-navigation", "sidebar-collapse", "sticky-header", "settings-shell", "schema-form",
-  "appearance-settings", "tab-strip", "split-panes", "dock-panel", "master-detail", "full-page-form",
+  "appearance-settings", "tab-strip", "split-panes", "breadcrumb","dock-panel", "master-detail", "full-page-form",
   "banner", "error-alert", "hint", "toast-stack", "empty-states", "spinner", "status-dot", "status-badge", "count-badge",
   "dialog-and-stack", "confirm-flow", "popover-menu", "drawer", "blocking-overlay", "focus-and-inert", "shortcuts-overlay",
   "collapsible-section", "list-rows", "key-value-list", "chips", "table", "code-editor", "terminal-pane",

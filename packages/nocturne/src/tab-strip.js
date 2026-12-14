@@ -43,3 +43,68 @@ export function wireTabs(list, {onSelect, onClose, onMenu}) {
   });
   return {others: (id) => ids().filter((x) => x !== id), right: (id) => ids().slice(ids().indexOf(id) + 1)};
 }
+const EDGE = 24, PACE = 8;   // auto-scroll zone at the ends of a strip, px per tick
+// Pointer drag of tabs inside one strip and between several. strips: the tablists. onDrop({id, from, to, index}): from and to are
+// tablists, index is the tab's position in `to` once it is there. canDrop(id, to) false: no marker, no drop. The caller re-renders.
+export function tabDrag(strips, {onDrop, canDrop = () => true}) {
+  let lists = [...strips], wired = new AbortController(), stop = null;
+  const tabsOf = (list) => [...list.querySelectorAll('[role="tab"]')];
+  const unmark = () => { for (const l of lists) for (const t of l.querySelectorAll('[data-dropat]')) t.removeAttribute('data-dropat'); };
+  const zone = (list) => (list.closest('.nc-tabstrip') || list).getBoundingClientRect();   // the free space after the last tab counts
+  function down(e) {
+    const from = e.currentTarget, tab = e.target.closest('[role="tab"]');
+    if (!tab || e.button !== 0 || e.target.closest('[data-close]')) return;
+    stop?.();
+    const id = tab.dataset.id, x0 = e.clientX, y0 = e.clientY, ctl = new AbortController(), on = {signal: ctl.signal};
+    let started = false, cancelled = false, x = x0, y = y0, hit = null, timer = 0;
+    const mark = () => {
+      unmark(); hit = null;
+      const to = lists.find((l) => { const r = zone(l); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+      if (!to || !canDrop(id, to)) return;
+      const rest = tabsOf(to).filter((t) => t.dataset.id !== id);
+      let index = 0;
+      for (const t of rest) { const r = t.getBoundingClientRect(); if (x > r.left + r.width / 2) index++; }
+      hit = {to, index};
+      if (rest.length) (rest[index] || rest[rest.length - 1]).dataset.dropat = rest[index] ? 'before' : 'after';
+    };
+    const scroll = () => {
+      if (!hit) return;
+      const list = hit.to, r = list.getBoundingClientRect(), d = x < r.left + EDGE ? -PACE : x > r.right - EDGE ? PACE : 0;
+      const was = list.scrollLeft;
+      if (d) { list.scrollLeft = was + d; if (list.scrollLeft !== was) mark(); }
+    };
+    const clear = () => { clearInterval(timer); unmark(); from.removeAttribute('data-dragging'); };
+    const cancel = () => { cancelled = true; hit = null; clear(); };
+    const finish = () => { clear(); ctl.abort(); stop = null; };
+    addEventListener('pointermove', (ev) => {
+      if (ev.pointerId !== e.pointerId || cancelled) return;
+      x = ev.clientX; y = ev.clientY;
+      if (!started) {
+        if (Math.hypot(x - x0, y - y0) < 5) return;
+        started = true; from.setAttribute('data-dragging', ''); timer = setInterval(scroll, 16);
+      }
+      ev.preventDefault(); mark();
+    }, on);
+    addEventListener('pointerup', (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const drop = hit;
+      finish();
+      if (!started) return;
+      const eat = new AbortController();   // the click that ends a drag selects and closes nothing
+      addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, {capture: true, once: true, signal: eat.signal});
+      setTimeout(() => eat.abort(), 0);
+      if (!drop || (drop.to === from && tabsOf(from).findIndex((t) => t.dataset.id === id) === drop.index)) return;
+      onDrop({id, from, to: drop.to, index: drop.index});
+    }, on);
+    addEventListener('pointercancel', (ev) => { if (ev.pointerId === e.pointerId) finish(); }, on);
+    addEventListener('blur', finish, on);
+    addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && started && !cancelled) { ev.preventDefault(); ev.stopPropagation(); cancel(); } }, {capture: true, signal: ctl.signal});
+    stop = finish;
+  }
+  const listen = () => { for (const l of lists) l.addEventListener('pointerdown', down, {signal: wired.signal}); };
+  listen();
+  return {
+    refresh(next) { unmark(); wired.abort(); wired = new AbortController(); lists = [...next]; listen(); },
+    destroy() { stop?.(); wired.abort(); unmark(); },
+  };
+}
