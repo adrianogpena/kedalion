@@ -5,47 +5,180 @@ const LEVELS = [['error', /\b(ERROR|SEVERE|FATAL|PANIC|Exception|Caused by)\b|"l
   ['warn', /\b(WARN|WARNING)\b|"level":"(warn|WARN)"/], ['debug', /\b(DEBUG|TRACE)\b|"level":"(debug|DEBUG)"/]];
 export const levelOf = line => LEVELS.find(([, re]) => re.test(line))?.[0] ?? '';
 
-function fill(div, text, q) {                     // text with every hit of q wrapped in <mark>
-  div.replaceChildren();
-  if (!q) { div.textContent = text; return; }
-  const low = text.toLowerCase(), ql = q.toLowerCase(); let at = 0, i;
-  while ((i = low.indexOf(ql, at)) >= 0) {
-    div.append(text.slice(at, i), Object.assign(document.createElement('mark'), {textContent: text.slice(i, i + q.length)}));
-    at = i + q.length;
-  }
-  div.append(text.slice(at));
-}
+const TONES = {fatal: 'error', severe: 'error', error: 'error', err: 'error', panic: 'error', warning: 'warn', warn: 'warn',
+  debug: 'debug', trace: 'debug', fine: 'debug', finer: 'debug', finest: 'debug'};
+const OVERSCAN = 20;
 
-class NcLog extends HTMLElement {
-  #q = ''; #stuck = true;
-  get max() { return +this.getAttribute('max') || 5000; }
+function matcher(q) {                              // string or {text, caseSensitive, wholeWord, regex} -> RegExp | null
+  const o = typeof q === 'string' ? {text: q} : q || {};
+  if (!o.text) return {re: null, invalid: false};
+  let src = o.regex ? o.text : o.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (o.wholeWord) src = `(?<![\\p{L}\\p{N}_])(?:${src})(?![\\p{L}\\p{N}_])`;
+  try { return {re: new RegExp(src, o.caseSensitive ? 'gu' : 'giu'), invalid: false}; }
+  catch { return {re: null, invalid: true}; }
+}
+const hitsIn = (text, re) => re ? [...text.matchAll(re)].filter(m => m[0]) : [];
+
+export class NcLog extends HTMLElement {
+  #lines = []; #base = 0; #hits = []; #cur = -1; #q = {re: null, invalid: false};
+  #rowH = 0; #first = 0; #last = 0; #top = 0; #chars = 0; #resize;
+
+  get max() { return +this.getAttribute('max') || 200000; }
+  get follow() { return this.hasAttribute('follow'); }
+  set follow(on) { this.toggleAttribute('follow', !!on); if (this.body) { this.#stick(); this.#paint(); } }
+  get matches() { return {index: this.#cur, total: this.#hits.length, invalid: this.#q.invalid}; }
+  get #tail() { return this.dataset.variant === 'tail'; }
+
   connectedCallback() {
-    if (this.body) return;
-    this.body = Object.assign(document.createElement('div'), {className: 'nc-log-body nc-ring-inset', tabIndex: 0});
-    this.body.setAttribute('role', 'region'); this.body.setAttribute('aria-label', this.getAttribute('label') || 'Log');
-    this.body.dataset.empty = this.getAttribute('empty') || 'No output';
-    this.jump = Object.assign(document.createElement('button'), {type: 'button', className: 'nc-btn nc-log-jump', hidden: true, textContent: 'Jump to latest'});
-    this.jump.dataset.size = 'sm';
-    this.jump.onclick = () => this.body.scrollTo({top: this.body.scrollHeight, behavior: scrollBehavior()});
-    this.body.addEventListener('scroll', () => {
-      this.#stuck = this.body.scrollTop + this.body.clientHeight >= this.body.scrollHeight - 8;
-      if (this.#stuck) this.jump.hidden = true;
-    });
-    this.replaceChildren(this.body, this.jump);
-  }
-  set(lines) { this.body.replaceChildren(); this.add(lines); }
-  add(lines) {
-    const frag = document.createDocumentFragment();
-    for (const l of lines) {
-      const d = document.createElement('div'); d.className = 'nc-log-line';
-      const lv = levelOf(l); if (lv) d.dataset.lvl = lv;
-      fill(d, String(l), this.#q); frag.append(d);
+    if (!this.body) {
+      this.body = Object.assign(document.createElement('div'), {className: 'nc-log-body nc-ring-inset', tabIndex: 0});
+      this.body.setAttribute('role', 'region'); this.body.setAttribute('aria-label', this.getAttribute('label') || 'Log');
+      this.body.dataset.empty = this.getAttribute('empty') || 'No output';
+      this.space = Object.assign(document.createElement('div'), {className: 'nc-log-space'});
+      this.win = Object.assign(document.createElement('div'), {className: 'nc-log-win'});
+      this.space.append(this.win);
+      this.jump = Object.assign(document.createElement('button'), {type: 'button', className: 'nc-btn nc-log-jump', hidden: true, textContent: 'Jump to latest'});
+      this.jump.dataset.size = 'sm';
+      this.jump.onclick = () => { this.#turn(true); this.body.scrollTo({top: this.body.scrollHeight, behavior: scrollBehavior()}); };
+      this.body.addEventListener('scroll', () => this.#scrolled());
+      this.replaceChildren(this.body, this.jump);
     }
-    this.body.append(frag);
-    while (this.body.childElementCount > this.max) this.body.firstElementChild.remove();
-    if (this.#stuck && this.hasAttribute('follow')) this.body.scrollTop = this.body.scrollHeight;
-    else if (lines.length && this.hasAttribute('follow')) this.jump.hidden = false;
+    this.#resize = new ResizeObserver(() => this.#sync());
+    this.#resize.observe(this.body);
+    this.#draw();
   }
-  set query(q) { this.#q = q || ''; for (const d of this.body.children) fill(d, d.textContent, this.#q); }
+  disconnectedCallback() { this.#resize?.disconnect(); }
+
+  set(lines) { this.#lines = []; this.#base = 0; this.#chars = 0; this.#hits = []; this.#cur = -1; this.#push(lines); this.#draw(); }
+  clear() { this.set([]); }
+  add(lines) {
+    if (!lines.length) return;
+    const dropped = this.#push(lines);
+    if (dropped && !this.follow && this.body) {                       // same lines stay in view
+      this.#top = Math.max(0, (this.body.clientHeight ? this.body.scrollTop : this.#top) - dropped * this.#rowH);
+      this.body.scrollTop = this.#top;
+    }
+    this.#draw();
+  }
+
+  set query(q) { this.#q = matcher(q); this.#cur = -1; this.#hits = []; this.#find(0); this.#paint(true); }
+  next() { return this.#step(1); }
+  previous() { return this.#step(-1); }
+
+  #push(lines) {
+    const from = this.#lines.length;
+    for (const l of lines) {
+      const o = typeof l === 'string' ? {text: l, level: levelOf(l)} : l;
+      this.#lines.push(o);
+      let tabs = 0; for (let i = o.text.indexOf('\t'); i >= 0; i = o.text.indexOf('\t', i + 1)) tabs++;
+      this.#chars = Math.max(this.#chars, o.text.length + tabs * 7);
+    }
+    this.#find(from);
+    const over = this.#lines.length - this.max;
+    if (over <= 0) return 0;
+    this.#lines.splice(0, over); this.#base += over;
+    let gone = 0; while (gone < this.#hits.length && this.#hits[gone].at < this.#base) gone++;
+    this.#hits.splice(0, gone); this.#cur = Math.max(-1, this.#cur - gone);
+    return over;
+  }
+  #find(from) {                                    // hits are kept by serial number, so dropping old lines keeps them valid
+    if (!this.#q.re) return;
+    for (let i = from; i < this.#lines.length; i++)
+      hitsIn(this.#lines[i].text, this.#q.re).forEach((_, k) => this.#hits.push({at: this.#base + i, k}));
+  }
+  #step(by) {
+    const n = this.#hits.length;
+    if (!n) return this.matches;
+    this.#cur = this.#cur < 0 ? (by > 0 ? 0 : n - 1) : (this.#cur + by + n) % n;
+    if (this.body && !this.#tail) {
+      const y = (this.#hits[this.#cur].at - this.#base) * this.#rowH;
+      if (y < this.body.scrollTop || y + this.#rowH > this.body.scrollTop + this.body.clientHeight) {
+        this.#turn(false);
+        this.body.scrollTop = this.#top = Math.max(0, y - this.body.clientHeight / 2);
+      }
+      this.#paint(true);
+      this.win.querySelector('mark[data-current]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    } else this.#paint(true);
+    return this.matches;
+  }
+
+  #turn(on) {
+    if (on === this.follow) return;
+    this.toggleAttribute('follow', on);
+    if (on) this.jump.hidden = true;
+    this.dispatchEvent(new CustomEvent('nc-log-follow', {bubbles: true, detail: {follow: on}}));
+  }
+  #atEnd() { return this.body.scrollTop + this.body.clientHeight >= this.body.scrollHeight - 8; }
+  #scrolled() {
+    if (!this.body.clientHeight) return;
+    const top = this.body.scrollTop, up = top < this.#top;
+    this.#top = top;
+    if (up && !this.#atEnd()) this.#turn(false);
+    this.jump.hidden = this.#tail || this.follow || this.#atEnd();
+    this.#paint();
+  }
+  #stick() {                                       // keeps the bottom while following, else the line the user was on
+    if (this.#tail || !this.body.clientHeight) return;
+    this.body.scrollTop = this.follow ? this.body.scrollHeight : this.#top;
+    this.#top = this.body.scrollTop;
+    this.jump.hidden = this.follow || this.#atEnd();
+  }
+
+  #row(i) {
+    const o = this.#lines[i], at = this.#base + i, d = document.createElement('div');
+    d.className = 'nc-log-line'; d.dataset.n = String(o.n ?? at + 1);
+    const tone = TONES[String(o.level ?? '').toLowerCase()];
+    if (tone) d.dataset.lvl = tone;
+    if (o.own === false) d.dataset.own = 'false';
+    if (o.partial) d.dataset.partial = '';
+    const text = document.createElement('span'), cur = this.#hits[this.#cur];
+    let done = 0;
+    hitsIn(o.text, this.#q.re).forEach((m, k) => {
+      const mark = Object.assign(document.createElement('mark'), {textContent: m[0]});
+      if (cur && cur.at === at && cur.k === k) mark.dataset.current = '';
+      text.append(o.text.slice(done, m.index), mark); done = m.index + m[0].length;
+    });
+    text.append(o.text.slice(done)); d.append(text);
+    return d;
+  }
+
+  #draw() {                                        // the line list changed
+    if (!this.body) return;
+    const n = this.#lines.length;
+    if (!n) { this.body.replaceChildren(); this.jump.hidden = true; this.#top = 0; return; }
+    if (this.#tail) { this.#paint(true); return; }
+    if (this.space.parentNode !== this.body) this.body.replaceChildren(this.space);
+    const digits = String(this.#lines[n - 1].n ?? this.#base + n).length;
+    this.body.style.setProperty('--ln', `${Math.max(5, digits)}ch`);
+    this.space.style.minWidth = `max(100%, ${this.#chars + Math.max(5, digits) + 6}ch)`;
+    this.#sync();
+  }
+  #sync() {                                        // needs a visible box; the resize observer calls it again when shown
+    const n = this.#lines.length;
+    if (!n || !this.body.clientHeight) return;
+    if (!this.#tail) {
+      this.win.replaceChildren(this.#row(0));
+      this.#rowH = parseFloat(getComputedStyle(this.win.firstChild).height);   // a rect is imprecise millions of px down
+      this.space.style.height = `${n * this.#rowH}px`;
+      this.#stick();
+    }
+    this.#paint(true);
+  }
+  #paint(force) {
+    const n = this.#lines.length;
+    if (!this.body || !n) return;
+    if (this.#tail) {
+      const rows = []; for (let i = Math.max(0, n - 6); i < n; i++) rows.push(this.#row(i));
+      this.body.replaceChildren(...rows); return;
+    }
+    const h = this.#rowH;
+    if (!h) return;                                // never been visible
+    const top = Math.floor(this.body.scrollTop / h), view = Math.ceil((this.body.clientHeight || h * 40) / h) + 1;
+    if (!force && top >= this.#first && Math.min(n, top + view) <= this.#last) return;
+    this.#first = Math.max(0, top - OVERSCAN); this.#last = Math.min(n, top + view + OVERSCAN);
+    const rows = []; for (let i = this.#first; i < this.#last; i++) rows.push(this.#row(i));
+    this.win.style.top = `${this.#first * h}px`;
+    this.win.replaceChildren(...rows);
+  }
 }
 customElements.get('nc-log') || customElements.define('nc-log', NcLog);

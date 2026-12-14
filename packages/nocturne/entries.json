@@ -11,7 +11,7 @@
   "banner", "error-alert", "hint", "toast-stack", "empty-states", "spinner", "status-dot", "status-badge", "count-badge",
   "dialog-and-stack", "confirm-flow", "popover-menu", "drawer", "blocking-overlay", "focus-and-inert", "shortcuts-overlay",
   "collapsible-section", "list-rows", "key-value-list", "chips", "table", "code-editor", "terminal-pane",
-  "diff-view", "line-diff", "file-viewers",
+  "diff-view", "line-diff", "file-viewers", "log-viewer",
   "tooltip", "popout-mark", "command-palette",
   "panel-host", "arrangeable-grid", "meta-row", "ticket-board", "month-calendar", "sparkline", "stat-tiles", "meter",
   "data-table", "connection-chips", "env-variables-table", "tree-view", "sidebar-cards", "transcript", "session-head",
