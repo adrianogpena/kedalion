@@ -91,6 +91,7 @@ export const AGENTS_ACTIONS: Record<string, z.ZodType> = {
   trace: sessionId,
   "trace.agent": z.strictObject({ sessionId: str, agentId, runId: str.optional() }),
   "trace.files": sessionId,
+  "trace.shot": z.strictObject({ sessionId: str, toolUseId: str, agentId: agentId.optional(), runId: str.optional() }),
   "projects.list": none,
   "projects.add": z.strictObject({ path: str }),
   "projects.remove": z.strictObject({ path: str }),

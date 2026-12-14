@@ -37,6 +37,7 @@ export const routeIds = [
   "agents.trace",
   "agents.trace.agent",
   "agents.trace.files",
+  "agents.trace.shot",
   "agents.trash.empty",
   "agents.trash.list",
   "agents.trash.restore",

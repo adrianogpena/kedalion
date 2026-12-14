@@ -5,7 +5,7 @@ import type { AgentsCtx, InsightTab } from "../ctx";
 import { activityStrings as S } from "../strings/activity";
 import { requestReveal } from "../trajectory";
 import "../css/activity.css";
-import { asSteps, areasOf, boardOf, legsOf, freshPulses, summaryOf, type Board, type Step, type Summary } from "./model";
+import { areasOf, boardOf, legsOf, freshPulses, summaryOf, type Board, type Step, type Summary } from "./model";
 
 export * from "./model";
 
@@ -246,7 +246,7 @@ export function mountActivity(el: HTMLElement, opts: ActivityOptions): ActivityH
         return;
       }
       seen = -1;
-      setSteps(asSteps(r.steps), (r.subagents ?? []) as never[]);
+      setSteps(r.steps, (r.subagents ?? []) as never[]);
     } catch {
       if (gone) return;
       view = "error";
@@ -258,7 +258,7 @@ export function mountActivity(el: HTMLElement, opts: ActivityOptions): ActivityH
     ? subscribe(`agents.trace.${sessionId}`, (data) => {
         const t = data as { steps?: unknown };
         if (!t || !Array.isArray(t.steps)) return;
-        setSteps(asSteps(t.steps as never), ((data as { subagents?: unknown[] }).subagents ?? infos) as never[]);
+        setSteps(t.steps as Step[], ((data as { subagents?: unknown[] }).subagents ?? infos) as never[]);
       })
     : () => {};
 
@@ -361,7 +361,7 @@ export function mountActivity(el: HTMLElement, opts: ActivityOptions): ActivityH
     try {
       const r = await ctx.call("trace", { sessionId: id });
       if (gone || !("steps" in r)) return;
-      compare = { id, name: o?.name ?? id, status: STATUS[o?.status ?? "stopped"] ?? "", summary: summaryOf(asSteps(r.steps)) };
+      compare = { id, name: o?.name ?? id, status: STATUS[o?.status ?? "stopped"] ?? "", summary: summaryOf(r.steps) };
       render();
     } catch {
       /* the comparison stays closed */

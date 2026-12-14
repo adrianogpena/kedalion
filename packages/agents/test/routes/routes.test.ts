@@ -108,7 +108,7 @@ describe("routes", () => {
     "accounts.add", "accounts.edit", "accounts.delete", "statusline.status", "statusline.install",
     "statusline.uninstall", "budget.list", "budget.put", "budget.delete", "calibration.put",
     "calibration.clear", "otherUsage.put", "otherUsage.clear", "search", "skills", "trace", "trace.agent",
-    "trace.files", "projects.list", "projects.add", "projects.remove", "projects.suggestions", "tree.get",
+    "trace.files", "trace.shot", "projects.list", "projects.add", "projects.remove", "projects.suggestions", "tree.get",
     "tree.patch",
   ].map((n) => `agents.${n}`);
 

@@ -49,6 +49,20 @@ describe("favicons", () => {
     }
   });
 
+  test("a failed origin is read again after five minutes", async () => {
+    let time = 0;
+    const f = createFavicons({ now: () => time });
+    let value: string | null = null;
+    const s = session(async () => ({ result: { value } }));
+    await f.load("https://late.test/", s);
+    time = 5 * 60_000 - 1;
+    expect(await f.load("https://late.test/", s)).toBe(false);
+    time += 1;
+    value = ICON;
+    expect(await f.load("https://late.test/", s)).toBe(true);
+    expect(f.get("https://late.test/")).toBe(ICON);
+  });
+
   test("a read that takes longer than the timeout gives no favicon", async () => {
     const f = createFavicons({ timeoutMs: 20 });
     const s = session(() => new Promise(() => {}));

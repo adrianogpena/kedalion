@@ -14,7 +14,6 @@ import {
   agentName,
   applyFilters,
   areaOf,
-  asSteps,
   durationBars,
   entriesOf,
   filtersActive,
@@ -71,8 +70,8 @@ export interface TrajectoryOptions {
   sessionId: string;
   /** Test seam; default is the socket `onTopic`. */
   onTopic?: (name: string, fn: (data: unknown) => void) => () => void;
-  /** Loads the PNG of a screenshot step as an image URL; the server has no such route yet, so the default reports a failure. */
-  loadShot?: (sessionId: string, step: Step, agentId?: string) => Promise<string>;
+  /** Loads the image of a screenshot step as an image URL; default: `trace.shot`. */
+  loadShot?: (sessionId: string, step: Step, agent?: { agentId: string; runId?: string }) => Promise<string>;
   /** Test seam: diff factory of the Files tab. */
   diff?: Parameters<typeof filesView>[0]["diff"];
 }
@@ -175,7 +174,7 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
       if ("ok" in r && r.ok === false) throw new Error("unknown session");
       const t = r as TraceReply;
       subagents = t.subagents ?? [];
-      steps = asSteps(t.steps);
+      steps = t.steps;
       view = steps.length ? "data" : "empty";
     } catch {
       if (gone) return;
@@ -191,7 +190,7 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
       const r = await ctx.call("trace.agent", { sessionId, agentId: a.agentId, ...(a.runId ? { runId: a.runId } : {}) });
       if (gone || agent !== a) return;
       if ("ok" in r && r.ok === false) throw new Error("unknown");
-      agentSteps = asSteps((r as { steps: never[] }).steps);
+      agentSteps = (r as TraceReply).steps;
     } catch {
       if (gone || agent !== a) return;
       agentSteps = [];
@@ -218,7 +217,7 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
       const t = data as TraceReply;
       if (!Array.isArray(t.steps)) return;
       subagents = t.subagents ?? subagents;
-      setSteps(asSteps(t.steps));
+      setSteps(t.steps);
       if (view === "loading" || view === "empty" || view === "error") view = steps.length ? "data" : "empty";
       if (agent) void loadAgent();
       else render();
@@ -411,12 +410,17 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
     return h("div", {}, b, st?.state === "failed" ? h("p", { class: "tj-meta", role: "alert" }, S.screenshotFailed) : null);
   }
 
+  async function shotFromRoute(id: string, s: Step, a?: { agentId: string; runId?: string }): Promise<string> {
+    const r = await ctx.call("trace.shot", { sessionId: id, toolUseId: s.toolUseId ?? "", ...(a ? { agentId: a.agentId, ...(a.runId ? { runId: a.runId } : {}) } : {}) });
+    if (!("url" in r)) throw new Error("no screenshot");
+    return r.url;
+  }
+
   async function showShot(s: Step, i: number): Promise<void> {
     shots.set(i, { state: "loading" });
     drawDetail();
     try {
-      if (!opts.loadShot) throw new Error("no screenshot route");
-      const url = await opts.loadShot(sessionId, s, agent?.agentId);
+      const url = await (opts.loadShot ?? shotFromRoute)(sessionId, s, agent ?? undefined);
       shots.set(i, { state: "ready", url });
     } catch {
       shots.set(i, { state: "failed" });

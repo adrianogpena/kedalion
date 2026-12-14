@@ -5,9 +5,9 @@ export type Mode = "full" | "compact";
 
 export const PAGE = 20;
 
-const str = (s: TraceStep, k: string): string => (typeof s[k] === "string" ? (s[k] as string) : "");
-const num = (s: TraceStep, k: string): number | undefined => (typeof s[k] === "number" && Number.isFinite(s[k]) ? (s[k] as number) : undefined);
-const obj = <T>(s: TraceStep, k: string): T | undefined => (s[k] && typeof s[k] === "object" ? (s[k] as T) : undefined);
+const str = (s: TraceStep, k: keyof TraceStep): string => (typeof s[k] === "string" ? (s[k] as string) : "");
+const num = (s: TraceStep, k: keyof TraceStep): number | undefined => (typeof s[k] === "number" && Number.isFinite(s[k]) ? (s[k] as number) : undefined);
+const obj = <T>(s: TraceStep, k: keyof TraceStep): T | undefined => (s[k] && typeof s[k] === "object" ? (s[k] as T) : undefined);
 
 export interface Tokens {
   input: number;

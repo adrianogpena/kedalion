@@ -3,11 +3,12 @@ import type { CdpSession } from "@kedalion/cdp";
 
 export const FAVICON_MAX_BYTES = 64 * 1024;
 export const FAVICON_TIMEOUT_MS = 3000;
+export const FAVICON_RETRY_MS = 5 * 60_000;
 
 export interface Favicons {
   /** The cached icon of the page's origin; undefined when none was read. */
   get(url: string): string | undefined;
-  /** Reads the icon once per origin; true when a new answer (icon or none) was cached. Never rejects. */
+  /** Reads the icon once per origin, again after `FAVICON_RETRY_MS` when it gave none; true when an answer was cached. Never rejects. */
   load(url: string, session: CdpSession): Promise<boolean>;
   clear(): void;
 }
@@ -36,20 +37,25 @@ const expression = (max: number): string => `(async () => {
   });
 })()`;
 
-export function createFavicons(opts: { timeoutMs?: number; maxBytes?: number } = {}): Favicons {
+export function createFavicons(opts: { timeoutMs?: number; maxBytes?: number; now?: () => number } = {}): Favicons {
   const timeoutMs = opts.timeoutMs ?? FAVICON_TIMEOUT_MS;
   const maxBytes = opts.maxBytes ?? FAVICON_MAX_BYTES;
-  const cache = new Map<string, string | null>();
+  const now = opts.now ?? Date.now;
+  /** An icon, or the time the read gave none. */
+  const cache = new Map<string, string | number>();
   const inflight = new Set<string>();
 
   return {
     get(url) {
       const origin = originOf(url);
-      return origin ? (cache.get(origin) ?? undefined) : undefined;
+      const hit = origin ? cache.get(origin) : undefined;
+      return typeof hit === "string" ? hit : undefined;
     },
     async load(url, session) {
       const origin = originOf(url);
-      if (!origin || cache.has(origin) || inflight.has(origin)) return false;
+      if (!origin || inflight.has(origin)) return false;
+      const hit = cache.get(origin);
+      if (typeof hit === "string" || (hit !== undefined && now() - hit < FAVICON_RETRY_MS)) return false;
       inflight.add(origin);
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -63,9 +69,9 @@ export function createFavicons(opts: { timeoutMs?: number; maxBytes?: number } =
         const out = await Promise.race([read, timeout]);
         const value = out?.exceptionDetails ? undefined : out?.result?.value;
         const ok = typeof value === "string" && value.startsWith("data:") && value.length <= Math.ceil((maxBytes * 4) / 3) + 200;
-        cache.set(origin, ok ? value : null);
+        cache.set(origin, ok ? value : now());
       } catch {
-        cache.set(origin, null);
+        cache.set(origin, now());
       } finally {
         if (timer) clearTimeout(timer);
         inflight.delete(origin);

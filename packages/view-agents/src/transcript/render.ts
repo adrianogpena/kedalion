@@ -15,7 +15,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: s
 
 const badge = (text: string, title: string, variant = "quiet"): HTMLElement => h("span", "nc-badge", text, { "data-variant": variant, title });
 
-const str = (s: TraceStep, k: string): string => (typeof s[k] === "string" ? (s[k] as string) : "");
+const str = (s: TraceStep, k: keyof TraceStep): string => (typeof s[k] === "string" ? (s[k] as string) : "");
 
 export interface Built {
   el: HTMLElement;

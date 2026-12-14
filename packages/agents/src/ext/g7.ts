@@ -4,20 +4,17 @@
 import { z } from "zod";
 import { createCache, TRACE_CACHE_BYTES } from "../trace/cache";
 import { createParser, parseTraceText, readTraceFile } from "../trace/parser";
+import type { Step as TraceStep } from "../trace/types";
 import { subagentFile as subagentFileImpl, subagentsOf as subagentsOfImpl } from "../trace/subagents";
 import type { TailParser } from "./g6";
 
 export { areaOf, clean, cleanText, hostOf, redactCredentials, safeUrl, shellArea } from "../trace/classify";
-export { mcpLabel, noticeOf, userMarker, workflowMeta } from "../trace/extras";
+export { mcpLabel, noticeOf, shotUrlOf, userMarker, workflowMeta } from "../trace/extras";
 export { shellFileOps } from "../trace/shell-files";
 export { parseJournal, summarize } from "../trace/subagents";
 export type { TraceArea } from "../trace/types";
 
-export interface TraceStep {
-  kind: "user" | "assistant" | "tool" | "thinking";
-  label: string;
-  [field: string]: unknown;
-}
+export type { TraceStep };
 
 export interface SubagentInfo {
   agentId: string;

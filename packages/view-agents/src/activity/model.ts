@@ -1,26 +1,6 @@
 import type { SubagentInfo, TraceStep } from "@kedalion/contract/agents";
 
-export interface Step {
-  kind: "user" | "assistant" | "tool" | "thinking";
-  label: string;
-  tool?: string;
-  area?: string;
-  error?: boolean;
-  pending?: boolean;
-  ts?: number;
-  sidechain?: boolean;
-  source?: unknown;
-  messageId?: string;
-  model?: string;
-  modelFrom?: string;
-  contextPercent?: number;
-  durationMs?: number;
-  toolUseId?: string;
-  subagent?: { background?: boolean; workflow?: { runId?: string } };
-  notice?: { toolUseId: string };
-}
-
-export const asSteps = (steps: TraceStep[]): Step[] => steps as unknown as Step[];
+export type Step = TraceStep;
 
 /** Stations clockwise from the top. */
 export const STATIONS = ["you", "model", "skills", "agents", "shell", "web", "browser", "files", "memory"] as const;

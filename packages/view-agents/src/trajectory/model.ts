@@ -1,52 +1,11 @@
-import type { SubagentInfo, TraceStep } from "@kedalion/contract/agents";
+import type { ShellFile, SubagentInfo, Tokens, TraceStep } from "@kedalion/contract/agents";
 
 export type StepKind = TraceStep["kind"];
 export const STEP_KINDS: StepKind[] = ["user", "assistant", "thinking", "tool"];
 
-export interface Tokens {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-}
-
-export interface Step extends TraceStep {
-  detail: string;
-  source?: "skill" | "agent" | "task" | "system" | "shell";
-  error?: boolean;
-  ts?: number;
-  durationMs?: number;
-  tool?: string;
-  toolUseId?: string;
-  pending?: boolean;
-  file?: string;
-  edits?: { old: string; new: string }[];
-  command?: string;
-  readRange?: { offset?: number; limit?: number };
-  hits?: string[];
-  shellFiles?: { op: ShellOp; path: string }[];
-  exitCode?: number;
-  target?: string;
-  subagent?: { type?: string; description?: string; model?: string; agentId?: string; background?: boolean };
-  notice?: { toolUseId: string; status?: string; summary?: string };
-  marker?: "interrupt" | "denied" | "continued";
-  tokens?: Tokens;
-  cost?: Tokens;
-  context?: number;
-  contextPercent?: number;
-  model?: string;
-  messageId?: string;
-  resultChars?: number;
-  sidechain?: boolean;
-  area?: string;
-  server?: string;
-  shotKb?: number;
-  write?: string;
-}
-
-export type ShellOp = "write" | "edit" | "delete" | "move-from" | "move-to" | "restore";
-
-export const asSteps = (steps: readonly TraceStep[]): Step[] => steps as Step[];
+export type Step = TraceStep;
+export type ShellOp = ShellFile["op"];
+export type { Tokens };
 
 /** A step with its position in the session (0 = oldest). */
 export interface Entry {

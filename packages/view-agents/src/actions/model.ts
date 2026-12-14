@@ -39,6 +39,9 @@ export const isHanging = (s: AgentSessionView): boolean => s.hanging === true;
 /** Live here (not external) with status running or needs-you, or a background shell. */
 export const isWorking = (s: AgentSessionView): boolean => s.live && !s.external && (s.status === "running" || s.status === "needs-you" || s.shellOnly);
 
+/** Window event after the project list changed here, so the sidebar and the empty pane reload it. */
+export const PROJECTS_CHANGED = "ag-projects-changed";
+
 /** No Claude config folder: the server lists the default account alone, marked `missing`. */
 export const noAccounts = (accounts: readonly object[]): boolean => accounts.every((a) => (a as { missing?: boolean }).missing === true);
 

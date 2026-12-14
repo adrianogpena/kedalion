@@ -1,5 +1,7 @@
 import type { AgentSessionView } from "@kedalion/contract/agents";
-import { noAccounts } from "../actions/model";
+import { go } from "../../../ui/src/core/router";
+import { ask, notify } from "../../../ui/src/core/services";
+import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { panesStrings as S } from "../strings/panes";
 import "../css/panes.css";
@@ -65,24 +67,60 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
     else mountInto(key, (box) => mountStopped(box, env), id);
   }
 
+  const emptyButton = (label: string, run: () => void): HTMLElement => {
+    const b = h("button", "nc-btn");
+    b.type = "button";
+    b.dataset.variant = "primary";
+    b.textContent = label;
+    b.addEventListener("click", run);
+    return b;
+  };
+
+  const addProject = async (): Promise<void> => {
+    const path = await ask.file({ mode: "folder", title: S.addProjectTitle });
+    if (!path) return;
+    try {
+      const r = await ctx.call("projects.add", { path });
+      if (!("error" in r)) {
+        window.dispatchEvent(new Event(PROJECTS_CHANGED));
+        return;
+      }
+    } catch {
+      // the same message
+    }
+    notify.errorBar("agents", S.addProjectFailed);
+  };
+
   function render(): void {
     if (destroyed) return;
     const t = ctx.focus.get();
     if (!t) {
       if (cur?.key === "none") return;
       mountInto("none", (box) => {
-        const state = emptyState(S.selectTitle, S.selectText);
-        box.append(state);
         let alive = true;
-        Promise.all([ctx.call("accounts.list", {}), ctx.call("projects.list", {})]).then(
-          ([a, p]) => {
-            if (!alive) return;
-            if (noAccounts(a.accounts)) state.replaceWith(emptyState(S.noAccountTitle, S.noAccountText));
-            else if (p.projects.length === 0) state.replaceWith(emptyState(S.noProjectsTitle, S.noProjectsText));
+        const show = (title: string, text: string, button?: HTMLElement): void => box.replaceChildren(emptyState(title, text, button));
+        const check = (): void => {
+          Promise.all([ctx.call("accounts.list", {}), ctx.call("projects.list", {})]).then(
+            ([a, p]) => {
+              if (!alive) return;
+              if (noAccounts(a.accounts)) show(S.noAccountTitle, S.noAccountText, emptyButton(S.addAccount, () => go("settings", { page: "agents.accounts" })));
+              else if (p.projects.length === 0) show(S.noProjectsTitle, S.noProjectsText, emptyButton(S.addProject, () => void addProject()));
+              else show(S.selectTitle, S.selectText);
+            },
+            () => {},
+          );
+        };
+        show(S.selectTitle, S.selectText);
+        check();
+        window.addEventListener(PROJECTS_CHANGED, check);
+        return {
+          update() {},
+          destroy: () => {
+            alive = false;
+            window.removeEventListener(PROJECTS_CHANGED, check);
+            box.replaceChildren();
           },
-          () => {},
-        );
-        return { update() {}, destroy: () => { alive = false; box.replaceChildren(); } };
+        };
       });
       return;
     }

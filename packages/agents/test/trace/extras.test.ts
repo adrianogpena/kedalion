@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { inputExtras, mcpLabel, resultExtras } from "../../src/trace/extras";
-import { noticeOf, userMarker } from "../../src/ext/g7";
+import { noticeOf, shotUrlOf, userMarker } from "../../src/ext/g7";
 import type { Step } from "../../src/trace/types";
 
 test("tool inputs give todos, subagent and web target", () => {
@@ -68,4 +68,11 @@ test("MCP labels show the useful argument", () => {
   expect(b("browser_snapshot", { section: "grid" })).toBe("browser_snapshot(grid)");
   expect(l("other", { a: 1, b: "first" }, "x")).toBe("other(first)");
   expect(l("other", {}, "x")).toBe("other (no input)");
+});
+
+test("a screenshot is read from its tool result as a data url", () => {
+  const image = { type: "image", source: { type: "base64", media_type: "image/png", data: "AAAA" } };
+  const line = JSON.stringify({ message: { content: [{ type: "tool_result", tool_use_id: "t1", content: [image] }] } });
+  expect(shotUrlOf(line, "t1")).toBe("data:image/png;base64,AAAA");
+  expect(shotUrlOf(line, "t2")).toBeUndefined();
 });

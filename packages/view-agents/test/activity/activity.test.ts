@@ -6,8 +6,9 @@ import type { AgentsCtx } from "../../src/ctx";
 
 useDom();
 
-const prompt = (ts: number): Step => ({ kind: "user", label: "go", ts });
-const tool = (area: string, ts: number, over: Partial<Step> = {}): Step => ({ kind: "tool", label: `${area} call`, tool: "T", area, ts, durationMs: 10, ...over });
+const step = (s: Omit<Step, "detail">): Step => ({ detail: "", ...s });
+const prompt = (ts: number): Step => step({ kind: "user", label: "go", ts });
+const tool = (area: Step["area"], ts: number, over: Partial<Step> = {}): Step => step({ kind: "tool", label: `${area} call`, tool: "T", area, ts, durationMs: 10, ...over });
 
 describe("board model", () => {
   test("counts calls per area and resets errors on a prompt", () => {
@@ -21,7 +22,7 @@ describe("board model", () => {
   });
 
   test("counts model requests once per message and tracks context and model", () => {
-    const a: Step = { kind: "assistant", label: "a", messageId: "m1", model: "claude-opus-4-7", contextPercent: 42 };
+    const a = step({ kind: "assistant", label: "a", messageId: "m1", model: "claude-opus-4-7", contextPercent: 42 });
     const b = boardOf([a, { ...a, kind: "tool", area: "shell" }, { ...a, messageId: "m2", contextPercent: 75 }], 0, false);
     expect(b.stations.model!.count).toBe(2);
     expect(b.context).toBe(75);
@@ -39,8 +40,8 @@ describe("board model", () => {
   });
 
   test("stationOf skips thinking and sub-prompts", () => {
-    expect(stationOf({ kind: "thinking", label: "" })).toBeUndefined();
-    expect(stationOf({ kind: "user", label: "", source: "x" })).toBeUndefined();
+    expect(stationOf(step({ kind: "thinking", label: "" }))).toBeUndefined();
+    expect(stationOf(step({ kind: "user", label: "", source: "system" }))).toBeUndefined();
     expect(stationOf(tool("web", 1))).toBe("web");
   });
 
@@ -67,7 +68,7 @@ describe("board model", () => {
 
 describe("feed", () => {
   test("newest first, omits thinking, folds finished calls in one area", () => {
-    const rows = feedOf([prompt(1), { kind: "thinking", label: "hm" }, tool("files", 2), tool("files", 3), tool("shell", 4, { error: true })], false);
+    const rows = feedOf([prompt(1), step({ kind: "thinking", label: "hm" }), tool("files", 2), tool("files", 3), tool("shell", 4, { error: true })], false);
     expect(rows.map((r) => r.area)).toEqual(["shell", "files", "you"]);
     expect(rows[0]!.status).toBe("err");
     expect(rows[1]!.more).toBe(1);
@@ -81,7 +82,7 @@ describe("feed", () => {
   });
 
   test("model change row", () => {
-    const rows = feedOf([{ kind: "assistant", label: "", modelFrom: "claude-opus-4-7", model: "claude-sonnet-5-5" }], false);
+    const rows = feedOf([step({ kind: "assistant", label: "", modelFrom: "claude-opus-4-7", model: "claude-sonnet-5-5" })], false);
     expect(rows[0]).toMatchObject({ status: "model", label: "opus 4.7 → sonnet 5.5" });
   });
 });

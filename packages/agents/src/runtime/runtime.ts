@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -28,7 +28,7 @@ import { createStatusTracker } from "../state/status";
 import { createStatuslineInstaller } from "../ext/g10";
 import { createTailer, type Tailer } from "../transcript/tail";
 import { lastResponse } from "../transcript/last-response";
-import { createTraceParser, createTraceCache, readTraceFull, subagentFile, subagentsOf, type CostOf } from "../ext/g7";
+import { createTraceParser, createTraceCache, readTraceFull, subagentFile, subagentsOf, type CostOf, shotUrlOf } from "../ext/g7";
 import { createAgentsProjects, projectKeyOfPath } from "../tree/projects";
 import { listSkillsPage } from "../tree/skills";
 import { searchSessions } from "../tree/search";
@@ -964,6 +964,18 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
       if (!file) return { steps: [] };
       const { steps, cwd } = readTraceFull(file, { costOf });
       return { steps, ...(cwd ? { cwd } : {}) };
+    },
+    "trace.shot": (i) => {
+      const meta = lastMeta.get(String(i.sessionId));
+      if (!meta?.path) return unknownSession;
+      const file = i.agentId ? subagentFile(meta.path, String(i.agentId), i.runId) : meta.path;
+      let url: string | undefined;
+      try {
+        if (file) url = shotUrlOf(readFileSync(file, "utf8"), String(i.toolUseId));
+      } catch {
+        url = undefined;
+      }
+      return url ? { url } : { ok: false, error: "noShot" };
     },
     "trace.files": async (i) => {
       const meta = lastMeta.get(String(i.sessionId));

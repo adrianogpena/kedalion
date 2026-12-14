@@ -220,6 +220,32 @@ export function shotKbOf(content: unknown): number | undefined {
   return found ? Math.max(1, Math.round(bytes / 1024)) : undefined;
 }
 
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+
+/** The first image of the result of `toolUseId` in a transcript's text, as a `data:` URL. */
+export function shotUrlOf(jsonl: string, toolUseId: string): string | undefined {
+  for (const line of jsonl.split("\n")) {
+    if (!line.includes(toolUseId)) continue;
+    let content: unknown;
+    try {
+      content = JSON.parse(line)?.message?.content;
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(content)) continue;
+    for (const result of content as Array<Record<string, unknown>>) {
+      if (result?.type !== "tool_result" || result.tool_use_id !== toolUseId || !Array.isArray(result.content)) continue;
+      for (const b of result.content as Array<Record<string, unknown>>) {
+        if (b?.type !== "image") continue;
+        const src = (b.source && typeof b.source === "object" ? b.source : b) as Record<string, unknown>;
+        const type = src.media_type ?? src.mimeType;
+        if (typeof src.data === "string" && typeof type === "string" && IMAGE_TYPES.has(type)) return `data:${type};base64,${src.data}`;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** Marker of a user entry the person did not type as a prompt. */
 export function userMarker(text: string): Step["marker"] {
   if (text.startsWith("[Request interrupted by user")) return "interrupt";

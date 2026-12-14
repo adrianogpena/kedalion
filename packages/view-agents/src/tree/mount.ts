@@ -2,9 +2,10 @@ import "../css/tree.css";
 import type { AgentAccount, AgentsTreePatch } from "@kedalion/contract/agents";
 import { treeView } from "@kedalion/nocturne/tree-view.js";
 import { setting } from "../../../ui/src/core/config";
-import { notify } from "../../../ui/src/core/services";
+import { go } from "../../../ui/src/core/router";
+import { ask, notify } from "../../../ui/src/core/services";
 import { effect, signal, type Signal } from "../../../ui/src/core/signal";
-import { noAccounts } from "../actions/model";
+import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { panesStrings as P } from "../strings/panes";
 import { treeStrings as S } from "../strings/tree";
@@ -106,6 +107,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     );
   };
   load();
+  window.addEventListener(PROJECTS_CHANGED, load);
 
   const errorBar = (text: string | undefined): void => notify.errorBar("agents.tree", text);
 
@@ -127,7 +129,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       if ("error" in r && r.error) errorBar(S.addProjectFailed);
       else {
         errorBar(undefined);
-        load();
+        window.dispatchEvent(new Event(PROJECTS_CHANGED));
       }
     } catch {
       errorBar(S.addProjectFailed);
@@ -137,6 +139,9 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
   const emptyBlock = (noAccount: boolean): HTMLElement => {
     const wrap = mk("div", "ag-treeempty", { role: "none" });
     wrap.append(mk("strong", "", {}, noAccount ? P.noAccountTitle : P.noProjectsTitle), mk("p", "", {}, noAccount ? P.noAccountText : P.noProjectsText));
+    const primary = mk("button", "nc-btn", { type: "button", "data-size": "sm", "data-variant": "primary", [noAccount ? "data-add-account" : "data-add-project"]: "" });
+    primary.textContent = noAccount ? P.addAccount : P.addProject;
+    wrap.append(primary);
     const list = noAccount ? [] : suggestions.get();
     if (list.length) {
       wrap.append(mk("span", "nc-label", {}, S.suggestions));
@@ -305,6 +310,16 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
 
   box.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
+    if (t.closest("[data-add-account]")) {
+      e.stopImmediatePropagation();
+      go("settings", { page: "agents.accounts" });
+      return;
+    }
+    if (t.closest("[data-add-project]")) {
+      e.stopImmediatePropagation();
+      void ask.file({ mode: "folder", title: P.addProjectTitle }).then((path) => (path ? addProject(path) : undefined));
+      return;
+    }
     const sg = t.closest<HTMLElement>("[data-suggest]");
     if (sg) {
       e.stopImmediatePropagation();
@@ -452,6 +467,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
 
   return () => {
     alive = false;
+    window.removeEventListener(PROJECTS_CHANGED, load);
     stop();
     offSessions();
     rf?.destroy?.();
