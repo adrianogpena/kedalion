@@ -1,6 +1,7 @@
 export const terminalStrings = {
   pasteTitleLines: "{n} lines",
   pasteTitleLarge: "{chars} characters",
+  pasteReview: "Review the text before pasting it.",
   pasteSanitize: "Sanitize",
   pastePlain: "Paste",
   pasteMore: "…",

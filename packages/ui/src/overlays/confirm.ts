@@ -91,7 +91,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     if (q.alt) {
       const alt = el("button", "nc-btn", { type: "button", "data-act": "alt" }, q.alt.label);
       if (q.alt.danger) alt.dataset.variant = "danger";
-      alt.addEventListener("click", () => finish(item, { ok: true, choice: "alt" }));
+      alt.addEventListener("click", () => finish(item, { ok: true, choice: "alt", ...(input ? { value: input.value } : {}) }));
       foot.append(alt);
     }
     const ok = el("button", "nc-btn", { type: "submit", "data-act": "ok", "data-variant": q.danger ? "danger" : "primary" }, q.ok ?? S.ok);

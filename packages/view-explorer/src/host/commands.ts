@@ -3,6 +3,7 @@ import { registerCommand } from "../../../ui/src/core/registry";
 import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import { baseName } from "../actions/paths";
 import { focusPathBar } from "../nav";
+import { TERMINAL_COMMANDS } from "../terminal/keys";
 import { activeTab } from "../model/layout";
 import { type Association, kindOf, languageFor } from "../model/kinds";
 import type { Panes } from "../panes";
@@ -61,7 +62,7 @@ function fileName(route: Route): string | undefined {
 /** Registers the commands while the view is mounted; `get` is undefined until it is ready. Returns the cleanup. */
 export function registerExplorerCommands(get: () => CommandTarget | undefined): () => void {
   const offs: Array<() => void> = [];
-  type Extra = Partial<Pick<KeyCommand, "inInput" | "when">>;
+  type Extra = Partial<Pick<KeyCommand, "inInput" | "when" | "focus">>;
   const add = (id: string, title: string, keys: string[], run: (t: CommandTarget) => unknown, extra: Extra = {}): void => {
     offs.push(
       registerCommand({
@@ -157,6 +158,10 @@ export function registerExplorerCommands(get: () => CommandTarget | undefined): 
   sql("sql.format", S.cmdSqlFormat, ["Alt+Shift+F"]);
   sql("sql.view", S.cmdSqlView, []);
   sql("sql.merge", S.cmdSqlMerge, []);
+
+  // In a focused terminal xterm handles the keys itself; these are for rebinding and the palette.
+  const inTerminal: Extra = { focus: "terminal", when: () => !!get() && activeTab(get()!.state.workspace.layout.get()).route.kind === "terminal" };
+  for (const [id, { title, keys }] of Object.entries(TERMINAL_COMMANDS)) add(id, title, [...keys], (t) => view(t)?.command?.(id), inTerminal);
 
   for (const [id, keys] of Object.entries(MARKDOWN_KEYS)) {
     explorer(`markdown.${id}`, S.markdown[id as keyof typeof S.markdown], keys, (t) => view(t)?.command?.(`markdown.${id}`), inMarkdown);

@@ -1,0 +1,9 @@
+.ex-term{height:100%}
+/* xterm pads and scrolls itself. */
+.ex-term > .nc-term-screen{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.ex-term-box{flex:1;min-block-size:0}
+.ex-term-hint,.ex-term-find{display:flex;align-items:center;gap:var(--sp-2);flex:none;padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1)}
+.ex-term-hint[hidden],.ex-term-find[hidden]{display:none}
+.ex-term-hint > span{margin-inline-end:auto;font-size:var(--t-sm);color:var(--fg-muted)}
+.ex-term-find > .nc-input{--h-md:var(--h-sm);flex:1;min-inline-size:0;padding-inline:var(--sp-2)}
+.ex-term-find > small{flex:none;color:var(--fg-faint);font-variant-numeric:tabular-nums;white-space:nowrap}

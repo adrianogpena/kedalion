@@ -16,6 +16,7 @@ import { mountPanes } from "../panes";
 import { createQuickOpen, createSearchPanel, type SearchPanel } from "../search";
 import { mountSidebar, type Sidebar } from "../sidebar";
 import { createExplorerState } from "../state/persist";
+import { watchTerminals } from "../terminal/watch";
 import { type UiStateIo, uiStateIo } from "../state/ui";
 import { hostStrings as S } from "../strings/host";
 import type { ExplorerState, FileRef, StateDeps } from "../types";
@@ -158,6 +159,7 @@ export function createExplorer(doc: Document, options: ExplorerHostOptions = {})
     });
 
     offs.push(
+      watchTerminals(state),
       autoReveal(state, (ref) => void side.reveal(ref, { auto: true })),
       () => {
         closeCompare();

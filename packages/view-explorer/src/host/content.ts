@@ -1,6 +1,7 @@
 /** The built-in tab kinds: welcome, untitled, file (viewers, Markdown, text), compare and Show diff. */
 import type { Editor } from "../../../editor/src/editor";
 import { baseName } from "../actions/paths";
+import { mountTerminalTab } from "../terminal/tab";
 import { mountDiffTab } from "../diff";
 import { mountMarkdownTab } from "../markdown";
 import { exportMarkdownHtml } from "../markdown/export-html";
@@ -72,6 +73,7 @@ export function builtInKinds(services: TabServices, recent: Recent): Partial<Rec
   const withEditor = (view: TextTabView, host: HTMLElement): HostTabView => ({ ...view, editor: () => shownEditor(host, view) });
 
   return {
+    terminal: (ctx) => mountTerminalTab(ctx, { reveal: services.showInTree }),
     welcome: ({ state, tab, host }) => mountWelcome(state, host, tab.id, { recent, reveal: services.showInTree, addProject: services.addProject }),
     untitled: ({ state, tab, host }) => withEditor(mountUntitledTab(state, host, tab, textOptions), host),
     diff: ({ state, tab, host }) => mountDiffTab(state, host, tab),

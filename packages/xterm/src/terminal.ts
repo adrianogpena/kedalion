@@ -14,6 +14,7 @@ import { createConnection, type Connection, type ConnectionStatus, type SocketLi
 import { MAX_MATCHES, searchLines, stepIndex, type FindMatch, type FindOptions } from "./find";
 import { PANE_COMMANDS, SHIFT_ENTER_SEQUENCE, buildKeyTable, terminalKeyAction, type KeyTable, type PaneCommand } from "./keys";
 import { createRunState, isOpenableLink, parseOsc133 } from "./osc";
+import { findPathLinks } from "./paths";
 import { createPasteHistory, pasteNeedsWarning, pasteSummary, placeholderAt, sanitizePaste, trimCopied } from "./paste";
 import { fill, terminalStrings as S } from "./strings";
 import { createColorReader, findColors, readFontMono, xtermTheme } from "./theme";
@@ -40,6 +41,13 @@ export type CreateTerminalOptions = {
   onStatus?(status: ConnectionStatus): void;
   onCommand?(running: boolean, code?: number | null): void;
   onBell?(): void;
+  /** File paths in the output become links: `resolve` gives the existing absolute path of each (null: none). */
+  links?: {
+    resolve(paths: string[]): Promise<(string | null)[]>;
+    open(path: string, line?: number): void;
+  };
+  /** True: the app takes this key, the program does not get it. */
+  appKey?(e: KeyboardEvent): boolean;
   /** The find chord was pressed: the host shows its find bar. */
   onFind?(): void;
   /** Shell id of the session, for the paste continuation (`bash`, `pwsh`, ...). */
@@ -65,6 +73,8 @@ export type TerminalHandle = {
   scrollToPrompt(dir: 1 | -1): boolean;
   status(): ConnectionStatus;
   retry(): void;
+  /** Whether the pane is on screen, for the server's `visible`. */
+  setVisible(visible: boolean): void;
   destroy(): void;
 };
 
@@ -253,9 +263,10 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
   // Connection.
   const encoder = new TextEncoder();
   let conn: Connection;
+  let shown = true;
   const sendVisible = () => {
     if (preview) return;
-    conn.sendControl({ type: "visible", visible: document.visibilityState !== "hidden" && document.hasFocus() });
+    conn.sendControl({ type: "visible", visible: shown && document.visibilityState !== "hidden" && document.hasFocus() });
   };
   const sendSize = () => {
     if (preview) return;
@@ -338,13 +349,16 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
     pasteHistory.add(text);
     const res = await confirm({
       title: sum.lines > 1 ? fill(S.pasteTitleLines, { n: sum.lines }) : fill(S.pasteTitleLarge, { chars: sum.chars }),
-      message: sum.preview,
+      message: S.pasteReview,
+      input: { value: text, multiline: true },
       ok: S.pasteSanitize,
       alt: S.pastePlain,
     });
-    if (res.choice === "alt") term.paste(text);
+    // `alt` carries no value: the dialog gives the edited text with OK only.
+    const edited = res.value ?? text;
+    if (res.choice === "alt") term.paste(edited);
     else if (res.ok) {
-      const clean = sanitizePaste(text, { bracketed: term.modes.bracketedPasteMode, shell: o.shell });
+      const clean = sanitizePaste(edited, { bracketed: term.modes.bracketedPasteMode, shell: o.shell });
       if (clean) term.paste(clean);
     }
   };
@@ -414,7 +428,7 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
       const action = terminalKeyAction(e, term.hasSelection(), table);
       switch (action) {
         case "terminal":
-          return true;
+          return !o.appKey?.(e);
         case "app":
           return false;
         case "find":
@@ -547,6 +561,29 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
     return f.backwards ? searchAddon.findPrevious(query, opts) : searchAddon.findNext(query, opts);
   };
 
+  const links = o.links;
+  if (links && !preview) {
+    subs.push(
+      term.registerLinkProvider({
+        provideLinks(y, cb) {
+          const found = findPathLinks(term.buffer.active.getLine(y - 1)?.translateToString(true) ?? "");
+          if (!found.length) return cb(undefined);
+          links.resolve(found.map((l) => l.text).slice(0, 100)).then(
+            (paths) =>
+              cb(
+                found.flatMap((l, i) => {
+                  const path = paths[i];
+                  if (!path) return [];
+                  return [{ range: { start: { x: l.start + 1, y }, end: { x: l.end, y } }, text: l.text, activate: () => links.open(path, l.line) }];
+                }),
+              ),
+            () => cb(undefined),
+          );
+        },
+      }),
+    );
+  }
+
   applySettings();
   conn.start();
 
@@ -573,6 +610,10 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
     scrollToPrompt,
     status: () => conn.status(),
     retry: () => conn.retry(),
+    setVisible: (visible) => {
+      shown = visible;
+      sendVisible();
+    },
     destroy: () => {
       conn.destroy();
       resizeObserver.disconnect();
