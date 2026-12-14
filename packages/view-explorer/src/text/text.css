@@ -1,0 +1,18 @@
+/* The text tab: what it adds to Nocturne's banner, editor status bar and split. */
+.ex-text{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0}
+.ex-text > .ex-banners{display:grid;gap:1px;flex:none}
+.ex-text > .ex-banners > .nc-banner{margin:0;border-radius:0}
+.ex-text > .ex-toolbar{display:flex;align-items:center;flex:none;flex-wrap:wrap;gap:var(--sp-2);min-block-size:var(--h-md);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1);font-size:var(--t-sm)}
+.ex-text > .ex-toolbar[hidden]{display:none}
+.ex-toolbar select.nc-input{inline-size:auto;max-inline-size:26ch}
+.ex-grow{flex:1}
+.ex-controls{display:contents}
+.ex-dim{color:var(--fg-faint)}
+.ex-text-main{display:flex;flex:1;min-inline-size:0;min-block-size:0}
+.ex-text-main > .ex-split{flex:1;block-size:auto}
+.ex-ed{display:flex;flex:1;min-inline-size:0;min-block-size:0;background:var(--code-bg)}
+.ex-ed[hidden],.ex-center[hidden]{display:none}
+.ex-ed > .cm-editor{flex:1;min-inline-size:0}
+.ex-center{display:grid;flex:1;place-content:center;justify-items:center;gap:var(--sp-3);padding:var(--sp-6);text-align:center;color:var(--fg-muted)}
+.ex-bottom{display:flex;flex-direction:column;flex:1;min-block-size:0;overflow:auto}
+.ex-bottom[hidden]{display:none}
