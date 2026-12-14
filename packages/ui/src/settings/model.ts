@@ -121,13 +121,6 @@ export function isModified(row: Row, value: unknown): boolean {
   return JSON.stringify(value ?? null) !== JSON.stringify(row.field.default ?? null);
 }
 
-export function nest(key: string, value: unknown): Rec {
-  const parts = key.split(".");
-  let out: unknown = value;
-  for (let i = parts.length - 1; i >= 0; i--) out = { [parts[i] as string]: out };
-  return out as Rec;
-}
-
 export function parseArgs(text: string): string[] {
   const out: string[] = [];
   const re = /"([^"]*)"|(\S+)/g;

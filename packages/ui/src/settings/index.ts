@@ -1,5 +1,5 @@
 import { html, raw } from "@kedalion/nocturne/escaping.js";
-import { config, configError, reloadConfig, saveSetting, schema, setting } from "../core/config";
+import { config, configError, patchFor, reloadConfig, saveSetting, schema, setting } from "../core/config";
 import { go, route } from "../core/router";
 import { rpc, RpcError, type RouteShape } from "../core/rpc";
 import { settingsPages, views, type SettingsPageDef } from "../core/registry";
@@ -13,7 +13,6 @@ import {
   emptyDraftItem,
   isModified,
   isVisible,
-  nest,
   parseQuery,
   searchRows,
   type Rec,
@@ -119,7 +118,7 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
   async function write(row: Row, value: unknown): Promise<boolean> {
     inflight++;
     try {
-      await saveSetting(nest(row.id, value));
+      await saveSetting(patchFor(row.id, value));
       clearProblem(row.id);
       void loadApprovals();
       return true;

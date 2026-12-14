@@ -33,14 +33,30 @@ function isRec(v: unknown): v is Rec {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function lookup(source: Rec, key: string): unknown {
-  if (key in source) return source[key];
+/** The path of a dotted key in `source`; a group may hold a dotted key of its own (`explorer` / `markdown.toc`). */
+function pathOf(source: Rec, key: string): string[] {
+  const parts = key.split(".");
   let cur: unknown = source;
-  for (const part of key.split(".")) {
+  for (let i = 0; i < parts.length && isRec(cur); i++) {
+    const rest = parts.slice(i).join(".");
+    if (rest in cur) return [...parts.slice(0, i), rest];
+    cur = cur[parts[i] as string];
+  }
+  return parts;
+}
+
+function lookup(source: Rec, key: string): unknown {
+  let cur: unknown = source;
+  for (const part of pathOf(source, key)) {
     if (!isRec(cur) || !(part in cur)) return undefined;
     cur = cur[part];
   }
   return cur;
+}
+
+/** The nested patch of one dotted key, shaped like the loaded config. */
+export function patchFor(key: string, value: unknown): Rec {
+  return pathOf(config.get(), key).reduceRight<unknown>((out, part) => ({ [part]: out }), value) as Rec;
 }
 
 function merge(base: Rec, patch: Rec): Rec {

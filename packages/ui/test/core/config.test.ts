@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { config, configError, reloadConfig, saveSetting, schema, setting } from "../../src/core/config";
+import { config, configError, patchFor, reloadConfig, saveSetting, schema, setting } from "../../src/core/config";
 import { connection } from "../../src/core/internal";
 import { RpcError } from "../../src/core/rpc";
 import { fakeFetch, json, restoreFetch, stubBrowser } from "./fakes";
@@ -60,4 +60,11 @@ test("a rejected latest save reloads the stored value", async () => {
   config.set({ a: 1 });
   await expect(saveSetting({ a: 9 })).rejects.toBeInstanceOf(RpcError);
   expect(config.get()).toEqual({ a: 1 });
+});
+
+test("a dotted key inside a group is read and patched as one key", () => {
+  config.set({ explorer: { "markdown.toc": false } });
+  expect(setting<boolean>("explorer.markdown.toc")).toBe(false);
+  expect(patchFor("explorer.markdown.toc", true)).toEqual({ explorer: { "markdown.toc": true } });
+  config.set({});
 });
