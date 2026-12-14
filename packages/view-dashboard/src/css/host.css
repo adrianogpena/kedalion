@@ -32,4 +32,5 @@
 .db-dialog-err{color:var(--danger,currentColor)}
 .db-dialog .nc-input{width:100%}
 .db-menu-group{padding:var(--sp-1) var(--sp-3)}
-.sh-view:has(> .db-fill){height:100%}
+.sh-view:has(> .db-fill){height:100%;display:flex;flex-direction:column}
+.sh-view > .db-fill{flex:1}

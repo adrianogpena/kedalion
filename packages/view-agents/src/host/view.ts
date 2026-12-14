@@ -127,7 +127,13 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
   main.className = "ag-main";
   const sash = mountSash(root, ctx);
   root.append(side, sash.el, main);
-  el.append(root);
+  // The view's top bar: the shell adds pop-out and settings to `.nc-top-end`.
+  const top = document.createElement("header");
+  top.className = "nc-top";
+  const topEnd = document.createElement("div");
+  topEnd.className = "nc-top-end";
+  top.append(topEnd);
+  el.append(top, root);
 
   const offs: Array<() => void> = [];
   offs.push(effect(() => void (ctx.ui.get().sidebarHidden ? root.setAttribute("data-hidden", "1") : root.removeAttribute("data-hidden"))));
@@ -170,6 +176,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     for (const off of offs.reverse()) off();
     sash.destroy();
     if (ownStore) ctx.store.dispose();
+    top.remove();
     root.remove();
   };
 }

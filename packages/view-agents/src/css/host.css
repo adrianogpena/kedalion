@@ -47,4 +47,9 @@
 }
 .sh-view:has(> .ag-fill) {
   height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.sh-view > .ag-fill {
+  flex: 1;
 }

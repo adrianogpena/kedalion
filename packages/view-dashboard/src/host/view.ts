@@ -76,7 +76,12 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   const layoutBtn = iconButton("more", S.layoutMenu);
   const addBtn = el("button", "nc-btn", { type: "button", "data-variant": "primary", "data-act": "add-panel" }, S.addPanel);
   const countEl = el("span", "db-count");
-  head.append(tabs, newBtn, layoutBtn, countEl, addBtn);
+  head.append(tabs, newBtn, layoutBtn, countEl);
+  // The view's top bar: the shell adds pop-out and settings to `.nc-top-end`.
+  const top = el("header", "nc-top");
+  const topEnd = el("div", "nc-top-end");
+  topEnd.append(addBtn);
+  top.append(topEnd);
   const scroll = el("div", "db-scroll");
   const grid = el("div", "db-grid nc-arrange-grid");
   const emptyEl = el("div", "nc-empty db-empty");
@@ -91,7 +96,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   const sideEl = el("aside", "nc-host-side", { "aria-label": "Side panel" });
   sideEl.hidden = true;
   root.append(main, sideEl, live);
-  host.append(root);
+  host.append(top, root);
   let sideHost: SideHost | undefined;
   try {
     sideHost = dialogs.mountSideHost(sideEl);
@@ -641,6 +646,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
     } catch {
       // the side host is torn down with the view
     }
+    top.remove();
     root.remove();
   };
 }
