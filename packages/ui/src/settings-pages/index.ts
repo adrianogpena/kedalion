@@ -6,6 +6,7 @@ import { notify } from "../core/services";
 import { registerRowExtras, type CustomContext, type RowExtra } from "../settings/row-extras";
 import { settingsPagesStrings as P } from "../strings/settings-pages";
 import { mountAbout } from "./about";
+import { registerDataPages } from "./data";
 import { info, loadInfo, messageOf, openFolder } from "./info";
 import { mountKeybindings } from "./keybindings";
 
@@ -13,6 +14,7 @@ export { mountKeybindings } from "./keybindings";
 export { createRecorder } from "./recorder";
 export type { Recorder } from "./recorder";
 export { mountAbout } from "./about";
+export { registerDataPages } from "./data";
 
 type OpenConfigDef = RouteShape & {
   id: "config.openFile";
@@ -113,6 +115,7 @@ export function registerGeneralPages(): () => void {
     registerRowExtras(generalExtras()),
     registerSettingsPage({ id: "general", title: P.generalTitle, mount: mountGeneral }),
     registerSettingsPage({ id: "appearance", title: P.appearanceTitle }),
+    registerDataPages(),
     registerSettingsPage({ id: "about", title: P.aboutTitle, mount: mountAbout }),
   ];
   void loadInfo().then((i) => {

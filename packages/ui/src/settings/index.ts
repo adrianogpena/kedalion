@@ -2,7 +2,7 @@ import { html, raw } from "@kedalion/nocturne/escaping.js";
 import { config, configError, patchFor, reloadConfig, saveSetting, schema, setting } from "../core/config";
 import { go, route } from "../core/router";
 import { rpc, RpcError, type RouteShape } from "../core/rpc";
-import { settingsPages, views, type SettingsPageDef } from "../core/registry";
+import { draftGuards, settingsPages, views, type SettingsPageDef } from "../core/registry";
 import { ask, notify } from "../core/services";
 import { onTopic, popout } from "../core/socket";
 import { settingsStrings as S } from "../strings/settings";
@@ -158,8 +158,10 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
   const anyDirty = (): boolean => [...drafts.keys()].some(isDirty);
 
   async function confirmLeave(): Promise<boolean> {
-    if (!anyDirty()) return true;
+    const forms = draftGuards().filter((g) => g.dirty());
+    if (!anyDirty() && forms.length === 0) return true;
     const r = await ask.confirm({ title: S.discardTitle, message: S.discardMessage, ok: S.discard, danger: true });
+    if (r.ok) for (const g of forms) g.discard();
     return r.ok;
   }
 
