@@ -160,6 +160,15 @@ async function defaultEntries(): Promise<DefaultEntry[]> {
   return d().store.defaultEntries(await projectEntries());
 }
 
+/** Adds the session title of Claude's rows. */
+function withSession<T extends { caller: string }>(rows: T[]): (T & { session?: string })[] {
+  const launches = d().mctx.ctx.stores.launches;
+  return rows.map((r) => {
+    const session = r.caller ? launches?.titleOf?.(r.caller) : undefined;
+    return session ? { ...r, session } : r;
+  });
+}
+
 /** MCP status: tools per server (module `browser` -> `kedalion-browser`, all others -> `kedalion-data`) with call counts. */
 export function mcpStatusView(mctx: ModuleContext) {
   const calls = new Map(
@@ -230,11 +239,11 @@ export const dataRoutes: RouteImpl[] = [
       ),
     }),
   },
-  { def: logListRoute, handler: (i: { kind: "sql" | "http"; source: "ui" | "mcp" }) => ({ rows: d().store.logList(i.kind, i.source) }) },
+  { def: logListRoute, handler: (i: { kind: "sql" | "http"; source: "ui" | "mcp" }) => ({ rows: withSession(d().store.logList(i.kind, i.source)) }) },
   {
     def: logFilterRoute,
     handler: (i: { kind: "sql" | "http"; source: "ui" | "mcp"; text?: string; connectionId?: string; environment?: string }) => ({
-      rows: d().store.logFilter(i.kind, i.source, i),
+      rows: withSession(d().store.logFilter(i.kind, i.source, i)),
     }),
   },
   { def: logDeleteRoute, handler: (i: { kind: "sql" | "http"; ids: number[] }) => ({ deleted: d().store.logDelete(i.kind, i.ids) }) },

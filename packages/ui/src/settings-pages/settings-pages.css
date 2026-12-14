@@ -12,3 +12,9 @@
 .sp-list { display: grid; gap: var(--sp-1); }
 .sp-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-2); }
 .sp-line > div:first-child { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.sp-loglist { overflow-x: auto; }
+.sp-loglist td:nth-child(3) { overflow-wrap: anywhere; }
+.sp-loglist pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sp-server { display: grid; gap: var(--sp-2); padding: var(--sp-3); margin-bottom: var(--sp-2); background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-2); }
+.sp-server header { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: baseline; }
+.sp-server summary { cursor: pointer; }

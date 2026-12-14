@@ -201,7 +201,17 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
   const prefs = createAccountPrefsStore(db, () => registry.list().map((a) => a.id));
   const accountDirOf = (id: string) => registry.list().find((a) => a.id === id)?.dir;
 
-  mctx.fill({ stores: { launches: { cwdOf: (launchId: string) => launches.get(launchId)?.cwd } } });
+  mctx.fill({
+    stores: {
+      launches: {
+        cwdOf: (launchId: string) => launches.get(launchId)?.cwd,
+        titleOf: (launchId: string) => {
+          const session = launches.get(launchId)?.claudeSessionId;
+          return lastRows.find((r) => r.id === session)?.displayName;
+        },
+      },
+    },
+  });
 
   // crash leftovers: open launches of the previous run are ended (`crash`) and kept for `restore`
   const crashed: LaunchRow[] = launches.list().filter((l) => l.endedAt === null);

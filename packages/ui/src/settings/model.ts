@@ -52,6 +52,13 @@ function enumOf(s: Rec): string[] {
   return [];
 }
 
+/** The schema constant behind an option, so a numeric choice is saved as a number. */
+function constOf(s: Rec, v: string): unknown {
+  const alts = Array.isArray(s.anyOf) ? s.anyOf : Array.isArray(s.oneOf) ? s.oneOf : [];
+  const hit = alts.find((a) => isRec(a) && "const" in a && String(a.const) === v);
+  return isRec(hit) ? hit.const : v;
+}
+
 function columnsOf(items: unknown): Column[] {
   if (!isRec(items) || !isRec(items.properties)) return [];
   return Object.keys(items.properties).map((key) => ({ key, label: key }));
@@ -167,7 +174,7 @@ export function coerce(row: Row, raw: unknown, current: unknown): Coerced {
     case "select":
     case "segmented": {
       const v = String(raw);
-      return row.options.includes(v) ? { ok: true, value: v } : { ok: false, error: S.errUnknownValue };
+      return row.options.includes(v) ? { ok: true, value: constOf(s, v) } : { ok: false, error: S.errUnknownValue };
     }
     case "args": {
       const a = Array.isArray(raw) ? raw.map(String) : parseArgs(String(raw));

@@ -88,4 +88,6 @@ export interface DataStore {
 /** Served by `agents` (P2b): the working folder of a launch. */
 export interface LaunchLookup {
   cwdOf(launchId: string): string | undefined;
+  /** The title of the launched session, when it is known. */
+  titleOf?(launchId: string): string | undefined;
 }

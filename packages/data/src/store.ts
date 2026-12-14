@@ -519,13 +519,13 @@ export function createDataStore(opts: DataStoreOptions): DataAdmin {
         return sqlRows(source).filter(
           (r) =>
             (f.connectionId === undefined || r.connectionId === f.connectionId) &&
-            (text === "" || [r.sql, r.error ?? "", r.caller].some((s) => s.toLowerCase().includes(text))),
+            (text === "" || [r.sql, r.error ?? ""].some((s) => s.toLowerCase().includes(text))),
         );
       }
       return httpRows(source).filter(
         (r) =>
           (f.environment === undefined || r.environment === f.environment) &&
-          (text === "" || [r.url, r.method, r.error ?? "", r.caller, r.environment].some((s) => s.toLowerCase().includes(text))),
+          (text === "" || [r.url, r.method, r.error ?? ""].some((s) => s.toLowerCase().includes(text))),
       );
     },
 
