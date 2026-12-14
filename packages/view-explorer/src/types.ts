@@ -116,6 +116,8 @@ export interface NameIndex {
   of(project: string): Signal<NameList>;
   /** Streams the names when older than 30 s, stale or never loaded; a failure keeps the old list. */
   ensure(project: string): Promise<void>;
+  /** Marks the list stale, for the page's own file operations: `changes` drops their events. */
+  invalidate(project: string): void;
   dispose(): void;
 }
 

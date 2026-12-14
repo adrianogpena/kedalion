@@ -198,7 +198,7 @@ export function createExplorerState(deps: StateDeps, io: UiStateIo): ExplorerSta
   const ui = createUiState(io);
   const changes = createChanges(deps);
   const names = createNames(deps, changes);
-  const buffers = createBuffers(deps, { changes, projects });
+  const buffers = createBuffers(deps, { changes, projects, names });
   const workspace = createWorkspace(deps, { buffers, projects });
 
   function saveLayout(): Promise<void> {

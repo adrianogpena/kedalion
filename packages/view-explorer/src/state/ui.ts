@@ -1,11 +1,35 @@
 /** `kedalion.explorer.ui` (explorer.md L64). */
 import { signal } from "../../../ui/src/core/signal";
+import { flushUiState, loadUiState, saveUiState } from "../../../ui/src/core/ui-state";
 import type { ExplorerUi, UiState } from "../types";
 
 export interface UiStateIo {
   load(key: string): Promise<unknown>;
   save(key: string, value: unknown): void;
   flush(): Promise<void>;
+}
+
+const SAVE_MS = 500;
+
+/** The io over `ui.state`: the spec's 500 ms pause is kept here (the ui package's own is 300 ms), then sent at once. */
+export function uiStateIo(): UiStateIo {
+  let waiting: { key: string; value: unknown; timer: ReturnType<typeof setTimeout> } | undefined;
+  const flush = () => {
+    if (waiting) {
+      clearTimeout(waiting.timer);
+      saveUiState(waiting.key, waiting.value);
+      waiting = undefined;
+    }
+    return flushUiState();
+  };
+  return {
+    load: async (key) => (waiting?.key === key ? waiting.value : loadUiState(key)),
+    save(key, value) {
+      if (waiting) clearTimeout(waiting.timer);
+      waiting = { key, value, timer: setTimeout(() => void flush(), SAVE_MS) };
+    },
+    flush,
+  };
 }
 
 const KEY = "kedalion.explorer.ui";

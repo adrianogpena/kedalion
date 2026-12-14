@@ -325,6 +325,8 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
   };
 
   const rf = treeView(box, {
+    // Type-ahead would swallow the single-letter list commands (J, D, S).
+    typeahead: false,
     onActivate(row: HTMLElement) {
       const clicked = viaClick;
       const ctrl = modCtrl;

@@ -13,7 +13,7 @@ export type RouteInput<D extends RouteShape> = D["input"]["_zod"]["input"];
 export type RouteOutput<D extends RouteShape> = D["output"]["_zod"]["output"];
 export type StreamLine<D extends RouteShape> = D["stream"] extends { _zod: { output: infer L } } ? L : unknown;
 
-const TOKEN_KEY = "kedalion.token";
+export const TOKEN_KEY = "kedalion.token";
 let token: string | undefined;
 
 export class RpcError extends Error {
@@ -47,7 +47,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-async function toError(res: Response): Promise<RpcError> {
+/** The `RpcError` of a failed response; also for byte routes outside RPC. */
+export async function toError(res: Response): Promise<RpcError> {
   let body: unknown;
   try {
     body = JSON.parse(await res.text());

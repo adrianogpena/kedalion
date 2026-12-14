@@ -249,11 +249,12 @@ describe("rename, delete and save as", () => {
   test("a file that turned into an untitled draft takes the untitled route", () => {
     const t = setup();
     const a = t.openHeld("a");
+    const released = t.released.length;
     a.b.ref.set(undefined);
     a.b.untitled.set({ lang: "text", target: "C:/p/a", saved: false });
     a.b.key.set(`untitled:${a.id}`);
     expect(t.tabs()[0]!.route).toEqual({ kind: "untitled", lang: "text", target: "C:/p/a" });
-    expect(t.released).not.toContain(a.id);
+    expect(t.released.length).toBe(released);
   });
 
   test("a saved untitled becomes the file's tab, or keeps its target outside", () => {

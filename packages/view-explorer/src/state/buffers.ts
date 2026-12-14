@@ -5,7 +5,7 @@ import { signal } from "../../../ui/src/core/signal";
 import { kindOf, languageFor, type Association } from "../model/kinds";
 import { forSave, toEditor, utf8Size } from "../model/save-text";
 import { buffersStrings as S } from "../strings/buffers";
-import type { BufferBanner, BufferMeta, Buffers, Changes, FileRef, Projects, SaveResult, StateDeps, TextBuffer } from "../types";
+import type { BufferBanner, BufferMeta, Buffers, Changes, FileRef, NameIndex, Projects, SaveResult, StateDeps, TextBuffer } from "../types";
 import { createJournalWriter, type JournalRow } from "./journal";
 
 const AUTO_SAVE_MS = 1000;
@@ -57,7 +57,10 @@ const codeOf = (e: unknown): string => (e instanceof RpcError ? e.code : "unknow
 const failure = (e: unknown) => ({ code: codeOf(e), text: e instanceof Error ? e.message : String(e) });
 const BANNERS: Record<string, BufferBanner> = { fileChanged: "stale", exists: "stale", fileReadOnly: "readOnly", fileNotFound: "deleted" };
 
-export function createBuffers(deps: StateDeps, parts: { changes: Pick<Changes, "on" | "own">; projects: Pick<Projects, "locate" | "list"> }): Buffers {
+export function createBuffers(
+  deps: StateDeps,
+  parts: { changes: Pick<Changes, "on" | "own">; projects: Pick<Projects, "locate" | "list">; names?: Pick<NameIndex, "invalidate"> },
+): Buffers {
   const entries = new Set<Entry>();
   const held = new Map<string, Entry>();
   const recovered = signal<JournalEntry[]>([]);
@@ -282,6 +285,7 @@ export function createBuffers(deps: StateDeps, parts: { changes: Pick<Changes, "
       let reply: Written;
       if (opts.recreate) {
         reply = await deps.call("files.create", { ...where, kind: "file", text });
+        parts.names?.invalidate(ref.project);
         // `create` writes UTF-8 only.
         if (encoding !== "utf8") reply = await deps.call("files.write", { ...where, text, encoding });
       } else {

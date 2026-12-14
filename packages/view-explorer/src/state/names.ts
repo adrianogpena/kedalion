@@ -104,6 +104,10 @@ export function createNames(deps: Pick<StateDeps, "stream" | "setting" | "now">,
       if (!s.stale && s.value.at && deps.now() - s.value.at < FRESH_MS) return Promise.resolve();
       return load(project, s, globs);
     },
+    invalidate(project) {
+      const s = slots.get(project);
+      if (s) s.stale = true;
+    },
     dispose() {
       disposed = true;
       off();

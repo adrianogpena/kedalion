@@ -26,6 +26,7 @@ export const LANGUAGE_IDS = [
   "curl",
   "log",
   "gitignore",
+  "dockerfile",
   "markdown",
 ] as const;
 
@@ -62,6 +63,7 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { id: "curl", label: "curl", extensions: ["curl"], aliases: [] },
   { id: "log", label: "Log", extensions: ["log"], aliases: ["logs"] },
   { id: "gitignore", label: "gitignore", extensions: ["gitignore", "dockerignore", "npmignore"], aliases: ["ignore"] },
+  { id: "dockerfile", label: "Dockerfile", extensions: ["dockerfile"], aliases: ["docker"] },
   { id: "markdown", label: "Markdown", extensions: ["md", "markdown", "mdx"], aliases: ["md", "mdx"] },
 ];
 
@@ -108,6 +110,7 @@ export function languageOfFile(name: string): LanguageId | undefined {
   const base = name.slice(Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\")) + 1).toLowerCase();
   const byName = Object.hasOwn(BY_FILE, base) ? BY_FILE[base] : undefined;
   if (byName) return byName;
+  if (base.startsWith("dockerfile")) return "dockerfile";
   if (base === ".env" || base.startsWith(".env.")) return "properties";
   const dot = base.lastIndexOf(".");
   return dot < 0 ? undefined : BY_EXT.get(base.slice(dot + 1));
@@ -279,6 +282,7 @@ const loaders: Record<LanguageId, () => Promise<LanguageSupport>> = {
   diff: async () => stream((await import("@codemirror/legacy-modes/mode/diff")).diff),
   http: async () => stream((await import("@codemirror/legacy-modes/mode/http")).http),
   log: async () => stream(logMode),
+  dockerfile: async () => stream((await import("@codemirror/legacy-modes/mode/dockerfile")).dockerFile),
   gitignore: async () => stream(gitignoreMode),
   markdown: async () => {
     const [{ markdown }, { GFM }, yaml] = await Promise.all([import("@codemirror/lang-markdown"), import("@lezer/markdown"), loadLanguage("yaml")]);
