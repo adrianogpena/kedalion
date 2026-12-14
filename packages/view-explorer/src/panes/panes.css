@@ -1,0 +1,21 @@
+/* The Explorer panes: what they add to Nocturne's split and tab strip. */
+.ex-work,.ex-lay-root{display:flex;flex:1;min-inline-size:0;min-block-size:0}
+.ex-lay{flex:1;block-size:auto}
+.ex-lay > .nc-split-pane{display:flex;overflow:hidden;background:var(--bg)}
+.ex-lay > .nc-split-pane[hidden],.ex-lay[data-solo] > .nc-split-bar{display:none}
+.ex-lay[data-solo]{display:flex}
+.ex-lay[data-solo] > .nc-split-pane{flex:1}
+.ex-pane{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;background:var(--bg)}
+.ex-strip{flex:none}
+.ex-strip > .nc-btn,.ex-tabend{flex:none;align-self:center}
+.ex-strip > .nc-tabstrip-list{flex:0 1 auto}
+.ex-tabend{display:flex;align-items:center;gap:var(--sp-1);margin-inline-start:auto}
+.ex-tabend > [hidden]{display:none}
+.ex-pane:not([data-focused]) .nc-tab[aria-selected="true"]::before{background:var(--line-strong)}
+.ex-strip .nc-tab[data-git="ok"] .nc-tab-name{color:var(--ok)}
+.ex-strip .nc-tab[data-git="warn"] .nc-tab-name{color:var(--warn)}
+.ex-strip .nc-tab[data-git="err"] .nc-tab-name{color:var(--crit)}
+.ex-pane-head{flex:none}
+.ex-tabbody{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;position:relative}
+.ex-view{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0}
+.ex-view[hidden]{display:none}
