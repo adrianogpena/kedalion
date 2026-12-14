@@ -1,0 +1,8 @@
+# users / List users
+curl 'https://api.test/users' \
+  -H 'Accept: application/json'
+
+# users / Add user
+curl -X POST '{{baseUrl}}/users' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{"name":"Ada"}'
