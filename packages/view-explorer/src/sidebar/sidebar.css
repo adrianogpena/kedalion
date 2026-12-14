@@ -1,0 +1,30 @@
+/* The Explorer sidebar: what it adds to Nocturne's split, menu and button. */
+.ex-split > .nc-split-pane{display:flex;flex-direction:column;overflow:hidden}
+.ex-split > .ex-work-pane{background:var(--bg)}
+.ex-split[hidden],.ex-split > .nc-split-pane[hidden],.ex-split[data-solo] > .nc-split-bar{display:none}
+.ex-split[data-solo]:not([hidden]){display:flex}
+.ex-split[data-solo] > .nc-split-pane{flex:1}
+.ex-work-pane > *{flex:1;min-block-size:0;min-inline-size:0}
+.ex-side{display:flex;flex-direction:column;flex:1;min-block-size:0}
+.ex-side > .ex-split{flex:1;block-size:auto}
+.ex-side-note{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);color:var(--fg-faint);font-size:var(--t-sm)}
+.ex-side-note[hidden]{display:none}
+.ex-tree{display:flex;flex-direction:column;flex:1;min-block-size:0;min-inline-size:0}
+.ex-tree[data-covered] > :not(.ex-cover){display:none}
+.ex-cover{flex:1;min-block-size:0}
+.ex-tree-head{display:flex;align-items:center;gap:var(--sp-1);flex:none;padding:var(--sp-1) var(--sp-2);min-block-size:var(--h-md);border-block-end:1px solid var(--line)}
+.ex-tree-head > .nc-btn{flex:none}
+.ex-pick{display:flex;align-items:center;gap:var(--sp-2);flex:1;min-inline-size:0;padding:var(--sp-1) var(--sp-2);border:0;border-radius:var(--r-2);background:none;color:var(--fg);font:inherit;font-weight:var(--w-strong);text-align:start;cursor:pointer}
+.ex-pick:hover,.ex-pick[aria-expanded="true"]{background:var(--veil-hover)}
+.ex-pick > .nc-icon{flex:none;inline-size:14px;block-size:14px}
+.ex-find{display:flex;align-items:center;gap:var(--sp-1);flex:none;padding:var(--sp-1) var(--sp-2);border-block-end:1px solid var(--line)}
+.ex-find[hidden]{display:none}
+.ex-find > .nc-input{--h-md:var(--h-sm);flex:1;min-inline-size:0;padding-inline:var(--sp-2)}
+.ex-find > small{flex:none;max-inline-size:40%;overflow:hidden;text-overflow:ellipsis;color:var(--fg-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex-picker{max-inline-size:min(calc(var(--u) * 110),100vw - var(--sp-4));overflow-y:auto}
+.ex-picker-item{display:grid;min-inline-size:0;padding-block:var(--sp-1);text-align:start}
+.ex-picker-item > small{color:var(--fg-faint);font-size:var(--t-xs)}
+.ex-project-form{display:grid;gap:var(--sp-4)}
+.ex-pf-folder{display:flex;gap:var(--sp-2)}
+.ex-pf-folder > .nc-btn{flex:none}
+.ex-project-form > .nc-field-error[hidden]{display:none}

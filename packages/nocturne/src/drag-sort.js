@@ -72,8 +72,9 @@ export function dragSort(list, {items = '.nc-sort-item', key = (el) => el.datase
     if (j == null) return;
     e.preventDefault();
     if (j < 0 || j >= els.length || j === i) return;
-    transition(() => els[j].insertAdjacentElement(j < i ? 'beforebegin' : 'afterend', it)); // view transition or plain move
-    it.focus(); announce(it); done();
+    const moved = () => { it.focus(); announce(it); done(); };
+    const view = transition(() => els[j].insertAdjacentElement(j < i ? 'beforebegin' : 'afterend', it)); // view transition or plain move
+    if (view) view.updateCallbackDone.then(moved); else moved(); // a view transition moves the item later
   }, on);
 
   return {destroy() { ctl.abort(); say.remove(); }};
