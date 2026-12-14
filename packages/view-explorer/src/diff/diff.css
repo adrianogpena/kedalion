@@ -1,0 +1,12 @@
+/* The diff tabs; the bar is Nocturne's `.nc-dv-bar`, the body is CodeMirror's merge view. */
+.ex-diff{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0}
+.ex-diff > .nc-dv-bar{flex:none}
+.ex-diff > .ex-banners{flex:none}
+.ex-diff > .ex-banners > .nc-banner{margin:0;border-radius:0}
+.ex-diff-add{color:var(--ok)}
+.ex-diff-del{color:var(--crit)}
+.ex-diff-body{display:flex;flex-direction:column;flex:1;min-inline-size:0;min-block-size:0;background:var(--code-bg)}
+.ex-diff-cm{flex:1;min-inline-size:0;min-block-size:0;overflow:hidden}
+.ex-diff-cm[data-mode="inline"] > .cm-editor{block-size:100%}
+.ex-diff-cm[data-mode="split"] > .cm-mergeView{block-size:100%;overflow:auto}
+.ex-diff-cm[data-mode="split"] .cm-editor{block-size:auto}
