@@ -29,3 +29,10 @@
 .ex-view-body > .nc-fv-sqlite{flex:1;block-size:auto}
 .nc-fv-sqlite > .ex-sqlite-main{display:flex;flex-direction:column;overflow:hidden}
 .ex-grow{flex:1}
+.ex-json-source{margin:0;font:var(--t-sm) var(--font-mono)}
+.ex-json-row{display:inline-flex;align-items:center;gap:var(--sp-2);white-space:pre}
+.ex-json-row[data-current]{background:var(--veil-select)}
+.ex-json-acts{display:inline-flex;visibility:hidden}
+.ex-json-row:hover .ex-json-acts,.ex-json-row:focus-within .ex-json-acts,summary:focus-visible .ex-json-acts{visibility:visible}
+.ex-json-count{color:var(--fg-muted)}
+.nc-fv-json li > .ex-json-row{padding-inline-start:var(--sp-4)}

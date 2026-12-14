@@ -1,0 +1,18 @@
+export const jsonStrings = {
+  search: "Search keys and values",
+  expandAll: "Expand all",
+  collapseAll: "Collapse all",
+  previous: "Previous match",
+  next: "Next match",
+  noMatches: "No matches",
+  matches: (at: number, total: number, capped: boolean) => `${at}/${total}${capped ? "+" : ""}`,
+  copyValue: "Copy value",
+  copyPath: "Copy path",
+  copiedValue: "Copied the value",
+  copiedPath: (path: string) => `Copied ${path}`,
+  copyFailed: "Could not copy",
+  more: "more",
+  showMore: (next: number, left: number) => `Show ${next} more of ${left}`,
+  expandCapped: (rows: number) => `Expanded the first ${rows} rows`,
+  truncated: "This file is too large for the tree; only its start was loaded.",
+};
