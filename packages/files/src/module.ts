@@ -2,6 +2,7 @@ import { defineModule, type ModuleContext, type RouteImpl } from "@kedalion/core
 import { defaultEditorDeps, editorDeps, editorRoutes } from "./editors-routes";
 import { createFilesRoots, createFilesService, filesHolder, type FilesRoots } from "./files-service";
 import { fsHolder } from "./holder";
+import { rootsChanged, setWatchSource } from "./page-watch";
 import { rawResponse } from "./raw";
 import { archiveRoutes } from "./routes-archive";
 import { readRoutes } from "./routes-read";
@@ -48,13 +49,11 @@ async function start(mctx: ModuleContext): Promise<void> {
   const { ctx } = mctx;
   const roots: FilesRoots = createFilesRoots();
   let inflight: Promise<void> | undefined;
+  const readRoots = () => ctx.stores.projects.list().then((list) => roots.setProjects(list.map((p) => ({ id: p.id, path: p.path }))));
   refreshRoots = () =>
-    (inflight ??= ctx.stores.projects
-      .list()
-      .then((list) => roots.setProjects(list.map((p) => ({ id: p.id, path: p.path }))))
-      .finally(() => {
-        inflight = undefined;
-      }));
+    (inflight ??= readRoots().finally(() => {
+      inflight = undefined;
+    }));
   await refreshRoots();
   const { service, watchers } = createFilesService({
     roots,
@@ -68,9 +67,22 @@ async function start(mctx: ModuleContext): Promise<void> {
   filesHolder.set(service);
   writeHolder.set(defaultWriteDeps(service.fs, ctx.stores.dialog));
   editorDeps.set(defaultEditorDeps(mctx.db, ctx.stores.dialog));
-  mctx.fill({ registerRoot: (path, id) => void roots.register(path, id) });
+  mctx.fill({
+    registerRoot: (path, id) => {
+      roots.register(path, id);
+      rootsChanged();
+    },
+  });
   watchers.startTimer();
   current = service;
+  setWatchSource({
+    // Not `refreshRoots`: a read already in flight may predate the change that asked for this one.
+    roots: async () => {
+      await readRoots();
+      return roots.list().map((r) => ({ id: r.id, path: r.path }));
+    },
+    acquire: service.watch.acquire,
+  });
 }
 
 export const filesModule = defineModule({

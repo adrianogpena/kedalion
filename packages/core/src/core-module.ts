@@ -6,6 +6,7 @@ import type { Approvals } from "./approvals";
 import type { Confirm } from "./confirm";
 import { validExternalUrl, type CoreContext } from "./context";
 import type { RouteImpl } from "./http";
+import { createProjectsRoutes, projectsRouteDefs } from "./projects-routes";
 import { defineModule, type ModuleDef } from "./registry";
 import { badRequest } from "./stores";
 
@@ -156,6 +157,7 @@ export const coreRouteDefs = [
   dialogMkdirRoute,
   dialogCommitRoute,
   linkOpenExternalRoute,
+  ...projectsRouteDefs,
 ] as const;
 
 export type QuitGuard = () => string | undefined | Promise<string | undefined>;
@@ -195,6 +197,8 @@ export interface CoreModuleDeps {
   /** Settings groups of the registered modules (the app groups are always included). */
   settings?(): GroupShape;
   setTimer?(fn: () => void, ms: number): void;
+  /** The topic bus, for the `projects` topic. */
+  publish?(name: string, data: unknown): void;
   /** Absent without a shell-host (`supported: false`). */
   windows?: {
     popOut(view: string, title?: string): Promise<{ id: string }>;
@@ -321,6 +325,10 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
         return ok();
       },
     },
+    ...createProjectsRoutes(
+      () => getDeps().ctx.stores.projects,
+      (name, data) => getDeps().publish?.(name, data),
+    ),
   ];
   return routes;
 }

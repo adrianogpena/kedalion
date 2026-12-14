@@ -66,6 +66,11 @@ test("config.schema lists the app groups and a module group with nested dotted k
   expect(fields[1]).toMatchObject({ default: true, needsRestart: false });
 });
 
+test("the core module serves projects.list from the store", async () => {
+  const call = routeOf("projects.list", { ctx: { stores: { projects: { list: async () => [] } } } });
+  expect(await call()).toEqual({ projects: [] });
+});
+
 test("the navigate topic is a core topic", () => {
   expect(coreTopics.map((t) => t.name)).toContain("navigate");
 });

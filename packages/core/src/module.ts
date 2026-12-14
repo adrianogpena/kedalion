@@ -20,6 +20,7 @@ export const coreModule = defineModule({
       config: mctx.config,
       confirm: mctx.confirm,
       approvals: mctx.ctx.approvals,
+      publish: (name, data) => mctx.topics.publish(name, data),
       settings: () => mctx.registry.settings,
       ...(mctx.tickets ? { tickets: mctx.tickets } : {}),
       quitGuards: () => collectQuitGuards(mctx.registry.modules, mctx.ctx),

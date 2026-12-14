@@ -48,6 +48,7 @@ import { dataModule } from "@kedalion/data/module";
 import { setFlushAsker } from "@kedalion/explorer/journal";
 import { explorerModule } from "@kedalion/explorer/module";
 import { filesModule } from "@kedalion/files/module";
+import { createPageWatch } from "@kedalion/files/page-watch";
 import { gitModule } from "@kedalion/git/module";
 import { httpModule } from "@kedalion/http/module";
 import { kubeModule } from "@kedalion/kube/module";
@@ -164,12 +165,18 @@ export function compose(opts: AppOptions): App {
     if (level === "error" || level === "warn" || level === "info" || level === "debug") log.setLevel(level as Level);
   };
 
+  const pageWatch = createPageWatch({
+    publish: (batch) => bus.publish("files.changes", batch),
+    warn: (message) => log("files").warn(message),
+  });
+
   const bus = createAppBus({
     topics: appTopics(registry.topics),
     initial: {
       toast: toastInitial(() => notifier.log()),
       config: () => Object.keys(config.get()),
       windows: () => host.windows?.list() ?? [],
+      projects: () => handle?.ctx.stores.projects.list(),
       collector: collectorInitial,
       collectorState: collectorStateInitial,
       "agents.sessions": () => agentsInitial("sessions"),
@@ -178,7 +185,10 @@ export function compose(opts: AppOptions): App {
       "agents.git": () => agentsInitial("git"),
       "agents.accountPrefs": () => agentsInitial("accountPrefs"),
     },
-    watch: collectorWatch,
+    watch: (name, count) => {
+      collectorWatch(name, count);
+      pageWatch.watch(name, count);
+    },
     log: log("bus"),
   });
 
@@ -447,6 +457,8 @@ export function compose(opts: AppOptions): App {
     mcpToken: () => mcpToken(),
     ...(flags.register === undefined ? {} : { register: flags.register }),
   });
+
+  bus.on("projects", () => void pageWatch.sync());
 
   setFlushAsker(async (ms) => {
     await host.askPages?.("ui.flush", {}, ms);

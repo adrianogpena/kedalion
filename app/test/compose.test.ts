@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createRegistry, defineModule, hashKey, type HookContext, type ModuleContext, type ModuleDef } from "@kedalion/core";
+import { coreMigration1, createRegistry, defineModule, hashKey, type HookContext, type ModuleContext, type ModuleDef } from "@kedalion/core";
 import type { PlatformPort, StorePort } from "@kedalion/core/ports";
 import { agentsModule } from "@kedalion/agents/module";
 import { setAgentsSnapshot } from "@kedalion/agents/runtime/snapshot-host";
@@ -179,6 +179,21 @@ describe("agents snapshots", () => {
       { topic: "agents.sessions", data: rows },
       { topic: "agents.status", data: { s1: "running" } },
     ]);
+  });
+});
+
+describe("projects topic", () => {
+  test("a new subscriber gets the whole list", async () => {
+    const a = defineModule({ id: "alpha" });
+    const app = make({ modules: [a] });
+    const hctx = hook();
+    coreMigration1.up(hctx.db);
+    app.moduleContext(hctx, a);
+    hctx.db.run("insert into projects (id, path, name, position) values ('p1', '/p', 'P', 0)");
+    const frames: string[] = [];
+    app.bus.connect((f) => frames.push(f)).message(JSON.stringify({ op: "sub", topic: "projects" }));
+    await Bun.sleep(0);
+    expect(frames.map((f) => JSON.parse(f))).toEqual([{ topic: "projects", data: [{ id: "p1", path: "/p", name: "P", position: 0 }] }]);
   });
 });
 

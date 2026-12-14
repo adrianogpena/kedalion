@@ -16,6 +16,7 @@ export * from "./confirm";
 export * from "./stores";
 export * from "./context";
 export * from "./core-module";
+export * from "./projects-routes";
 export * from "./module-stores";
 export * from "./migration-order";
 export * from "./late";

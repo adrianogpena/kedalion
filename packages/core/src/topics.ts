@@ -28,6 +28,7 @@ export interface TopicBusOptions {
   /**
    * Sent as the first message of a subscription (before any published one), when it returns a value.
    * `toast` sends the current log (newest first, up to 200) as one list message.
+   * A promise is awaited; its value is dropped when the subscription ended meanwhile.
    */
   initial?: Record<string, (id?: string) => unknown>;
   log?: { error(message: string): void };
@@ -134,8 +135,13 @@ export function createTopicBus(opts: TopicBusOptions): TopicBus {
           if (!set) subs.set(m.topic, (set = new Set()));
           set.add(send);
           watch(m.topic);
+          const deliver = (data: unknown) => {
+            if (data !== undefined && mine.has(m.topic)) send(frame({ topic: m.topic, data }));
+          };
           const first = opts.initial?.[r.def.name]?.(r.id);
-          if (first !== undefined) send(frame({ topic: m.topic, data: first }));
+          if (first instanceof Promise) {
+            void first.then(deliver).catch((e) => opts.log?.error(`topic initial failed for ${m.topic}: ${e instanceof Error ? e.message : String(e)}`));
+          } else deliver(first);
         },
         subscriptions: () => [...mine],
         close() {
