@@ -88,6 +88,15 @@ test("an ask is answered with a reply", async () => {
   expect(last().sent.at(-1)).toEqual({ op: "reply", id: "q1", value: "saved q1" });
 });
 
+test("a draft ask without a handler is answered at once without a value", () => {
+  last().message({ topic: "ui.dirty", data: { id: "q2" } });
+  expect(last().sent.at(-1)).toEqual({ op: "reply", id: "q2" });
+  const count = last().sent.length;
+  last().message({ topic: "ui.flush", data: {} });
+  last().message({ topic: "ui.other", data: { id: "q3" } });
+  expect(last().sent.length).toBe(count);
+});
+
 test("a replaced socket stops without retrying, connect starts again", async () => {
   const count = FakeWebSocket.instances.length;
   last().drop(1000, "replaced");

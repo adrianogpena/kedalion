@@ -51,7 +51,7 @@ export interface AppHost {
   /** g5: the connected pages (`popout` = the view id of a pop-out). */
   pages?(): { page: string; popout?: string }[];
   /** g5: asks the given pages a question over the control socket and resolves with the answers that came in time (missing page = no answer). */
-  askPages?(topic: "ui.dirty" | "ui.flush" | "ui.save", data: unknown, timeoutMs: number): Promise<Map<string, unknown>>;
+  askPages?(topic: "ui.dirty" | "ui.flush" | "ui.save", data: unknown, timeoutMs: number, page?: string): Promise<Map<string, unknown>>;
   /** g6. */
   windows?: AppWindows;
   /** g6: applies a `kedalion://` link (undefined = bring the main window forward). */

@@ -5,7 +5,15 @@ import { openDb } from "@kedalion/platform/sqlite";
 import type { App } from "../server/types";
 import { CRASH_TEXT, createWindows } from "../server/windows";
 
-function setup(options: { quit?: boolean; dirty?: { unsaved: number; untitled: number } | "silent"; confirmOk?: boolean; noNative?: boolean } = {}) {
+interface SetupOptions {
+  quit?: boolean;
+  dirty?: { unsaved: number; untitled: number } | "silent";
+  answer?: { ok: boolean; choice?: "alt" };
+  save?: { ok: boolean } | "silent";
+  noNative?: boolean;
+}
+
+function setup(options: SetupOptions = {}) {
   const db: Db = openDb(":memory:");
   db.exec(`create table window_state (id text primary key, kind text not null, view text, x integer, y integer, w integer, h integer,
     maximized integer not null default 0, open integer not null default 0)`);
@@ -14,7 +22,13 @@ function setup(options: { quit?: boolean; dirty?: { unsaved: number; untitled: n
   const quits: string[] = [];
   const toasts: Array<{ view: string; body: string }> = [];
   const exits: number[] = [];
-  const asked: string[] = [];
+  const asked: Array<{ title: string }> = [];
+  const events: string[] = [];
+  const openWindow = shell.openWindow.bind(shell);
+  shell.openWindow = (opts) => {
+    events.push(`open ${opts.id}`);
+    return openWindow(opts);
+  };
   let clock = 0;
   const timers: Array<{ at: number; fn: () => void; live: boolean }> = [];
   const advance = (ms: number) => {
@@ -44,18 +58,20 @@ function setup(options: { quit?: boolean; dirty?: { unsaved: number; untitled: n
     },
     notifier: { notify: (view: string, t: { body: string }) => void toasts.push({ view, body: t.body }) },
     confirm: {
-      ask: async (q: { message: string }) => {
-        asked.push(q.message);
-        return { ok: options.confirmOk ?? true };
+      ask: async (q: { title: string }) => {
+        asked.push(q);
+        events.push("confirm");
+        return options.answer ?? { ok: true };
       },
     },
     exit: (c: number) => void exits.push(c),
     host: {
       pages: () => [{ page: "p-explorer", popout: "explorer" }],
-      askPages: async () => {
+      askPages: async (topic: string, data: { discard?: boolean }, _ms: number, page?: string) => {
+        events.push(`${topic}${data.discard ? " discard" : ""}${page ? ` @${page}` : ""}`);
         const m = new Map<string, unknown>();
-        if (options.dirty !== "silent" && options.dirty) m.set("p-explorer", options.dirty);
-        else if (options.dirty === undefined) m.set("p-explorer", { unsaved: 0, untitled: 0 });
+        if (topic === "ui.dirty" && options.dirty !== "silent") m.set("p-explorer", options.dirty ?? { unsaved: 0, untitled: 0 });
+        if (topic === "ui.save" && options.save !== "silent") m.set("p-explorer", options.save ?? { ok: true });
         return m;
       },
       ...(options.quit ? { quit: async (r: string) => (quits.push(r), true) } : {}),
@@ -65,7 +81,7 @@ function setup(options: { quit?: boolean; dirty?: { unsaved: number; untitled: n
     { app, server: { launchUrl: (v) => `http://x/?c=1${v ? `#/popout/${v}` : ""}` }, shell },
     { timers: { setTimer: (fn, ms) => { const t = { at: clock + ms, fn, live: true }; timers.push(t); return () => void (t.live = false); } } },
   );
-  return { db, shell, app, windows, published, quits, toasts, exits, asked, advance, configListeners, config };
+  return { db, shell, app, windows, published, quits, toasts, exits, asked, events, advance, configListeners, config };
 }
 
 const P = { x: 10, y: 20, w: 800, h: 600, maximized: false };
@@ -129,38 +145,61 @@ describe("windows", () => {
     await expect(t.windows.popOut("ok", "x".repeat(201))).rejects.toThrow("Invalid pop-out view or title");
   });
 
-  test("pop-out close returns the view and sets open 0 after the dirty check", async () => {
-    const t = setup({ dirty: { unsaved: 2, untitled: 0 } });
+  async function closePopOut(options: SetupOptions) {
+    const t = setup(options);
     await t.windows.popOut("explorer");
+    t.events.length = 0;
     const w = t.shell.windows[0]!;
     w.requestClose();
     await new Promise((r) => setTimeout(r, 0));
-    expect(t.asked).toHaveLength(1);
-    expect(w.closed).toBe(true);
+    return { ...t, w };
+  }
+
+  const DIRTY = { unsaved: 2, untitled: 0 };
+
+  test("opening the Explorer pop-out flushes every page first; focusing it and other views ask nobody", async () => {
+    const t = setup();
+    await t.windows.popOut("explorer");
+    await t.windows.popOut("explorer");
+    await t.windows.popOut("agents");
+    expect(t.events).toEqual(["ui.flush", "open explorer", "open agents"]);
+  });
+
+  test("dirty pop-out: Save saves, flushes, closes and returns the view", async () => {
+    const t = await closePopOut({ dirty: DIRTY });
+    expect(t.events).toEqual(["ui.dirty @p-explorer", "confirm", "ui.save @p-explorer", "ui.flush @p-explorer"]);
+    expect(t.asked[0]).toMatchObject({ title: "Unsaved changes", ok: "Save", alt: { label: "Don't Save", danger: true } });
+    expect(t.w.closed).toBe(true);
     expect(t.db.get("select open from window_state where id = 'popout-explorer'")).toEqual({ open: 0 });
     expect(t.windows.list()).toEqual([]);
     expect(t.published.at(-1)).toEqual({ topic: "windows", data: [] });
   });
 
-  test("pop-out stays open when the user keeps the unsaved tabs; a clean one closes without asking", async () => {
-    const dirty = setup({ dirty: { unsaved: 1, untitled: 0 }, confirmOk: false });
-    await dirty.windows.popOut("explorer");
-    dirty.shell.windows[0]!.requestClose();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(dirty.shell.windows[0]!.closed).toBe(false);
-    const clean = setup();
-    await clean.windows.popOut("explorer");
-    clean.shell.windows[0]!.requestClose();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(clean.asked).toEqual([]);
-    expect(clean.shell.windows[0]!.closed).toBe(true);
+  test("dirty pop-out: Don't Save discards, flushes and closes", async () => {
+    const t = await closePopOut({ dirty: DIRTY, answer: { ok: true, choice: "alt" } });
+    expect(t.events).toEqual(["ui.dirty @p-explorer", "confirm", "ui.flush discard @p-explorer", "ui.flush @p-explorer"]);
+    expect(t.w.closed).toBe(true);
+  });
+
+  test("dirty pop-out stays open on cancel and on a failed or silent save", async () => {
+    const cancelled = await closePopOut({ dirty: DIRTY, answer: { ok: false } });
+    expect(cancelled.events).toEqual(["ui.dirty @p-explorer", "confirm"]);
+    expect(cancelled.w.closed).toBe(false);
+    for (const save of [{ ok: false }, "silent"] as const) {
+      const t = await closePopOut({ dirty: DIRTY, save });
+      expect(t.events).toEqual(["ui.dirty @p-explorer", "confirm", "ui.save @p-explorer"]);
+      expect(t.w.closed).toBe(false);
+    }
+  });
+
+  test("a clean Explorer pop-out flushes and closes without asking", async () => {
+    const t = await closePopOut({});
+    expect(t.events).toEqual(["ui.dirty @p-explorer", "ui.flush @p-explorer"]);
+    expect(t.w.closed).toBe(true);
   });
 
   test("a page that does not answer counts as dirty", async () => {
-    const t = setup({ dirty: "silent" });
-    await t.windows.popOut("explorer");
-    t.shell.windows[0]!.requestClose();
-    await new Promise((r) => setTimeout(r, 0));
+    const t = await closePopOut({ dirty: "silent", answer: { ok: false } });
     expect(t.asked).toHaveLength(1);
   });
 

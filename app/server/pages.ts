@@ -107,10 +107,10 @@ export function createPages(app: App): Pages {
 
   app.host.pages = () => [...byPage.entries()].map(([page, l]) => (l.popout === undefined ? { page } : { page, popout: l.popout }));
 
-  app.host.askPages = (topic, data, timeoutMs) =>
+  app.host.askPages = (topic, data, timeoutMs, page) =>
     new Promise((resolve) => {
       const answers = new Map<string, unknown>();
-      const targets = [...byPage.entries()];
+      const targets = [...byPage.entries()].filter(([id]) => page === undefined || id === page);
       if (targets.length === 0) return resolve(answers);
       const id = randomBytes(8).toString("hex");
       const timer = setTimeout(() => ask.done(), timeoutMs);

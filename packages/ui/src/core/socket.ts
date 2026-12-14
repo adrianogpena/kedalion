@@ -20,6 +20,8 @@ function popoutFromHash(): string | undefined {
 export const pageId: string = crypto.randomUUID();
 export const popout: string | undefined = popoutFromHash();
 
+/** Asks about drafts: a page with no handler has none, so it answers without a value. */
+const DRAFT_ASKS = new Set(["ui.dirty", "ui.flush", "ui.save"]);
 const listeners = new Map<string, Set<(data: unknown) => void>>();
 const asks = new Map<string, (body: Record<string, unknown>) => Promise<unknown>>();
 
@@ -95,6 +97,11 @@ function onMessage(raw: unknown): void {
         (value) => sendRaw({ op: "reply", id, value }),
         () => sendRaw({ op: "reply", id }),
       );
+    return;
+  }
+  const id = DRAFT_ASKS.has(msg.topic) ? (msg.data as { id?: unknown } | null | undefined)?.id : undefined;
+  if (id !== undefined) {
+    sendRaw({ op: "reply", id });
     return;
   }
   for (const fn of [...(listeners.get(msg.topic) ?? [])]) fn(msg.data);

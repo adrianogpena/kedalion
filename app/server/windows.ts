@@ -4,6 +4,7 @@ import { AppError } from "@kedalion/contract";
 import { rewriteWindow } from "@kedalion/explorer/journal";
 import type { OpenWindowOptions, WindowHandle, WindowPlacement } from "@kedalion/platform/shell-host";
 import { createLinkRouter } from "./links";
+import { DIRTY_ASK_MS, SAVE_ASK_MS } from "./quit";
 import type { AppWindows, WindowsDeps } from "./types";
 
 export const MAIN_TITLE = "Kedalion";
@@ -11,7 +12,7 @@ export const PLACEMENT_SAVE_MS = 1000;
 export const CRASH_REOPEN_MAX = 3;
 export const CRASH_WINDOW_MS = 60_000;
 export const CRASH_TEXT = "The window keeps failing and was closed.";
-const DIRTY_ASK_MS = 2000;
+const FLUSH_ASK_MS = 2000;
 const VIEW_RE = /^[\w.-]+$/;
 
 export interface WindowTimers {
@@ -155,14 +156,16 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
 
   function returnToMain(e: Entry): void {
     savePlacement(e, 0);
-    if (e.view === "explorer") {
-      try {
-        rewriteWindow("main");
-      } catch (err) {
-        log.warn(`explorer journal rewrite failed: ${err instanceof Error ? err.message : String(err)}`);
-      }
-    }
+    if (e.view === "explorer") moveJournal("main");
     publish();
+  }
+
+  function moveJournal(windowId: string): void {
+    try {
+      rewriteWindow(windowId);
+    } catch (err) {
+      log.warn(`explorer journal rewrite failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   function closeQuietly(e: Entry): void {
@@ -173,15 +176,34 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
     if (entries.get(e.id) === e) entries.delete(e.id);
   }
 
-  async function hasUnsaved(e: Entry): Promise<{ dirty: boolean; page?: string }> {
-    const pages = app.host.pages?.() ?? [];
-    const page = pages.find((p) => p.popout === e.view)?.page;
-    if (page === undefined || !app.host.askPages) return { dirty: false };
-    const answers = await app.host.askPages("ui.dirty", {}, DIRTY_ASK_MS);
-    if (!answers.has(page)) return { dirty: true, page };
-    const v = answers.get(page) as { unsaved?: unknown; untitled?: unknown } | undefined;
+  /** Saves or discards the pop-out's drafts and flushes its journal; false keeps the window open. */
+  async function settleDrafts(e: Entry): Promise<boolean> {
+    const page = app.host.pages?.().find((p) => p.popout === e.view)?.page;
+    if (page === undefined || !app.host.askPages) return true;
+    const ask = async (topic: "ui.dirty" | "ui.flush" | "ui.save", data: unknown, ms: number) => {
+      const answers = await app.host.askPages!(topic, data, ms, page);
+      return { answered: answers.has(page), value: answers.get(page) };
+    };
+
+    const state = await ask("ui.dirty", {}, DIRTY_ASK_MS);
+    const v = state.value as { unsaved?: unknown; untitled?: unknown } | undefined;
     const n = (typeof v?.unsaved === "number" ? v.unsaved : 0) + (typeof v?.untitled === "number" ? v.untitled : 0);
-    return { dirty: n > 0, page };
+    const dirty = !state.answered || n > 0;
+    if (dirty) {
+      const r = await app.confirm.ask(
+        { title: "Unsaved changes", message: `${e.title} has unsaved tabs.`, ok: "Save", alt: { label: "Don't Save", danger: true } },
+        { page },
+      );
+      if (!r.ok) return false;
+      if (r.choice === "alt") {
+        await ask("ui.flush", { discard: true }, FLUSH_ASK_MS);
+      } else {
+        const saved = await ask("ui.save", {}, SAVE_ASK_MS);
+        if ((saved.value as { ok?: unknown } | undefined)?.ok !== true) return false;
+      }
+    }
+    if (dirty || e.view === "explorer") await ask("ui.flush", {}, FLUSH_ASK_MS);
+    return true;
   }
 
   async function closeRequested(e: Entry): Promise<void> {
@@ -193,15 +215,7 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
     }
     e.closing = true;
     try {
-      const { dirty, page } = await hasUnsaved(e);
-      if (dirty) {
-        const r = await app.confirm.ask(
-          { title: "Unsaved changes", message: `${e.title} has unsaved tabs. Close it and discard them?`, ok: "Discard", danger: true },
-          page === undefined ? {} : { page },
-        );
-        if (!r.ok) return;
-      }
-      if (e.closed) return;
+      if (!(await settleDrafts(e)) || e.closed) return;
       closeQuietly(e);
       returnToMain(e);
     } finally {
@@ -264,6 +278,11 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
       if (!shell.supportsNativeWindow) throw new AppError("internal", "popoutUnsupported", "Pop-outs are not available.");
       if (typeof view !== "string" || !VIEW_RE.test(view) || (title !== undefined && (typeof title !== "string" || title.length > 200))) {
         throw new AppError("invalid", "popoutInvalid", "Invalid pop-out view or title");
+      }
+      if (view === "explorer" && !popOutEntry(view)) {
+        // The Explorer moves windows: its drafts reach the journal before the rows change window.
+        await app.host.askPages?.("ui.flush", {}, FLUSH_ASK_MS);
+        moveJournal(view);
       }
       return { id: openPopOut(view, title).id };
     },
