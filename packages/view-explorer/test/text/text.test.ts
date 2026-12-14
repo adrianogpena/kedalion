@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { StateField } from "../../../editor/node_modules/@codemirror/state";
+import { StateField } from "../../../editor/node_modules/@codemirror/state/dist/index.js";
 import { EditorView } from "../../../editor/node_modules/@codemirror/view";
 import { registerLanguageExtensions } from "../../../editor/src/language-extensions";
 import { RpcError } from "../../../ui/src/core/rpc";
@@ -34,7 +34,7 @@ function setup(opts: Partial<TextTabOptions> & { route?: Route; read?: object } 
   const call = async (name: string, input: Record<string, unknown>) => {
     if (name === "files.read") return { text: "one\r\ntwo\r\n", encoding: "utf8", eol: "CRLF", etag: "e1", hash: "h1", size: 10, mtime: 1, truncated: false, ...opts.read };
     if (name === "files.write") {
-      if (refuse && !input.unlock && input.expected) throw new RpcError(409, "conflict", refuse, "refused");
+      if (refuse && !input.unlock && input.expected) throw new RpcError(409, "invalid", refuse, "refused");
       writes.push(input);
       return { etag: `e${writes.length + 1}`, size: 12, mtime: 2 };
     }
@@ -191,12 +191,12 @@ describe("seams", () => {
   test("an editor extension registered for the language reaches the editor", async () => {
     const field = StateField.define<string>({ create: () => "on", update: (v) => v });
     const contexts: unknown[] = [];
-    const off = registerLanguageExtensions("json", (ctx) => (contexts.push(ctx.tabId), [field]));
+    const off = registerLanguageExtensions("json", (ctx) => (contexts.push(ctx.tabId), [field as never]));
     const s = setup({ route: { kind: "file", project: "p", path: "a.json" } });
     await settle();
-    expect(s.cm().state.field(field, false)).toBe("on");
+    expect(s.cm().state.field(field as never, false)).toBe("on");
     expect(contexts).toContain("t1");
     off();
-    expect(s.cm().state.field(field, false)).toBeUndefined();
+    expect(s.cm().state.field(field as never, false)).toBeUndefined();
   });
 });

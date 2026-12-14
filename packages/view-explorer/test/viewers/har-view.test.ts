@@ -6,6 +6,7 @@ useDom();
 
 let harViewer: typeof import("../../src/viewers/har-view").harViewer;
 beforeAll(async () => {
+  await import("../../../nocturne/src/split-panes.js?w=explorer-har" as string);
   ({ harViewer } = await import("../../src/viewers/har-view"));
 });
 

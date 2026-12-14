@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { openDb } from "@kedalion/platform/sqlite";
+import { openDb } from "../../../platform/src/sqlite";
 import { sqlite } from "../../../files/src/read";
 import { fixture, type Fixture } from "../../../files/test/helpers";
 import { useDom } from "../../../ui/test/dom";

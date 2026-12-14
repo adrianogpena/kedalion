@@ -16,9 +16,10 @@ import { mountShell } from "../../../packages/ui/src/shell";
 import { registerAgentsView } from "../../../packages/view-agents/src/index";
 import { registerBrowserView } from "../../../packages/view-browser/src/index";
 import { registerDashboardView, registeredKinds } from "../../../packages/view-dashboard/src/index";
+import { registerExplorerView } from "../../../packages/view-explorer/src/index";
 import { kindTitle } from "../../../packages/view-dashboard/src/strings/host";
 import { appStrings } from "./strings";
-import { flattenRailIcons, registerPlaceholderViews } from "./views";
+import { flattenRailIcons } from "./views";
 
 const DEV_HOME = /[\\/]\.kedalion-dev$/;
 
@@ -47,7 +48,7 @@ async function boot(root: HTMLElement): Promise<void> {
 
   registerDashboardView();
   registerAgentsView();
-  registerPlaceholderViews();
+  registerExplorerView();
   registerBrowserView({ panelKinds: () => registeredKinds().map((id) => ({ id, title: kindTitle(id) })) });
   mountShell(root);
   flattenRailIcons(root);

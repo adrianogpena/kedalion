@@ -33,11 +33,11 @@ describe("json viewer", () => {
   test("draws children only when a node opens, in pages", async () => {
     const { host, rows } = await setup(JSON.stringify({ list: Array.from({ length: json.PAGE + 1 }, (_, i) => i) }));
     expect(rows()).toHaveLength(2);
-    host.querySelectorAll("summary")[1]!.click();
+    host.querySelectorAll("summary")[1]!.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
     expect(rows()).toHaveLength(2 + json.PAGE);
     host.querySelector<HTMLElement>("button[data-act=rest]")!.click();
     expect(rows()).toHaveLength(3 + json.PAGE);
-    host.querySelectorAll("summary")[1]!.click();
+    host.querySelectorAll("summary")[1]!.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
     expect(host.querySelectorAll("details")[1]!.open).toBe(false);
   });
 

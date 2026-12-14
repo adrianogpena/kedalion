@@ -6,6 +6,7 @@ useDom();
 
 let view: typeof import("../../src/viewers/log-view");
 beforeAll(async () => {
+  await import("../../../nocturne/src/log-viewer.js?w=explorer-log" as string);
   view = await import("../../src/viewers/log-view");
 });
 

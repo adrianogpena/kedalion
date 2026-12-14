@@ -105,6 +105,8 @@ export function fakeServer() {
         const f = read(input.root, input.path);
         return { text: f.text, encoding: "utf8", eol: "LF", etag: f.etag, hash: "h", size: f.text.length, mtime: 1, truncated: false };
       }
+      case "files.list":
+        return { entries: [], truncated: false };
       case "files.stat":
         return { etag: read(input.root, input.path).etag };
       case "files.write": {

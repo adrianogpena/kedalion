@@ -21,7 +21,7 @@ import { notebookViewer } from "../viewers/notebook-view";
 import { pdfViewer } from "../viewers/pdf-view";
 import { sqliteViewer } from "../viewers/sqlite-view";
 import { tableViewer } from "../viewers/table-view";
-import type { HostTabView, TabContext, TabKind, TabServices } from "./kinds";
+import { currentRichEditor, type HostTabView, type TabContext, type TabKind, type TabServices, textFeatures } from "./kinds";
 
 const VIEWERS: NonNullable<FileTabOptions["viewers"]> = {
   table: tableViewer,
@@ -64,6 +64,7 @@ function markdownCommand({ state, tab, host }: TabContext, view: HostTabView, na
 
 export function builtInKinds(services: TabServices, recent: Recent): Partial<Record<Route["kind"], TabKind>> {
   const textOptions: TextTabOptions = {
+    features: textFeatures,
     setSetting: services.setSetting,
     isExternal: services.isExternal,
     compare: services.compare,
@@ -81,7 +82,7 @@ export function builtInKinds(services: TabServices, recent: Recent): Partial<Rec
       const source = (t: Tab<Route>, el: HTMLElement) => (text = mountTextTab(state, el, t, textOptions));
       const view = mountFileTab(state, host, tab, {
         viewers: VIEWERS,
-        source: (t, el) => (isMarkdown(state, t) ? mountMarkdownTab(state, el, t, { source, isExternal: services.isExternal }) : source(t, el)),
+        source: (t, el) => (isMarkdown(state, t) ? mountMarkdownTab(state, el, t, { source, isExternal: services.isExternal, rich: currentRichEditor() }) : source(t, el)),
       });
       const result: HostTabView = {
         ...view,

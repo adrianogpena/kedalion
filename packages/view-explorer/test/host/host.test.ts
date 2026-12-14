@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { config } from "../../../ui/src/core/config";
 import { commands } from "../../../ui/src/core/registry";
 import { effectiveBindings, type KeyCommand } from "../../../ui/src/keys/bindings";
 import { useDom } from "../../../ui/test/dom";
@@ -13,6 +14,7 @@ useDom();
 
 let createExplorer: typeof import("../../src/host/view").createExplorer;
 beforeAll(async () => {
+  config.set({});
   await import("../../../nocturne/src/split-panes.js?w=explorer-host" as string);
   ({ createExplorer } = await import("../../src/host/view"));
 });
