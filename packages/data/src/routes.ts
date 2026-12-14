@@ -1,5 +1,6 @@
 import { route } from "@kedalion/contract";
 import { late, type ModuleContext, type RouteImpl } from "@kedalion/core";
+import { kubectl } from "@kedalion/kube";
 import { MCP_SERVERS } from "@kedalion/mcp/config";
 import { z } from "zod";
 import type { DataAdmin, DefaultEntry } from "./store";
@@ -83,6 +84,13 @@ export const defaultsSaveRoute = route({
   output: rec,
 });
 
+/** Suggestions for the Kube context field; empty when kubectl is missing or fails. */
+export const defaultsContextsRoute = route({
+  id: "data.defaults.contexts",
+  input: z.strictObject({}),
+  output: z.strictObject({ contexts: z.array(z.string()) }),
+});
+
 export const logListRoute = route({
   id: "data.log.list",
   input: z.strictObject({ kind, source }),
@@ -133,6 +141,7 @@ export const dataRouteDefs = [
   environmentsTestRoute,
   defaultsListRoute,
   defaultsSaveRoute,
+  defaultsContextsRoute,
   logListRoute,
   logFilterRoute,
   logDeleteRoute,
@@ -211,6 +220,15 @@ export const dataRoutes: RouteImpl[] = [
       const entry = (await defaultEntries()).find((e) => e.projectId === i.projectId);
       return entry ?? {};
     },
+  },
+  {
+    def: defaultsContextsRoute,
+    handler: async () => ({
+      contexts: await kubectl(["config", "get-contexts", "-o", "name"], { timeout: 10_000 }).then(
+        (t) => t.split("\n").map((s) => s.trim()).filter(Boolean),
+        () => [],
+      ),
+    }),
   },
   { def: logListRoute, handler: (i: { kind: "sql" | "http"; source: "ui" | "mcp" }) => ({ rows: d().store.logList(i.kind, i.source) }) },
   {

@@ -203,6 +203,7 @@ export const routeIds = [
   "data.connections.list",
   "data.connections.save",
   "data.connections.test",
+  "data.defaults.contexts",
   "data.defaults.list",
   "data.defaults.save",
   "data.environments.delete",
