@@ -15,6 +15,8 @@ export interface HostTabView extends TabView {
   editor?(): Editor | undefined;
   /** A command without its `explorer.` prefix, e.g. `markdown.italic` or `sql.format`. */
   command?(name: string): void;
+  /** A find of the tab's own when there is no text editor; false when it has none on screen. */
+  find?(): boolean;
 }
 
 export interface TabContext {

@@ -11,7 +11,7 @@ import type { Sidebar } from "../sidebar";
 import { hostStrings as S } from "../strings/host";
 import { textStrings } from "../strings/text";
 import type { ExplorerState, Route } from "../types";
-import type { HostTabView } from "./kinds";
+import { currentRichEditor, type HostTabView } from "./kinds";
 
 export interface CommandTarget {
   state: ExplorerState;
@@ -112,7 +112,7 @@ export function registerExplorerCommands(get: () => CommandTarget | undefined): 
     (t) => {
       const editor = t.root.ownerDocument.activeElement?.closest(".ex-side") ? undefined : view(t)?.editor?.();
       if (editor) editor.openSearch();
-      else t.sidebar.openFind();
+      else if (t.root.ownerDocument.activeElement?.closest(".ex-side") || !view(t)?.find?.()) t.sidebar.openFind();
     },
     { inInput: true },
   );
@@ -164,7 +164,9 @@ export function registerExplorerCommands(get: () => CommandTarget | undefined): 
   for (const [id, { title, keys }] of Object.entries(TERMINAL_COMMANDS)) add(id, title, [...keys], (t) => view(t)?.command?.(id), inTerminal);
 
   for (const [id, keys] of Object.entries(MARKDOWN_KEYS)) {
-    explorer(`markdown.${id}`, S.markdown[id as keyof typeof S.markdown], keys, (t) => view(t)?.command?.(`markdown.${id}`), inMarkdown);
+    // All but the toggle, zoom and export are the rich editor's: without one they stay off.
+    const extra = /^(toggleSource|exportHtml|zoom)/.test(id) ? inMarkdown : { ...inMarkdown, when: () => !!currentRichEditor() && inMarkdown.when!() };
+    explorer(`markdown.${id}`, S.markdown[id as keyof typeof S.markdown], keys, (t) => view(t)?.command?.(`markdown.${id}`), extra);
   }
 
   return () => {

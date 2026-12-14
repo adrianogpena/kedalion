@@ -3,6 +3,7 @@
  * `rich` seam, beside the source editor, with the outline rail. The host routes Markdown files here
  * from `FileTabOptions.source`.
  */
+import { setBanners } from "@kedalion/nocturne/banner.js";
 import { html } from "@kedalion/nocturne/escaping.js";
 import { renderMarkdown } from "../../../editor/src/markdown";
 import { effect } from "../../../ui/src/core/signal";
@@ -12,6 +13,7 @@ import { type Association, kindOf } from "../model/kinds";
 import type { TabView } from "../panes";
 import { fetchRaw } from "../state/raw";
 import { markdownStrings as S } from "../strings/markdown";
+import { textStrings as T } from "../strings/text";
 import type { ExplorerState, FileRef, Route, Tab, TextBuffer } from "../types";
 import { imageMark, loadImages } from "./images";
 import { createOutline, type OutlineHeading } from "./outline";
@@ -40,6 +42,8 @@ export interface RichContext {
 export interface RichHandle {
   headings(): OutlineHeading[];
   focus?(): void;
+  /** A command without its `explorer.markdown.` prefix, or `find`. */
+  command?(name: string): void;
   destroy(): void;
 }
 export type RichEditor = (ctx: RichContext) => RichHandle;
@@ -54,6 +58,13 @@ export interface MarkdownTabOptions {
   raw?: typeof fetchRaw;
 }
 
+export interface MarkdownTabView extends TabView {
+  /** `zoomFit` and the rich editor's commands. */
+  command(name: string): void;
+  /** Opens the rich editor's find box; false when it is not on screen. */
+  find(): boolean;
+}
+
 type Mode = "rich" | "source";
 
 export const MIN_ZOOM = 50;
@@ -63,7 +74,7 @@ const ZOOM_STEP = 10;
 const readingWidth = (value: unknown): string =>
   value === "comfortable" ? "80ch" : value === "full" ? "100%" : typeof value === "number" ? `${value}ch` : typeof value === "string" ? value : "70%";
 
-export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: Tab<Route>, opts: MarkdownTabOptions): TabView {
+export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: Tab<Route>, opts: MarkdownTabOptions): MarkdownTabView {
   const { route, id: tabId } = tab;
   if (route.kind !== "file") throw new Error(`Not a file tab: ${route.kind}`);
   const { buffers, deps, ui, workspace } = state;
@@ -75,7 +86,7 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
   root.className = "ex-view ex-mdview";
   root.innerHTML = String(html`<div class="nc-fv-bar" role="toolbar" aria-label="${S.view}"><fieldset class="nc-seg" aria-label="${S.mode}">${(["rich", "source"] as const).map(
     (m) => html`<label><input type="radio" name="ex-md-${tabId}" value="${m}">${m === "source" ? S.source : opts.rich ? S.rich : S.rendered}</label>`,
-  )}</fieldset><span class="ex-mdbar"></span><span class="nc-fv-grow"></span><span class="ex-mdzoom"><button type="button" class="nc-btn" data-size="sm" data-variant="quiet" data-zoom="-1" aria-label="${S.zoomOut}">−</button><output class="nc-fv-zoom"></output><button type="button" class="nc-btn" data-size="sm" data-variant="quiet" data-zoom="1" aria-label="${S.zoomIn}">+</button></span></div><div class="ex-view-src" hidden></div><div class="ex-md"><div class="ex-mdscroll" tabindex="0"><p class="ex-view-wait">${S.loading}</p><div class="ex-prose"></div></div></div>`);
+  )}</fieldset><span class="ex-mdbar"></span><span class="nc-fv-grow"></span><span class="ex-mdzoom"><button type="button" class="nc-btn" data-size="sm" data-variant="quiet" data-zoom="-1" aria-label="${S.zoomOut}">−</button><output class="nc-fv-zoom"></output><button type="button" class="nc-btn" data-size="sm" data-variant="quiet" data-zoom="1" aria-label="${S.zoomIn}">+</button></span></div><div class="ex-view-src" hidden></div><div class="ex-banners"></div><div class="ex-md"><div class="ex-mdscroll" tabindex="0"><p class="ex-view-wait">${S.loading}</p><div class="ex-prose"></div></div></div>`);
   host.append(root);
   const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const formatting = $(".ex-mdbar");
@@ -83,6 +94,7 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
   const src = $(".ex-view-src");
   const body = $(".ex-md");
   const scroll = $(".ex-mdscroll");
+  const banners = $(".ex-banners");
   const wait = $(".ex-view-wait");
   const prose = $(".ex-prose");
   const outline = createOutline(scroll);
@@ -175,6 +187,36 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
     changed();
   }
 
+  /** The conflicts of the source editor, for the rendered and rich views. */
+  function drawBanners(hidden: boolean): void {
+    banners.hidden = hidden;
+    const reload = { id: "reload", label: T.reload };
+    const all = {
+      stale: { title: T.staleTitle, text: T.stale, actions: [reload, { id: "overwrite", label: T.overwrite }] },
+      changed: { title: T.changedTitle, text: T.changed, actions: [reload] },
+      deleted: { title: T.deletedTitle, text: T.deleted, icon: "trash", actions: [{ id: "recreate", label: T.save }] },
+      readOnly: { title: T.lockedTitle, text: T.locked, actions: [{ id: "unlock", label: T.unlock }] },
+    };
+    const banner = buffer.banner.get();
+    const error = buffer.status.get() === "ready" ? buffer.error.get() : undefined;
+    setBanners(
+      banners,
+      [banner && { key: banner, tone: "warn", ...all[banner] }, error && { key: "error", tone: "crit", title: T.saveFailed, text: error.text }],
+      (id: string) => void act(id),
+    );
+  }
+
+  async function act(id: string): Promise<void> {
+    if (id === "reload") await buffer.reload();
+    else if (id === "unlock") await buffer.save({ unlock: true });
+    else if (id === "overwrite") {
+      if ((await deps.ask.confirm({ title: T.overwriteTitle, message: T.overwriteBody, ok: T.overwrite, danger: true })).ok) await buffer.save({ overwrite: true });
+    } else if (id === "recreate") {
+      const answer = await deps.ask.confirm({ title: T.recreateTitle(baseName(file().path)), message: T.recreateBody, ok: T.save });
+      if (answer.ok) await buffer.save({ recreate: true });
+    }
+  }
+
   function draw(): void {
     const status = buffer.status.get();
     const current = mode();
@@ -185,6 +227,7 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
     body.hidden = inSource;
     zoomBox.hidden = inSource;
     formatting.hidden = inSource;
+    drawBanners(inSource);
     if (inSource) {
       if (!source) {
         source = opts.source({ ...tab, route: { kind: "file", ...file() } }, src);
@@ -255,7 +298,7 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
         draw();
       });
     }),
-    ...[buffer.status, buffer.text, buffer.ref, buffer.meta].map((s) => (s.subscribe as (fn: () => void) => () => void)(draw)),
+    ...[buffer.status, buffer.text, buffer.ref, buffer.meta, buffer.banner, buffer.error].map((s) => (s.subscribe as (fn: () => void) => () => void)(draw)),
   ];
   draw();
 
@@ -268,6 +311,15 @@ export function mountMarkdownTab(state: ExplorerState, host: HTMLElement, tab: T
       outline.spy();
     },
     focus,
+    command(name) {
+      if (name === "zoomFit") root.style.setProperty("--ex-reading", root.style.getPropertyValue("--ex-reading") === "100%" ? readingWidth(deps.setting("explorer.markdown.readingWidth")) : "100%");
+      else if (src.hidden) rich?.command?.(name);
+    },
+    find() {
+      if (!src.hidden || !rich?.command) return false;
+      rich.command("find");
+      return true;
+    },
     menu: (): MenuEntry[] => [
       ...(source?.menu?.() ?? [{ label: S.reload, run: () => void buffer.reload() }]),
       ...(src.hidden ? [{ label: S.zoomReset, hint: S.zoom(100), disabled: zoom === 100, run: () => setZoom(100) }] : []),

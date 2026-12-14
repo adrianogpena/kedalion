@@ -3,7 +3,7 @@ import type { Editor } from "../../../editor/src/editor";
 import { baseName } from "../actions/paths";
 import { mountTerminalTab } from "../terminal/tab";
 import { mountDiffTab } from "../diff";
-import { mountMarkdownTab } from "../markdown";
+import { type MarkdownTabView, mountMarkdownTab } from "../markdown";
 import { exportMarkdownHtml } from "../markdown/export-html";
 import { type Association, kindOf } from "../model/kinds";
 import { mountWelcome, type Recent } from "../nav";
@@ -48,7 +48,7 @@ function isMarkdown(state: ExplorerState, tab: Tab<Route>): boolean {
 }
 
 /** The Markdown commands the view has; the rest belong to the rich editor. */
-function markdownCommand({ state, tab, host }: TabContext, view: HostTabView, name: string): void {
+function markdownCommand({ state, tab, host }: TabContext, view: HostTabView, name: string, markdown: MarkdownTabView | undefined): void {
   const click = (selector: string) => host.querySelector<HTMLElement>(selector)?.click();
   if (name === "markdown.toggleSource") click(`input[name="ex-md-${tab.id}"]:not(:checked)`);
   else if (name === "markdown.zoomIn") click('button[data-zoom="1"]');
@@ -60,7 +60,7 @@ function markdownCommand({ state, tab, host }: TabContext, view: HostTabView, na
     const buffer = state.buffers.of(tab.id);
     const ref = buffer?.ref.get();
     if (buffer && ref) void exportMarkdownHtml(state, ref, buffer.text.get());
-  }
+  } else markdown?.command(name.slice("markdown.".length));
 }
 
 export function builtInKinds(services: TabServices, recent: Recent): Partial<Record<Route["kind"], TabKind>> {
@@ -81,16 +81,18 @@ export function builtInKinds(services: TabServices, recent: Recent): Partial<Rec
     file(ctx) {
       const { state, tab, host } = ctx;
       let text: TextTabView | undefined;
+      let markdown: MarkdownTabView | undefined;
       const source = (t: Tab<Route>, el: HTMLElement) => (text = mountTextTab(state, el, t, textOptions));
       const view = mountFileTab(state, host, tab, {
         viewers: VIEWERS,
-        source: (t, el) => (isMarkdown(state, t) ? mountMarkdownTab(state, el, t, { source, isExternal: services.isExternal, rich: currentRichEditor() }) : source(t, el)),
+        source: (t, el) => (isMarkdown(state, t) ? (markdown = mountMarkdownTab(state, el, t, { source, isExternal: services.isExternal, rich: currentRichEditor() })) : source(t, el)),
       });
       const result: HostTabView = {
         ...view,
         editor: () => shownEditor(host, text),
         // The Markdown view is inside the frame, which passes its menu through.
-        command: (name) => markdownCommand(ctx, result, name),
+        command: (name) => markdownCommand(ctx, result, name, markdown),
+        find: () => markdown?.find() ?? false,
       };
       return result;
     },

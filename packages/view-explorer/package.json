@@ -16,6 +16,13 @@
     "@kedalion/editor": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
     "@kedalion/ui": "workspace:*",
+    "@milkdown/core": "^7.22.3",
+    "@milkdown/ctx": "^7.22.3",
+    "@milkdown/plugin-history": "^7.22.3",
+    "@milkdown/preset-commonmark": "^7.22.3",
+    "@milkdown/preset-gfm": "^7.22.3",
+    "@milkdown/prose": "^7.22.3",
+    "@milkdown/utils": "^7.22.3",
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {

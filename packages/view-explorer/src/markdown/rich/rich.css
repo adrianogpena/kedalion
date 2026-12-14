@@ -1,0 +1,43 @@
+/* The rich editor inside `.ex-prose`, which gives the text styles. */
+.ex-rich .ProseMirror{outline:none;min-block-size:10rem;caret-color:var(--moon)}
+.ex-rich .ProseMirror li > p,.ex-rich .ProseMirror :is(th,td) > p{margin:0}
+.ex-rich .ProseMirror .ProseMirror-selectednode{outline:2px solid var(--moon)}
+.ex-rich span[data-type="hardbreak"]:not([data-is-inline="true"])::after{content:""}
+.ex-rich li[data-item-type="task"]{position:relative;list-style:none;margin-inline-start:-22px;padding-inline-start:22px}
+.ex-rich li[data-item-type="task"]::before{content:"☐";position:absolute;inset-inline-start:0;cursor:pointer}
+.ex-rich li[data-item-type="task"][data-checked="true"]::before{content:"☑";color:var(--ok)}
+.ex-rich li[data-item-type="task"][data-checked="true"] > p{color:var(--fg-muted)}
+.ex-rich .tableWrapper{overflow-x:auto}
+.ex-rich :is(th,td){position:relative;min-inline-size:4rem;vertical-align:top}
+.ex-rich .selectedCell{background:var(--selection);caret-color:transparent}
+.ex-rich :is(h1,h2,h3,h4,h5,h6){position:relative}
+.ex-anchor{position:absolute;inset-inline-end:100%;padding:0 var(--sp-1);border:0;background:none;color:var(--fg-muted);cursor:pointer;opacity:0}
+.ex-rich :is(h1,h2,h3,h4,h5,h6):hover > .ex-anchor,.ex-anchor:focus-visible{opacity:1}
+.ex-code{position:relative;margin-block:var(--sp-3)}
+.ex-code pre{margin:0;padding-block-start:var(--sp-6)}
+.ex-code-bar{position:absolute;inset-block-start:var(--sp-1);inset-inline-end:var(--sp-2);display:flex;gap:var(--sp-2);opacity:0}
+.ex-code:hover .ex-code-bar,.ex-code-bar:focus-within{opacity:1}
+.ex-code.md-mermaid-folded > :is(pre,.ex-code-bar){display:none}
+.ex-rich .md-mermaid{overflow-x:auto;margin-block:var(--sp-3);text-align:center;cursor:text}
+.ex-rich .md-mermaid svg{max-inline-size:100%;block-size:auto}
+.ex-rich .md-mermaid-pending{min-block-size:3rem}
+.ex-rich .ed-keyword{color:var(--d2)}
+.ex-rich .ed-property{color:var(--d1)}
+.ex-rich .ed-string{color:var(--d3)}
+.ex-rich .ed-number{color:var(--d4)}
+.ex-rich .ed-atom{color:var(--d5)}
+.ex-rich .ed-comment{color:var(--fg-faint);font-style:italic}
+.ex-rich .ed-heading{color:var(--d1);font-weight:var(--w-strong)}
+.ex-rich .ed-invalid{color:var(--crit)}
+.ex-rich .ed-punctuation{color:var(--fg-muted)}
+.ex-rich .ex-hit{background:var(--veil-hover);outline:1px solid var(--line-strong)}
+.ex-rich .ex-hit-current{background:var(--selection)}
+.ex-pop-slot{position:sticky;inset-block-start:0;z-index:5;block-size:0}
+.ex-pop{position:absolute;inset-inline-end:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);inline-size:min(22rem,100%);padding:var(--sp-2);border:1px solid var(--line-strong);background:var(--s1)}
+.ex-pop .nc-input{flex:1;min-inline-size:0}
+.ex-pop-list{display:flex;flex-direction:column;flex:1 0 100%;overflow:auto;max-block-size:18rem}
+.ex-pop-list [aria-current="true"]{background:var(--veil-hover)}
+.ex-mdbar:has(.ex-mdbar-items){flex:1;flex-wrap:nowrap;min-inline-size:0}
+.ex-mdbar:has(.ex-mdbar-items) ~ .nc-fv-grow{display:none}
+.ex-mdbar-items{display:flex;flex:1;gap:var(--sp-1);overflow:hidden;min-inline-size:0}
+.ex-mdbar-items > *{flex:none}
