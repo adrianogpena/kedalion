@@ -1,5 +1,6 @@
 import { watch } from "node:fs";
 import { join } from "node:path";
+import type { BunPlugin } from "bun";
 
 /** Source folders whose change rebuilds the web bundle in `bun run dev`. */
 export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src", "packages/view-dashboard/src"];
@@ -9,6 +10,21 @@ export interface WebBuildResult {
   messages: string[];
 }
 
+/**
+ * `@xterm/addon-ligatures` ships the Node build of `lru-cache`, which calls `node:diagnostics_channel` while
+ * the module loads; Bun's browser stub has no functions, so the page stayed blank.
+ */
+const diagnosticsStub: BunPlugin = {
+  name: "diagnostics-channel-stub",
+  setup(build) {
+    build.onResolve({ filter: /^node:diagnostics_channel$/ }, () => ({ path: "diagnostics_channel", namespace: "stub" }));
+    build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
+      contents: "const off = () => ({ hasSubscribers: false }); export const channel = off; export const tracingChannel = off;",
+      loader: "js",
+    }));
+  },
+};
+
 /** Bundles `app/web/index.html` and everything it imports, code-split, into `app/web/dist`. */
 export async function buildWeb(root: string): Promise<WebBuildResult> {
   const result = await Bun.build({
@@ -16,6 +32,7 @@ export async function buildWeb(root: string): Promise<WebBuildResult> {
     outdir: join(root, "app", "web", "dist"),
     splitting: true,
     target: "browser",
+    plugins: [diagnosticsStub],
     format: "esm",
     minify: false,
     naming: { entry: "[name].[ext]", chunk: "assets/[name]-[hash].[ext]", asset: "assets/[name]-[hash].[ext]" },

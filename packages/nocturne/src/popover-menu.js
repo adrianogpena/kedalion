@@ -4,7 +4,7 @@ const items = (m) => [...m.querySelectorAll('.nc-menu-item:not(:disabled,[aria-d
 export function initMenu(menu) {
   if (menu.dataset.ncMenu != null) return menu;
   menu.dataset.ncMenu = '';
-  const btn = menu.id && document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`);
+  const btn = menu.id ? document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`) : null;
   if (btn) { btn.style.anchorName = `--${menu.id}`; menu.style.positionAnchor = `--${menu.id}`; }
   let typed = '', at = 0;
   menu.addEventListener('toggle', (e) => {
