@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentAccount } from "../types";
 
@@ -28,7 +28,7 @@ export function createAccountRegistry(home: string): AccountRegistry {
     list() {
       const def = join(home, ".claude");
       const defEmail = readEmail(join(def, ".claude.json")) ?? readEmail(join(home, ".claude.json")) ?? known.get(def) ?? null;
-      const out: AgentAccount[] = [{ id: ".claude", dir: def, label: defEmail ?? ".claude", email: defEmail, isDefault: true, pending: false }];
+      const out: AgentAccount[] = [{ id: ".claude", dir: def, label: defEmail ?? ".claude", email: defEmail, isDefault: true, pending: false, ...(existsSync(def) ? {} : { missing: true }) }];
       let names: string[] = [];
       try {
         names = readdirSync(home, { withFileTypes: true })

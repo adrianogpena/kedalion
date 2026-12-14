@@ -20,8 +20,6 @@ export function mountViewport(host: HTMLElement, ctx: BrowserCtx): ViewportHandl
   const { store, stream } = ctx;
 
   const root = el("div", "nc-viewport", { tabindex: "0", "aria-label": S.label, "data-keys-own": "", "data-keys-allow": "*" });
-  const notice = el("div", "nc-viewport-notice", { role: "status" });
-  notice.hidden = true;
   const frame = el("div", "nc-viewport-frame");
   const page = el("div", "nc-viewport-page", { "aria-busy": "false" });
   const canvas = el("canvas", "br-canvas");
@@ -34,7 +32,7 @@ export function mountViewport(host: HTMLElement, ctx: BrowserCtx): ViewportHandl
   for (const h of [stage, pause, dialog]) h.hidden = true;
   page.append(canvas);
   frame.append(page);
-  root.append(notice, frame, ime, status, stage, pause, dialog);
+  root.append(frame, ime, status, stage, pause, dialog);
   host.append(root);
 
   let disposed = false;

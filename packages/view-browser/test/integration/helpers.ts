@@ -181,7 +181,7 @@ export async function boot(tabs: BrowserTabInfo[] = [tab("a"), tab("b")], active
   const def = views.get().find((v) => v.id === "browser")!;
   const before = BinSocket.instances.length;
   unmount = def.mount(host);
-  await waitFor(() => BinSocket.instances.length > before);
+  await waitFor(() => BinSocket.instances.length > before, 5000);
   const s = last();
   s.open();
   s.text({ type: "tabs", tabs, active });

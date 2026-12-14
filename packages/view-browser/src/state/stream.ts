@@ -69,6 +69,8 @@ export interface StreamDeps {
 export interface BrowserStream {
   state: Signal<StreamState>;
   send(msg: ClientMsg): void;
+  /** Drops the backoff wait and connects now; nothing while the socket is open or connecting. */
+  reconnect(): void;
   onMessage(fn: (msg: ServerMsg) => void): () => void;
   onFrame(fn: (jpeg: Uint8Array, seq: number) => void): () => void;
   /** Called when a stream ticket request fails (the browser may be unavailable). */
@@ -101,6 +103,8 @@ export function createStream(deps: StreamDeps = {}): BrowserStream {
   let visible: ClientMsg | undefined;
   let viewport: ClientMsg | undefined;
   let panes: ClientMsg | undefined;
+  // The server sends the logs backlog only for a viewer that has a tab, so `panes` waits for the socket's first `tabs`.
+  let hasTabs = false;
 
   function rawSend(msg: ClientMsg): void {
     if (sock && state.get() === "open") sock.send(JSON.stringify(msg));
@@ -137,17 +141,22 @@ export function createStream(deps: StreamDeps = {}): BrowserStream {
       if (sock !== s || disposed) return;
       attempt = 0;
       lastSeq = -1;
+      hasTabs = false;
       state.set("open");
       if (visible) rawSend(visible);
       if (viewport) rawSend(viewport);
-      if (panes) rawSend(panes);
     };
     s.onmessage = (ev) => {
       if (sock !== s) return;
       const data = ev.data;
       if (typeof data === "string") {
         const msg = parseServerText(data);
-        if (msg) for (const fn of [...messageFns]) fn(msg);
+        if (!msg) return;
+        for (const fn of [...messageFns]) fn(msg);
+        if (msg.type === "tabs" && !hasTabs) {
+          hasTabs = true;
+          if (panes) rawSend(panes);
+        }
         return;
       }
       if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
@@ -171,8 +180,18 @@ export function createStream(deps: StreamDeps = {}): BrowserStream {
     send(msg) {
       if (msg.type === "visible") visible = msg;
       else if (msg.type === "viewport") viewport = msg;
-      else if (msg.type === "panes") panes = msg;
+      else if (msg.type === "panes") {
+        panes = msg;
+        if (!hasTabs) return;
+      }
       rawSend(msg);
+    },
+    reconnect() {
+      if (disposed || timer === undefined) return;
+      clearT(timer);
+      timer = undefined;
+      attempt = 0;
+      void open();
     },
     onMessage(fn) {
       messageFns.add(fn);

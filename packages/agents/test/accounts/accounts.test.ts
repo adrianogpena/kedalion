@@ -32,6 +32,7 @@ describe("registry", () => {
     const list = createAccountRegistry(join(home, "missing")).list();
     expect(list).toHaveLength(1);
     expect(list[0]!.isDefault).toBe(true);
+    expect(list[0]!.missing).toBe(true);
   });
   test("default email falls back to ~/.claude.json", () => {
     writeFileSync(join(home, ".claude.json"), JSON.stringify({ oauthAccount: { emailAddress: "d@x.com" } }));

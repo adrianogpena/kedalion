@@ -25,6 +25,7 @@ export function fakeStream(): FakeStream {
     sent: [],
     disposed: false,
     send: (msg) => void s.sent.push(msg),
+    reconnect: () => {},
     onMessage(fn) {
       messageFns.add(fn);
       return () => void messageFns.delete(fn);

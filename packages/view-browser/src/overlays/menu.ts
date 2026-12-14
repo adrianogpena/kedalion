@@ -1,17 +1,10 @@
 import { openMenuAt } from "@kedalion/nocturne/popover-menu.js";
+import { buildMenu, type MenuEntry } from "../toolbar/menu";
 
-export interface MenuEntry {
-  label: string;
-  hint?: string;
-  disabled?: boolean;
-  checked?: boolean;
-  radio?: boolean;
-  sep?: boolean;
-  run?: () => void;
-}
+export type { MenuEntry };
 
 export interface MenuHost {
-  open(entries: MenuEntry[], at: { x: number; y: number }, returnTo: HTMLElement): HTMLElement;
+  open(entries: MenuEntry[], at: { x: number; y: number }, returnTo: HTMLElement, label?: string): HTMLElement;
   closeAll(): void;
 }
 
@@ -30,42 +23,15 @@ export function createMenuHost(): MenuHost {
   };
 
   return {
-    open(entries, at, returnTo) {
+    open(entries, at, returnTo, label) {
       if (current) close(current);
-      const menu = document.createElement("div");
-      menu.className = "nc-menu br-menu";
-      menu.setAttribute("role", "menu");
-      menu.setAttribute("popover", "auto");
-      for (const e of entries) {
-        if (e.sep) {
-          const hr = document.createElement("hr");
-          hr.className = "nc-menu-sep";
-          hr.setAttribute("role", "separator");
-          menu.append(hr);
-          continue;
-        }
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "nc-menu-item";
-        b.setAttribute("role", e.radio ? "menuitemradio" : "menuitem");
-        if (e.radio) b.setAttribute("aria-checked", String(e.checked === true));
-        if (e.disabled) b.disabled = true;
-        const label = document.createElement("span");
-        label.textContent = e.label;
-        b.append(label);
-        if (e.hint) {
-          const h = document.createElement("small");
-          h.className = "nc-menu-hint";
-          h.textContent = e.hint;
-          b.append(h);
-        }
-        b.addEventListener("click", () => {
-          if (e.disabled) return;
-          close(menu);
-          e.run?.();
-        });
-        menu.append(b);
-      }
+      const menu = buildMenu(entries, label);
+      menu.classList.add("br-menu");
+      // Capture, so the menu is gone before the item runs.
+      menu.addEventListener("click", (ev) => {
+        const item = (ev.target as Element).closest<HTMLButtonElement>(".nc-menu-item");
+        if (item && !item.disabled) close(menu);
+      }, true);
       document.body.append(menu);
       menu.addEventListener("toggle", (ev) => {
         if ((ev as ToggleEvent).newState === "closed") close(menu);

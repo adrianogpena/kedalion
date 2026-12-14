@@ -4,6 +4,7 @@ import { treeView } from "@kedalion/nocturne/tree-view.js";
 import { setting } from "../../../ui/src/core/config";
 import { notify } from "../../../ui/src/core/services";
 import { effect, signal, type Signal } from "../../../ui/src/core/signal";
+import { noAccounts } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { panesStrings as P } from "../strings/panes";
 import { treeStrings as S } from "../strings/tree";
@@ -213,7 +214,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     }
     if (isLoaded && accsLoaded && prj.length === 0 && sessions.length === 0) {
       rows = [];
-      box.replaceChildren(emptyBlock(acc.length === 0));
+      box.replaceChildren(emptyBlock(noAccounts(acc)));
       return;
     }
     const keep = new Set<string>(selection);

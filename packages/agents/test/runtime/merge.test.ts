@@ -54,6 +54,11 @@ describe("mergeSessions", () => {
     expect(again.size).toBe(0);
   });
 
+  test("a session with no cached transcript says so", () => {
+    expect(run().rows[0]).toMatchObject({ hasTranscript: true });
+    expect(run({ cache: [], pidLive: [pid(10, "s2")] }).rows[0]).toMatchObject({ hasTranscript: false });
+  });
+
   test("hidden ids and other-account sessions", () => {
     expect(run({ hidden: new Set(["s1"]) }).rows).toEqual([]);
     expect(run({ activeAccount: "b" }).rows[0]).toMatchObject({ foreign: true });

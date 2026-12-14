@@ -1,13 +1,16 @@
 import { openMenuAt } from "@kedalion/nocturne/popover-menu.js";
 
 export interface MenuEntry {
-  id: string;
+  id?: string;
   label: string;
   icon?: string;
   disabled?: boolean;
   checked?: boolean;
+  radio?: boolean;
+  hint?: string;
+  /** A separator before the item; with no label, the separator alone. */
   sep?: boolean;
-  run(): void;
+  run?(): void;
 }
 
 export function buildMenu(entries: readonly MenuEntry[], label?: string): HTMLElement {
@@ -20,14 +23,16 @@ export function buildMenu(entries: readonly MenuEntry[], label?: string): HTMLEl
     if (e.sep) {
       const hr = document.createElement("hr");
       hr.className = "nc-menu-sep";
+      hr.setAttribute("role", "separator");
       menu.append(hr);
     }
+    if (!e.label) continue;
     const b = document.createElement("button");
     b.type = "button";
     b.className = "nc-menu-item";
-    b.dataset.action = e.id;
-    b.setAttribute("role", e.checked === undefined ? "menuitem" : "menuitemcheckbox");
-    if (e.checked !== undefined) b.setAttribute("aria-checked", String(e.checked));
+    if (e.id) b.dataset.action = e.id;
+    b.setAttribute("role", e.radio ? "menuitemradio" : e.checked === undefined ? "menuitem" : "menuitemcheckbox");
+    if (e.radio || e.checked !== undefined) b.setAttribute("aria-checked", String(e.checked === true));
     b.disabled = !!e.disabled;
     if (e.icon) {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -41,9 +46,15 @@ export function buildMenu(entries: readonly MenuEntry[], label?: string): HTMLEl
     const span = document.createElement("span");
     span.textContent = e.label;
     b.append(span);
+    if (e.hint) {
+      const hint = document.createElement("small");
+      hint.className = "nc-menu-hint";
+      hint.textContent = e.hint;
+      b.append(hint);
+    }
     b.addEventListener("click", () => {
       if (menu.matches(":popover-open")) menu.hidePopover();
-      e.run();
+      e.run?.();
     });
     menu.append(b);
   }

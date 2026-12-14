@@ -12,8 +12,7 @@ import {
   requestsBefore,
   sliceBody,
   splitMatches,
-  typeGroup,
-} from "../../../src/devtools/netview";
+  typeGroup, timingPhases } from "../../../src/devtools/netview";
 import { compactUrl, decodeOperations, prettyBody } from "../../../src/devtools/ops";
 
 const e = (id: number, over: Record<string, unknown> = {}) => ({ id, url: `http://x/${id}`, done: true, ...over });
@@ -104,4 +103,10 @@ describe("ops", () => {
     expect(compactUrl("https://h/a/b.js")).toBe("/a/b.js");
     expect(compactUrl("not a url")).toBe("not a url");
   });
+});
+
+test("timing phases leave out what did not happen", () => {
+  const t = { dnsStart: -1, dnsEnd: -1, connectStart: 2, connectEnd: 12, sslStart: 6, sslEnd: 12, sendStart: 12, sendEnd: 13, receiveHeadersEnd: 40 };
+  expect(timingPhases(t, 50)).toEqual([["blocked", 2], ["connect", 4], ["tls", 6], ["send", 1], ["wait", 27], ["receive", 10]]);
+  expect(timingPhases(undefined, 50)).toEqual([]);
 });

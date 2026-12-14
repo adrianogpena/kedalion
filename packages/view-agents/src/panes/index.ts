@@ -1,4 +1,5 @@
 import type { AgentSessionView } from "@kedalion/contract/agents";
+import { noAccounts } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { panesStrings as S } from "../strings/panes";
 import "../css/panes.css";
@@ -76,7 +77,7 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
         Promise.all([ctx.call("accounts.list", {}), ctx.call("projects.list", {})]).then(
           ([a, p]) => {
             if (!alive) return;
-            if (a.accounts.length === 0) state.replaceWith(emptyState(S.noAccountTitle, S.noAccountText));
+            if (noAccounts(a.accounts)) state.replaceWith(emptyState(S.noAccountTitle, S.noAccountText));
             else if (p.projects.length === 0) state.replaceWith(emptyState(S.noProjectsTitle, S.noProjectsText));
           },
           () => {},

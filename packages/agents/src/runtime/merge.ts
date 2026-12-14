@@ -145,6 +145,7 @@ export function mergeSessions(input: MergeInput): Merged {
       name: su?.name ?? null,
       title,
       firstPrompt,
+      hasTranscript: row !== undefined,
       displayName,
       updatedAt,
       pinned: su?.pinned ?? null,

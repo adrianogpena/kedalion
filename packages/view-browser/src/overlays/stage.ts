@@ -15,6 +15,7 @@ export function mountStage(ctx: BrowserCtx, host: HTMLElement): () => void {
 
   const retry = (): void => {
     void ctx.call("tabs.list", {}).catch(() => undefined);
+    ctx.stream.reconnect();
     void ctx.store.refreshStatus();
   };
 

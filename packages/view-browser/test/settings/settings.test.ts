@@ -4,6 +4,7 @@ import { settingsPages, views } from "../../../ui/src/core/registry";
 import { RpcError } from "../../../ui/src/core/rpc";
 import { provide } from "../../../ui/src/core/services";
 import { pageOf, rowExtras, type CustomContext } from "../../../ui/src/settings/row-extras";
+import { fakeFetch, json, restoreFetch } from "../../../ui/test/core/fakes";
 import { useDom } from "../../../ui/test/dom";
 import {
   BROWSER_KEYS,
@@ -138,6 +139,14 @@ describe("system browser", () => {
     const { host } = mount("general.browser", "/opt/old");
     expect(host.querySelector("select")!.value).toBe("custom");
     expect(host.querySelector("input")!.value).toBe("/opt/old");
+  });
+
+  test("a saved program that is not there shows a warning", async () => {
+    fakeFetch(() => json(200, { exists: false }));
+    const { host } = mount("general.browser", "/opt/gone");
+    await flush();
+    restoreFetch();
+    expect(host.textContent).toContain("Program not found; the system default is used.");
   });
 
   test("its section moves below the link rows", () => {

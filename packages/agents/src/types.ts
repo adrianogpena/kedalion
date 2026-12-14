@@ -12,6 +12,8 @@ export interface AgentAccount {
   email: string | null;
   isDefault: boolean;
   pending: boolean;
+  /** Default account only: there is no config folder at all. */
+  missing?: boolean;
 }
 
 /** agents.md § Tables L86-108: `session_user` (main-written), camelCase. */

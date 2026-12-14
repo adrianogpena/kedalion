@@ -139,3 +139,24 @@ export function formatSize(bytes: number): string {
 }
 
 export const formatTime = (ms: number | undefined): string => (ms === undefined ? "" : `${Math.round(ms)} ms`);
+
+export type Phase = "blocked" | "dns" | "connect" | "tls" | "send" | "wait" | "receive";
+
+/** The phases of CDP `resourceTiming` (ms from the request start, -1 = none); phases that did not happen are left out. Mirrors the HAR export. */
+export function timingPhases(t: Record<string, number> | undefined, total: number | undefined): [Phase, number][] {
+  if (!t || typeof t.sendStart !== "number" || t.sendStart < 0) return [];
+  const span = (a: number | undefined, b: number | undefined) => (a !== undefined && b !== undefined && a >= 0 && b >= a ? b - a : -1);
+  const tls = span(t.sslStart, t.sslEnd);
+  const connect = span(t.connectStart, t.connectEnd);
+  const headers = t.receiveHeadersEnd;
+  const phases: [Phase, number][] = [
+    ["blocked", [t.dnsStart, t.connectStart, t.sendStart].find((v) => v !== undefined && v >= 0) ?? -1],
+    ["dns", span(t.dnsStart, t.dnsEnd)],
+    ["connect", connect >= 0 && tls >= 0 ? connect - tls : connect],
+    ["tls", tls],
+    ["send", span(t.sendStart, t.sendEnd)],
+    ["wait", span(t.sendEnd, headers)],
+    ["receive", total !== undefined && headers !== undefined && headers >= 0 ? Math.max(total - headers, 0) : -1],
+  ];
+  return phases.filter(([, ms]) => ms >= 0);
+}

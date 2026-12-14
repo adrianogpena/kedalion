@@ -50,6 +50,7 @@ export const settingsStrings = {
   firefox: "Firefox",
   custom: "Custom program",
   programLabel: "Browser program path",
+  programNotFound: "Program not found; the system default is used.",
   browse: "Browse…",
   browseTitle: "Choose the browser program",
   siteData: "Site data",

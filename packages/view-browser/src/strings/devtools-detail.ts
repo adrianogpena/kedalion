@@ -17,6 +17,7 @@ export const detailStrings = {
   status: "Status",
   time: "Time",
   size: "Size",
+  phases: { blocked: "Blocked", dns: "DNS", connect: "Connect", tls: "TLS", send: "Send", wait: "Wait", receive: "Receive" },
   requestHeaders: "Request headers",
   responseHeaders: "Response headers",
   blockedCookies: "Blocked cookies",

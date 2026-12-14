@@ -1,5 +1,6 @@
 import { schema } from "../../../ui/src/core/config";
 import { views } from "../../../ui/src/core/registry";
+import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { ask } from "../../../ui/src/core/services";
 import type { CustomContext } from "../../../ui/src/settings/row-extras";
 import { settingsStrings as S } from "../strings/settings";
@@ -111,6 +112,23 @@ export function scopesControl(deps: BrowserSettingsDeps) {
   };
 }
 
+/** Under the path field when the saved program is not there (spec app.md, link routing: the system default is used). */
+async function warnMissing(host: HTMLElement, box: HTMLElement, path: string): Promise<void> {
+  let found: { exists: boolean; kind?: string };
+  try {
+    found = (await rpc<RouteShape>("dialog.stat", { path })) as typeof found;
+  } catch {
+    return;
+  }
+  // A redraw replaces the box; the macOS `.app` bundle is a folder.
+  if (box.parentElement !== host || (found.exists && (found.kind !== "dir" || path.endsWith(".app")))) return;
+  const warn = document.createElement("span");
+  warn.className = "nc-badge nc-tone-warn";
+  warn.setAttribute("role", "status");
+  warn.textContent = S.programNotFound;
+  host.append(warn);
+}
+
 /** `general.browser`: a preset or a custom program path (typed or picked). */
 export function systemBrowserControl() {
   let choosingCustom = false;
@@ -177,6 +195,7 @@ export function systemBrowserControl() {
         box.append(path, browse);
       }
       host.replaceChildren(box);
+      if (!PRESETS.includes(value)) void warnMissing(host, box, value);
     };
     draw();
   };

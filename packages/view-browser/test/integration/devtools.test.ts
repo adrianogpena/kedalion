@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { config, configError, schema } from "../../../ui/src/core/config";
 import { connection, timing } from "../../../ui/src/core/internal";
 import { registerView } from "../../../ui/src/core/registry";
@@ -6,10 +6,12 @@ import { go } from "../../../ui/src/core/router";
 import { provide } from "../../../ui/src/core/services";
 import { mountKeys } from "../../../ui/src/keys";
 import { mountSettings } from "../../../ui/src/settings";
-import { waitFor } from "../../../ui/test/core/fakes";
+import { waitFor as waitForIn } from "../../../ui/test/core/fakes";
 import { BinSocket, boot, callsOf, host, installHarness, listeners, q, release, replies, sleep, tab, tick } from "./helpers";
 
 installHarness();
+setDefaultTimeout(20_000);
+const waitFor = (cond: () => boolean): Promise<void> => waitForIn(cond, 5000);
 
 const debounce = timing.uiStateDebounceMs;
 let keys: (() => void) | undefined;

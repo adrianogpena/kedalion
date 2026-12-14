@@ -7,7 +7,7 @@ import "../../css/devtools-detail.css";
 import { detailStrings as S } from "../../strings/devtools-detail";
 import { copyText } from "../../toolbar/menu";
 import { toCurl } from "../curl";
-import { formatSize, formatTime, grepLines, sliceBody, splitMatches } from "../netview";
+import { formatSize, formatTime, grepLines, sliceBody, splitMatches, timingPhases } from "../netview";
 import { decodeOperations, prettyBody } from "../ops";
 import type { DevtoolsCtx } from "../types";
 
@@ -272,6 +272,7 @@ export function mountNetworkDetail(el: HTMLElement, dt: DevtoolsCtx, deps: Detai
         return [
           pairs([
             [S.time, formatTime(e.timing)],
+            ...timingPhases(e.resourceTiming, e.timing).map(([phase, ms]): [string, string] => [S.phases[phase], formatTime(ms)]),
             [S.size, formatSize(e.size)],
           ]),
         ];

@@ -76,8 +76,9 @@ describe("stream", () => {
     expect(first.sent).toEqual([
       { type: "visible", visible: false },
       { type: "viewport", w: 800, h: 600, dpr: 2 },
-      { type: "panes", console: true },
     ]);
+    first.onmessage!({ data: JSON.stringify({ type: "tabs", tabs: [] }) });
+    expect(first.sent.at(-1)).toEqual({ type: "panes", console: true });
     first.onclose!();
     expect(stream.state.get()).toBe("disconnected");
     expect(timers.at(-1)!.ms).toBe(1000);
@@ -97,8 +98,23 @@ describe("stream", () => {
     await tick();
     const last = FakeSocket.all.at(-1)!;
     last.onopen!();
+    last.onmessage!({ data: JSON.stringify({ type: "tabs", tabs: [] }) });
     expect(last.sent.length).toBe(3);
     expect(stream.state.get()).toBe("open");
+  });
+
+  test("reconnect skips the backoff wait and does nothing while open", async () => {
+    const { stream, timers } = setup();
+    await tick();
+    FakeSocket.all[0]!.onclose!();
+    stream.reconnect();
+    await tick();
+    expect(timers.at(-1)!.cleared).toBe(true);
+    expect(FakeSocket.all.length).toBe(2);
+    FakeSocket.all[1]!.onopen!();
+    stream.reconnect();
+    await tick();
+    expect(FakeSocket.all.length).toBe(2);
   });
 
   test("send is dropped while not open", async () => {
