@@ -36,3 +36,6 @@
 .ex-json-row:hover .ex-json-acts,.ex-json-row:focus-within .ex-json-acts,summary:focus-visible .ex-json-acts{visibility:visible}
 .ex-json-count{color:var(--fg-muted)}
 .nc-fv-json li > .ex-json-row{padding-inline-start:var(--sp-4)}
+.nc-fv-cell > div{min-inline-size:0}
+.nc-fv-cell pre + pre{margin-block-start:var(--sp-2)}
+.nc-fv-cell img{max-inline-size:100%}
