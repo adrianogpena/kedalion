@@ -51,3 +51,6 @@
 .nc-fv-arch li{content-visibility:auto;contain-intrinsic-block-size:auto 26px}
 .nc-fv-arch-name .nc-icon{flex:none}
 .ex-html{flex:1;min-block-size:0;border:0;background:#fff}
+.ex-log-bar{display:flex;align-items:center;flex:none;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-block-end:1px solid var(--line);background:var(--s1);font-size:var(--t-sm)}
+.ex-log-bar .nc-input-wrap{inline-size:28ch}
+.ex-view-body > nc-log{flex:1;min-block-size:0;--log-max:100%}

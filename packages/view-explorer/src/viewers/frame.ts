@@ -202,8 +202,9 @@ export function mountFileTab(state: ExplorerState, host: HTMLElement, tab: Tab<R
   });
 
   const offs: (() => void)[] = [
-    // Editors follow the disk through their buffer; bytes are read again here.
+    // Editors follow the disk through their buffer and the log viewer by polling; other bytes are read again here.
     changes.on((event) => {
+      if (kind === "log" && viewer) return;
       if (event.project !== ref.project || (buffer && buffer.status.get() !== "binary")) return;
       if (!event.reload && !event.changes.some((c) => c.path === ref.path)) return;
       drawn = undefined;

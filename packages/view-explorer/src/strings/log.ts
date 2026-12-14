@@ -1,0 +1,17 @@
+export const logStrings = {
+  reload: "Reload",
+  follow: "Follow",
+  label: "Log",
+  levels: "Levels",
+  all: "all",
+  error: "error",
+  warn: "warn",
+  info: "info",
+  debug: "debug",
+  search: "Search log",
+  matchCase: "Match case",
+  wholeWord: "Whole word",
+  regex: "Regular expression",
+  empty: "No lines",
+  rotated: "The file was truncated or rotated; showing it from the start again.",
+};

@@ -66,6 +66,11 @@ export class NcLog extends HTMLElement {
   previous() { return this.#step(-1); }
 
   #push(lines) {
+    if (lines.length && this.#lines.at(-1)?.partial) {             // the unfinished line comes again, longer or done
+      this.#lines.pop();
+      while (this.#hits.at(-1)?.at === this.#base + this.#lines.length) this.#hits.pop();
+      this.#cur = Math.min(this.#cur, this.#hits.length - 1);
+    }
     const from = this.#lines.length;
     for (const l of lines) {
       const o = typeof l === 'string' ? {text: l, level: levelOf(l)} : l;
