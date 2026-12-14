@@ -2,6 +2,7 @@ import { html } from "@kedalion/nocturne/escaping.js";
 import { registerSettingsPage, settingsPages } from "../core/registry";
 import { registerRowExtras, type RowExtra } from "../settings/row-extras";
 import { settingsDataStrings as D } from "../strings/settings-data";
+import { mountBackup } from "./backup";
 import { connectionCalls, mountConnections, type ConnectionCalls } from "./connections";
 import { environmentCalls, mountEnvironments, type EnvironmentCalls } from "./environments";
 import { mountLogs } from "./logs";
@@ -15,6 +16,7 @@ export const DEFAULTS_PAGE = "data.defaults";
 export const SQL_PAGE = "data.sql";
 export const LOGS_PAGE = "data.logs";
 export const MCP_PAGE = "data.mcp";
+export const BACKUP_PAGE = "data.backup";
 
 const FORMAT_KEYS = [
   "keywordCase",
@@ -69,6 +71,7 @@ export function mountData(
     [SQL_PAGE, D.sql.note],
     [LOGS_PAGE, D.logs.note],
     [MCP_PAGE, D.mcp.note],
+    [BACKUP_PAGE, D.backup.note],
   ]);
   const root = document.createElement("div");
   host.append(root);
@@ -113,6 +116,7 @@ export function registerDataPages(): () => void {
     registerSettingsPage({ id: SQL_PAGE, title: D.sql.title, parent: DATA_PAGE }),
     registerSettingsPage({ id: LOGS_PAGE, title: D.logs.title, parent: DATA_PAGE, mount: (el) => mountLogs(el) }),
     registerSettingsPage({ id: MCP_PAGE, title: D.mcp.title, parent: DATA_PAGE, mount: (el) => mountMcpStatus(el) }),
+    registerSettingsPage({ id: BACKUP_PAGE, title: D.backup.title, parent: DATA_PAGE, mount: (el) => mountBackup(el) }),
   ];
   return () => {
     for (const o of offs) o();

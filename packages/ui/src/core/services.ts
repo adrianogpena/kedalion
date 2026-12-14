@@ -11,8 +11,8 @@ export type ConfirmOptions = {
   ok?: string;
   okKey?: string;
   danger?: boolean;
-  /** A masked passphrase field, or an editable text whose result is `value`. */
-  input?: "passphrase" | TextInput;
+  /** A masked passphrase field, two of them that must match (`newPassphrase`), or an editable text whose result is `value`. */
+  input?: "passphrase" | "newPassphrase" | TextInput;
   cancel?: string;
   alt?: string | { label: string; danger?: boolean };
   required?: boolean;

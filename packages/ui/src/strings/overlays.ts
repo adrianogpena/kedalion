@@ -12,6 +12,8 @@ export const overlaysStrings = {
   hoursAgo: (n: number) => `${n} h ago`,
   daysAgo: (n: number) => `${n} d ago`,
   passphrase: "Passphrase",
+  repeatPassphrase: "Repeat passphrase",
+  passphrasesDiffer: "The passphrases differ.",
   fileOpen: "Open file",
   fileSave: "Save as",
   fileFolder: "Choose folder",

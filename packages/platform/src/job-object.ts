@@ -1,4 +1,4 @@
-import { joinKillOnCloseJob } from "./win/job-object";
+import { joinKillOnCloseJob, releaseKillOnCloseJob } from "./win/job-object";
 
 /**
  * Windows: puts the app process in a kill-on-close Job Object so every child dies with it.
@@ -8,4 +8,10 @@ export function attachJobObject(platform: NodeJS.Platform = process.platform): b
   if (platform !== "win32") return false;
   joinKillOnCloseJob();
   return true;
+}
+
+/** Starts `argv` so that it outlives this process. Call only when about to exit. */
+export function spawnSurvivor(argv: string[]): void {
+  if (process.platform === "win32") releaseKillOnCloseJob();
+  Bun.spawn(argv, { stdio: ["ignore", "ignore", "ignore"], windowsHide: true, detached: true }).unref();
 }

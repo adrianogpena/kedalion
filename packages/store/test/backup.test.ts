@@ -177,7 +177,7 @@ describe("restore swap", () => {
   test("swaps every part, keeps .before-restore copies and deletes the pending folder", () => {
     stage();
     const r = swapRestorePending(home, { knownVersion: 1, now: () => 1234 });
-    expect(r).toEqual({ swapped: true });
+    expect(r).toEqual({ swapped: true, notice: "Backup restored." });
     expect(existsSync(join(home, "restore.pending"))).toBe(false);
     expect(check()).toEqual({
       keep: "yes",

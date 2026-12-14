@@ -66,11 +66,21 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     body.append(el("p", "ov-message", { id: `ov-d-${item.id}` }, q.message));
     let input: HTMLInputElement | HTMLTextAreaElement | undefined;
     let mayBeEmpty = false;
-    if (q.input === "passphrase") {
+    let repeat: HTMLInputElement | undefined;
+    const differ = el("span", "nc-field-error", { role: "alert" });
+    const password = (label: string): HTMLInputElement => {
       const field = el("div", "nc-field");
-      input = el("input", "nc-input", { type: "password", autocomplete: "off", "aria-label": S.passphrase, placeholder: S.passphrase });
-      field.append(input);
+      const inp = el("input", "nc-input", { type: "password", autocomplete: "off", "aria-label": label, placeholder: label });
+      field.append(inp);
       body.append(field);
+      return inp;
+    };
+    if (q.input === "passphrase") {
+      input = password(S.passphrase);
+    } else if (q.input === "newPassphrase") {
+      input = password(S.passphrase);
+      repeat = password(S.repeatPassphrase);
+      body.append(differ);
     } else if (q.input) {
       const field = el("div", "nc-field");
       const inputId = `ov-i-${item.id}`;
@@ -97,21 +107,28 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     const ok = el("button", "nc-btn", { type: "submit", "data-act": "ok", "data-variant": q.danger ? "danger" : "primary" }, q.ok ?? S.ok);
     if (input && !mayBeEmpty) {
       const inp = input;
-      ok.disabled = inp.value === "";
-      inp.addEventListener("input", () => {
-        ok.disabled = inp.value === "";
-      });
+      const check = (): void => {
+        ok.disabled = inp.value === "" || repeat?.value === "";
+        differ.textContent = "";
+      };
+      check();
+      inp.addEventListener("input", check);
+      repeat?.addEventListener("input", check);
     }
     foot.append(ok);
     const accept = (): void => {
       if (ok.disabled) return;
+      if (repeat && repeat.value !== input?.value) {
+        differ.textContent = S.passphrasesDiffer;
+        return;
+      }
       finish(item, input ? { ok: true, value: input.value } : { ok: true });
     };
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       accept();
     });
-    if (q.input !== "passphrase" && q.input?.multiline) {
+    if (typeof q.input === "object" && q.input.multiline) {
       input?.addEventListener("keydown", (ev) => {
         const e = ev as KeyboardEvent;
         if (e.key !== "Enter" || !e.ctrlKey) return;

@@ -51,13 +51,15 @@ export interface AppHost {
   /** g5: the connected pages (`popout` = the view id of a pop-out). */
   pages?(): { page: string; popout?: string }[];
   /** g5: asks the given pages a question over the control socket and resolves with the answers that came in time (missing page = no answer). */
-  askPages?(topic: "ui.dirty" | "ui.flush" | "ui.save", data: unknown, timeoutMs: number, page?: string): Promise<Map<string, unknown>>;
+  askPages?(topic: "ui.dirty" | "ui.flush" | "ui.save" | "ui.notice", data: unknown, timeoutMs: number, page?: string): Promise<Map<string, unknown>>;
   /** g6. */
   windows?: AppWindows;
   /** g6: applies a `kedalion://` link (undefined = bring the main window forward). */
   openLink?(link: Link | undefined): void | Promise<void>;
   /** g7: the guarded quit; resolves false when the user cancelled. */
   quit?(reason: "user" | "signal"): Promise<boolean>;
+  /** Set while a restore is staged: starts the next process, called just before exit. */
+  relaunch?(): void;
 }
 
 /** What `compose` returns (g4): every long-lived object of the process. */

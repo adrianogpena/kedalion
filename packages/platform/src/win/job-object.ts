@@ -29,3 +29,11 @@ export function joinKillOnCloseJob(): void {
   }
   job = handle;
 }
+
+/** Drops the kill-on-close limit, so a process started now survives this one. */
+export function releaseKillOnCloseJob(): void {
+  if (!job) return;
+  const { dlopen, FFIType: T } = require("bun:ffi") as typeof import("bun:ffi");
+  const k = dlopen("kernel32.dll", { SetInformationJobObject: { args: [T.ptr, T.i32, T.ptr, T.u32], returns: T.i32 } });
+  k.symbols.SetInformationJobObject(job as never, JobObjectExtendedLimitInformation, Buffer.alloc(144), 144);
+}

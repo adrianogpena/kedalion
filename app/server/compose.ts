@@ -59,11 +59,16 @@ import { createNotifier as createPlatformNotifier, type Notifier as PlatformNoti
 import type { ShellHost } from "@kedalion/platform/shell-host";
 import { sqlModule } from "@kedalion/sql/module";
 import { createConfigWriter, createStore, type VaultEntry } from "@kedalion/store";
+import { cancelRestore } from "@kedalion/store/backup";
 import { storeHost, storeModule } from "@kedalion/store/module";
+import { spawnSurvivor } from "@kedalion/platform/job-object";
+import { relaunchArgv } from "./restart";
 import { setCoreTicketIssuer, terminalHolder, terminalModule } from "@kedalion/terminal";
 import { appTopics, createAppBus } from "./bus";
 import { createPlatformPort } from "./platform-port";
 import type { App, AppHost, AppOptions } from "./types";
+
+const RESTORE_CANCELLED = "Restore cancelled.";
 
 /**
  * Every module in start order: core and store first, files before git, data before sql. `terminal` starts right
@@ -418,7 +423,13 @@ export function compose(opts: AppOptions): App {
     },
     vaultEntries,
     onRestoreStaged() {
-      void host.quit?.("user");
+      host.relaunch = () => spawnSurvivor(relaunchArgv(process.execPath, process.argv, process.pid));
+      void host.quit?.("user").then((quitting) => {
+        if (quitting) return;
+        host.relaunch = undefined;
+        cancelRestore(home);
+        void host.askPages?.("ui.notice", { text: RESTORE_CANCELLED }, 2000);
+      });
     },
     now: () => new Date(now()),
   });

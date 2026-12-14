@@ -113,6 +113,7 @@ export function createQuit(deps: QuitDeps, extras: QuitExtras = {}): Quit {
         setState(db, "unclean_count", "0");
       });
     });
+    await step("relaunch", () => app.host.relaunch?.());
     app.exit(0);
   }
 

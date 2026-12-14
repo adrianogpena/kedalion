@@ -6,13 +6,15 @@ import { checkBackupFolder, restorePendingDir, VAULT_FILE } from "./backup";
 
 export const RESTORE_UNREADABLE = "The backup to restore could not be read; nothing was changed.";
 
+export const RESTORED = "Backup restored.";
+
 export interface SwapOptions {
   /** The number of migrations this build knows. */
   knownVersion: number;
   now?: () => number;
 }
 
-/** `notice` is the toast text when an invalid folder was skipped (not a start error). */
+/** `notice` is the toast text after a swap, or when an invalid folder was skipped (not a start error). */
 export type SwapOutcome = SwapResult & { notice?: string };
 
 function tableExists(db: Db, name: string): boolean {
@@ -92,7 +94,7 @@ export function swapRestorePending(home: string, opts: SwapOptions): SwapOutcome
       renameSync(vault, join(dir, VAULT_FILE));
     }
     rmSync(pending, { recursive: true, force: true });
-    return { swapped: true };
+    return { swapped: true, notice: RESTORED };
   } catch (err) {
     return { swapped: false, error: err instanceof Error ? err.message : String(err) };
   }
