@@ -1,4 +1,5 @@
-import { tokenize, type Token } from './tokens';
+import { sqlTokenize, type Token as SqlToken } from './sqlTokens';
+import type { Token } from './tokens';
 
 /** First keyword/identifier token, lower-cased; comments and whitespace skipped. */
 export function firstKeyword(tokens: Token[]): string | undefined {
@@ -9,50 +10,91 @@ export function firstKeyword(tokens: Token[]): string | undefined {
   return undefined;
 }
 
-const PLSQL_OBJECTS = new Set(['function', 'procedure', 'package', 'trigger', 'type']);
-
-/** True when the statement is a PL/SQL block or unit, so `;` does not end it (only `/` does). */
-function isPlsql(tokens: Token[]): boolean {
-  const words = tokens.filter((t) => t.kind === 'keyword' || t.kind === 'identifier').map((t) => t.text.toLowerCase());
-  const first = words[0];
-  if (first === 'begin' || first === 'declare') return true;
-  if (first !== 'create') return false;
-  let i = 1;
-  if (words[i] === 'or' && words[i + 1] === 'replace') i += 2;
-  while (words[i] === 'editionable' || words[i] === 'noneditionable') i++;
-  return PLSQL_OBJECTS.has(words[i] ?? '');
+export interface Statement {
+  from: number;
+  to: number;
+  text: string;
 }
 
-/** True when the `/` token at `start` stands alone on its line. */
-function isOwnLine(sql: string, start: number): boolean {
-  for (let j = start - 1; j >= 0 && sql[j] !== '\n'; j--) if (!/\s/.test(sql[j]!)) return false;
-  for (let j = start + 1; j < sql.length && sql[j] !== '\n'; j++) if (!/\s/.test(sql[j]!)) return false;
-  return true;
-}
+const TRIVIA = new Set(['whitespace', 'newline', 'lineComment', 'blockComment']);
+const CREATE_SKIP = new Set(['or', 'replace', 'editionable', 'noneditionable']);
+const CREATE_PLSQL = new Set(['procedure', 'function', 'package', 'trigger']);
 
-/** Splits a script at `;` and at a `/` alone on its line, outside strings and comments. Pieces are trimmed; empty ones dropped. */
-export function splitStatements(sql: string): string[] {
-  const tokens = tokenize(sql);
+function words(tokens: SqlToken[], start: number, max: number): string[] {
   const out: string[] = [];
-  let from = 0;
-  let current: Token[] = [];
-  const flush = (to: number): void => {
-    const piece = sql.slice(from, to).trim();
-    if (piece) out.push(piece);
+  for (let i = start; i < tokens.length && out.length < max; i++) {
+    const t = tokens[i]!;
+    if (TRIVIA.has(t.kind)) continue;
+    if (t.kind !== 'keyword' && t.kind !== 'identifier') break;
+    out.push(t.text.toLowerCase());
+  }
+  return out;
+}
+
+/** True when the statement at `start` is a PL/SQL block or unit, so `;` does not end it (only `/` does). */
+export function isPlsqlStart(tokens: SqlToken[], start: number): boolean {
+  const w = words(tokens, start, 8);
+  if (w[0] === 'begin' || w[0] === 'declare') return true;
+  if (w[0] !== 'create') return false;
+  let i = 1;
+  while (i < w.length && CREATE_SKIP.has(w[i]!)) i++;
+  const kind = w[i];
+  if (kind === undefined) return false;
+  if (CREATE_PLSQL.has(kind)) return true;
+  return kind === 'type' && w[i + 1] === 'body';
+}
+
+/** Splits a script at `;` and at a `/` alone on its line, outside strings and comments. Pieces are trimmed; comment-only ones dropped. */
+export function statementRanges(sql: string): Statement[] {
+  const tokens = sqlTokenize(sql);
+  const out: Statement[] = [];
+  let start = 0;
+  let started = false;
+  let plsql = false;
+
+  const push = (to: number): void => {
+    if (started) {
+      const raw = sql.slice(start, to);
+      const lead = raw.length - raw.trimStart().length;
+      const trimmed = raw.trim();
+      if (trimmed) out.push({ from: start + lead, to: start + lead + trimmed.length, text: trimmed });
+    }
+    started = false;
+    plsql = false;
   };
-  for (const t of tokens) {
-    if (t.kind === 'operator' && t.text === '/' && isOwnLine(sql, t.start)) {
-      flush(t.start);
-      from = t.end;
-      current = [];
-    } else if (t.kind === 'punctuation' && t.text === ';' && !isPlsql(current)) {
-      flush(t.end - 1);
-      from = t.end;
-      current = [];
-    } else {
-      current.push(t);
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]!;
+    if (t.kind === 'slash') {
+      push(t.from);
+      start = t.to;
+      continue;
+    }
+    if (TRIVIA.has(t.kind)) continue;
+    if (!started) {
+      started = true;
+      plsql = isPlsqlStart(tokens, i);
+    }
+    if (t.kind === 'punctuation' && t.text === ';' && !plsql) {
+      push(t.from);
+      start = t.to;
     }
   }
-  flush(sql.length);
+  push(sql.length);
   return out;
+}
+
+export function splitStatements(sql: string): string[] {
+  return statementRanges(sql).map((s) => s.text);
+}
+
+/** The statement holding `offset`, else the nearest one above it, else the first. */
+export function statementAt(sql: string, offset: number): Statement | undefined {
+  const statements = statementRanges(sql);
+  let before: Statement | undefined;
+  for (const s of statements) {
+    if (offset >= s.from && offset <= s.to) return s;
+    if (s.to < offset) before = s;
+  }
+  return before ?? statements[0];
 }

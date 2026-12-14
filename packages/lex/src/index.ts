@@ -1,5 +1,11 @@
 export { tokenize, KEYWORDS, type Token, type TokenKind } from './tokens';
 export { BUILTIN_FUNCTIONS, functionCalls, nonBuiltinCalls } from './functions';
-export { firstKeyword, splitStatements } from './statements';
+export { firstKeyword, splitStatements, statementRanges, statementAt, type Statement } from './statements';
 export { maskSql } from './mask';
 export { destructiveStatements } from './destructive';
+export { sqlTokenize, SQL_KEYWORDS, type Token as SqlToken, type TokenKind as SqlTokenKind } from './sqlTokens';
+export { sqlMarkers, sqlMarkerRanges, sqlParams, resolveMarkers, type SqlMarker, type SqlMarkerRange, type SqlParam, type SqlParamUse } from './markers';
+export { sqlLint, SQL_LINT_SEVERITY, type SqlLintCode, type SqlLintSeverity, type SqlProblem } from './lint';
+export { formatSql, DEFAULT_FORMAT_OPTIONS, FORMAT_OPTION_META, type FormatOptionMeta, type SqlFormatOptions } from './format';
+export { sqlOutline, type SqlOutline, type SqlStatementOutline, type SqlStatementKind, type SqlStep, type SqlRead, type SqlJoin, type SqlJoinType, type SqlSetOp } from './outline';
+export { lineageGraph, lineageOf, layoutGraph, sqlNameKey, type LineageGraph, type LineageNode, type LineageEdge, type LineageNodeKind, type LineageJoin, type Layout, type LayoutBox, type LayoutPoint, type LayoutOptions } from './lineage';
