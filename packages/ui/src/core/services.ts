@@ -2,15 +2,21 @@ import { coreStrings } from "../strings/core";
 
 export type Action = { label: string; run: () => void };
 export type ToastOptions = { key?: string; level: "info" | "error"; text: string; action?: Action };
+/** `required` (default true) keeps OK disabled while the text is empty. */
+export type TextInput = { value?: string; multiline?: boolean; label?: string; required?: boolean };
 export type ConfirmOptions = {
   title: string;
   message: string;
   ok?: string;
   okKey?: string;
   danger?: boolean;
-  input?: "passphrase";
-  alt?: string;
+  /** A masked passphrase field, or an editable text whose result is `value`. */
+  input?: "passphrase" | TextInput;
+  cancel?: string;
+  alt?: string | { label: string; danger?: boolean };
   required?: boolean;
+  /** Abort withdraws the question, shown or queued; it resolves `{ok: false}`. */
+  signal?: AbortSignal;
 };
 export type ConfirmResult = { ok: boolean; value?: string; choice?: "alt" };
 export type FileOptions = { mode: "open" | "save" | "folder"; purpose?: string; start?: string; title?: string };

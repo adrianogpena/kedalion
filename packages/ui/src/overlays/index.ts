@@ -13,7 +13,7 @@ import { createErrorBar, createNotice, createToasts } from "./toasts";
 export { TOAST_ERROR_MS, TOAST_INFO_MS, TOAST_MAX, NOTICE_MS, STARTUP_KEY } from "./toasts";
 export { FILE_CAP } from "./filedialog";
 
-type Wire = Omit<Question, "alt"> & { id: string; withdraw?: true; alt?: { label: string; danger?: boolean } | string };
+type Wire = Omit<Question, "alt" | "input"> & { id: string; withdraw?: true; input?: "passphrase"; alt?: { label: string; danger?: boolean } | string };
 
 function normalise(w: Wire): Question {
   const alt = typeof w.alt === "string" ? { label: w.alt } : w.alt;

@@ -1,3 +1,5 @@
+import type { confirmPayload } from "@kedalion/contract";
+import type { z } from "zod";
 import { randomHex } from "./auth";
 
 export interface ConfirmQuestion {
@@ -36,7 +38,7 @@ export interface AskOptions {
 }
 
 /** What a page receives: the question, or the withdrawal of an open one. */
-export type ConfirmMessage = (ConfirmQuestion & { id: string }) | { id: string; withdraw: true };
+export type ConfirmMessage = z.infer<typeof confirmPayload>;
 
 export interface ConfirmOptions {
   /** Sends a message to one page (its control-socket connection). */

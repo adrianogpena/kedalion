@@ -8,7 +8,7 @@ export type Question = {
   ok?: string;
   cancel?: string;
   danger?: boolean;
-  input?: "passphrase";
+  input?: ConfirmOptions["input"];
   alt?: { label: string; danger?: boolean };
   required?: boolean;
   quit?: boolean;
@@ -64,12 +64,25 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     }
     const body = el("div", "nc-dialog-body");
     body.append(el("p", "ov-message", { id: `ov-d-${item.id}` }, q.message));
-    let input: HTMLInputElement | undefined;
+    let input: HTMLInputElement | HTMLTextAreaElement | undefined;
+    let mayBeEmpty = false;
     if (q.input === "passphrase") {
       const field = el("div", "nc-field");
       input = el("input", "nc-input", { type: "password", autocomplete: "off", "aria-label": S.passphrase, placeholder: S.passphrase });
       field.append(input);
       body.append(field);
+    } else if (q.input) {
+      const field = el("div", "nc-field");
+      const inputId = `ov-i-${item.id}`;
+      input = q.input.multiline ? el("textarea", "nc-input", { rows: "6" }) : el("input", "nc-input", { type: "text" });
+      input.id = inputId;
+      input.setAttribute("autocomplete", "off");
+      input.value = q.input.value ?? "";
+      if (q.input.label) field.append(el("label", "", { for: inputId }, q.input.label));
+      else input.setAttribute("aria-labelledby", `ov-t-${item.id}`);
+      field.append(input);
+      body.append(field);
+      mayBeEmpty = q.input.required === false;
     }
     const foot = el("footer", "nc-dialog-foot");
     const cancel = el("button", "nc-btn", { type: "button", "data-act": "cancel" }, q.cancel ?? S.cancel);
@@ -82,19 +95,30 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
       foot.append(alt);
     }
     const ok = el("button", "nc-btn", { type: "submit", "data-act": "ok", "data-variant": q.danger ? "danger" : "primary" }, q.ok ?? S.ok);
-    if (input) {
+    if (input && !mayBeEmpty) {
       const inp = input;
-      ok.disabled = true;
+      ok.disabled = inp.value === "";
       inp.addEventListener("input", () => {
         ok.disabled = inp.value === "";
       });
     }
     foot.append(ok);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
+    const accept = (): void => {
       if (ok.disabled) return;
       finish(item, input ? { ok: true, value: input.value } : { ok: true });
+    };
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      accept();
     });
+    if (q.input !== "passphrase" && q.input?.multiline) {
+      input?.addEventListener("keydown", (ev) => {
+        const e = ev as KeyboardEvent;
+        if (e.key !== "Enter" || !e.ctrlKey) return;
+        e.preventDefault();
+        accept();
+      });
+    }
     form.append(head, body, foot);
     dlg.append(form);
     dlg.addEventListener("cancel", (e) => {
@@ -120,8 +144,10 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     } catch {
       dlg.setAttribute("open", "");
     }
-    const target = dlg.dataset.focus === "cancel" ? '[data-act="cancel"]' : dlg.dataset.focus === "input" ? "input" : '[data-act="ok"]';
-    dlg.querySelector<HTMLElement>(target)?.focus();
+    const target = dlg.dataset.focus === "cancel" ? '[data-act="cancel"]' : dlg.dataset.focus === "input" ? ".nc-input" : '[data-act="ok"]';
+    const focused = dlg.querySelector<HTMLElement>(target);
+    focused?.focus();
+    if (dlg.dataset.focus === "input") (focused as HTMLInputElement).select();
   }
 
   function enqueue(item: Item): void {
@@ -130,20 +156,47 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     pump();
   }
 
+  function withdraw(id: string): void {
+    if (current?.item.id === id) {
+      const { dlg } = current;
+      current = undefined;
+      close(dlg);
+      pump();
+      return;
+    }
+    const i = queue.findIndex((x) => x.id === id);
+    if (i >= 0) queue.splice(i, 1);
+  }
+
   return {
     ask(opts) {
       return new Promise<ConfirmResult>((resolve) => {
+        const { signal } = opts;
+        if (signal?.aborted) return resolve({ ok: false });
         const id = `local-${++seq}`;
         const q: Question = {
           title: opts.title,
           message: opts.message,
           ok: opts.ok,
+          cancel: opts.cancel,
           danger: opts.danger,
           input: opts.input,
           required: opts.required,
-          alt: opts.alt ? { label: opts.alt } : undefined,
+          alt: typeof opts.alt === "string" ? { label: opts.alt } : opts.alt,
         };
-        enqueue({ id, q, done: resolve });
+        const onAbort = (): void => {
+          withdraw(id);
+          resolve({ ok: false });
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
+        enqueue({
+          id,
+          q,
+          done: (r) => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve(r);
+          },
+        });
       });
     },
     show(id, q, done) {
@@ -151,17 +204,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
       queue.unshift(item);
       pump();
     },
-    withdraw(id) {
-      if (current?.item.id === id) {
-        const { dlg } = current;
-        current = undefined;
-        close(dlg);
-        pump();
-        return;
-      }
-      const i = queue.findIndex((x) => x.id === id);
-      if (i >= 0) queue.splice(i, 1);
-    },
+    withdraw,
     active: () => current?.item.id,
     destroy() {
       queue.length = 0;

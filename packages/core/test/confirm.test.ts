@@ -1,3 +1,4 @@
+import { confirmPayload } from "@kedalion/contract";
 import { expect, test } from "bun:test";
 import { createConfirm, type ConfirmMessage } from "../src/confirm";
 
@@ -133,4 +134,29 @@ test("alt choice and passphrase value come through", async () => {
   const r = confirm.ask({ title: "x", message: "m", input: "passphrase", alt: { label: "Other" } });
   confirm.answer("a", { id: questions()[0]![1].id, ok: true, value: "pw", choice: "alt" });
   expect(await r).toEqual({ ok: true, choice: "alt", value: "pw" });
+});
+
+test("the topic schema accepts every field of a question and the withdrawal", () => {
+  const { confirm, sent } = setup();
+  confirm.connectPage("a");
+  const c = new AbortController();
+  void confirm.ask(
+    {
+      title: "t",
+      message: "m",
+      ok: "Go",
+      okKey: "Enter",
+      danger: true,
+      input: "passphrase",
+      cancel: "Keep",
+      alt: { label: "Drop", danger: true },
+      required: true,
+    },
+    { signal: c.signal },
+  );
+  c.abort();
+  expect(sent.length).toBe(2);
+  for (const [, m] of sent) expect(confirmPayload.parse(m)).toEqual(m);
+  expect(confirmPayload.safeParse({ id: "1", title: "t", message: "m", quit: true }).success).toBe(true);
+  expect(confirmPayload.safeParse({ id: "1", title: "t", message: "m", input: { value: "x" } }).success).toBe(false);
 });

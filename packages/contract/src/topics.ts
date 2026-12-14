@@ -42,15 +42,23 @@ export const configChangedPayload = z.array(z.string());
 
 export const windowsPayload = z.array(z.looseObject({ id: z.string(), view: z.string() }));
 
-export const confirmPayload = z.strictObject({
-  id: z.string(),
-  title: z.string(),
-  message: z.string(),
-  ok: z.string().optional(),
-  okKey: z.string().optional(),
-  danger: z.boolean().optional(),
-  input: z.literal('passphrase').optional(),
-});
+/** A question to one page, or the withdrawal of an open one. */
+export const confirmPayload = z.union([
+  z.strictObject({
+    id: z.string(),
+    title: z.string(),
+    message: z.string(),
+    ok: z.string().optional(),
+    okKey: z.string().optional(),
+    danger: z.boolean().optional(),
+    input: z.literal('passphrase').optional(),
+    cancel: z.string().optional(),
+    alt: z.strictObject({ label: z.string(), danger: z.boolean().optional() }).optional(),
+    required: z.boolean().optional(),
+    quit: z.boolean().optional(),
+  }),
+  z.strictObject({ id: z.string(), withdraw: z.literal(true) }),
+]);
 
 export const navigatePayload = z.strictObject({
   window: z.string(),

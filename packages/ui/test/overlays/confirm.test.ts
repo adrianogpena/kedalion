@@ -116,3 +116,85 @@ test("a server question answers through its callback", () => {
   btn("alt").click();
   expect(answers).toEqual([{ ok: true, choice: "alt" }]);
 });
+
+const field = () => root.querySelector(".nc-input") as HTMLInputElement;
+const type = (value: string) => {
+  field().value = value;
+  fire(field(), "input");
+};
+const key = (ctrlKey: boolean) => {
+  const e = new KeyboardEvent("keydown", { key: "Enter", ctrlKey, bubbles: true, cancelable: true });
+  field().dispatchEvent(e);
+  return e;
+};
+
+test("cancel renames the second button and alt can be a danger button", async () => {
+  const p = host.ask({ title: "T", message: "M", cancel: "Keep", alt: { label: "Drop", danger: true } });
+  expect(btn("cancel").textContent).toBe("Keep");
+  expect(btn("alt").textContent).toBe("Drop");
+  expect(btn("alt").dataset.variant).toBe("danger");
+  btn("alt").click();
+  expect(await p).toEqual({ ok: true, choice: "alt" });
+});
+
+test("a text input is prefilled, labelled, selected and returns the edited text", async () => {
+  const p = host.ask({ title: "T", message: "M", input: { value: "old.txt", label: "Name" } });
+  expect(field().type).toBe("text");
+  expect(field().value).toBe("old.txt");
+  expect(root.querySelector("label")!.textContent).toBe("Name");
+  expect(root.querySelector("label")!.getAttribute("for")).toBe(field().id);
+  expect(document.activeElement).toBe(field());
+  expect([field().selectionStart, field().selectionEnd]).toEqual([0, 7]);
+  type("");
+  expect(btn("ok").disabled).toBe(true);
+  type("new.txt");
+  btn("ok").click();
+  expect(await p).toEqual({ ok: true, value: "new.txt" });
+});
+
+test("required: false accepts an empty text", async () => {
+  const p = host.ask({ title: "T", message: "M", input: { required: false } });
+  expect(btn("ok").disabled).toBe(false);
+  btn("ok").click();
+  expect(await p).toEqual({ ok: true, value: "" });
+});
+
+test("multiline keeps Enter for new lines and accepts on Ctrl+Enter", async () => {
+  const p = host.ask({ title: "T", message: "M", input: { multiline: true } });
+  expect(field().tagName).toBe("TEXTAREA");
+  key(true);
+  expect(dlg()).not.toBeNull();
+  type("a\nb");
+  expect(key(false).defaultPrevented).toBe(false);
+  expect(dlg()).not.toBeNull();
+  key(true);
+  expect(await p).toEqual({ ok: true, value: "a\nb" });
+});
+
+test("abort withdraws a shown question and the next one shows", async () => {
+  const c = new AbortController();
+  const a = host.ask({ title: "A", message: "m", signal: c.signal });
+  const b = host.ask({ title: "B", message: "m" });
+  c.abort();
+  expect(await a).toEqual({ ok: false });
+  expect(root.querySelector("h2")!.textContent).toBe("B");
+  btn("ok").click();
+  expect(await b).toEqual({ ok: true });
+});
+
+test("abort withdraws a queued question, and an aborted signal never shows one", async () => {
+  const c = new AbortController();
+  const a = host.ask({ title: "A", message: "m" });
+  const b = host.ask({ title: "B", message: "m", signal: c.signal });
+  const d = host.ask({ title: "D", message: "m" });
+  c.abort();
+  expect(await b).toEqual({ ok: false });
+  expect(root.querySelector("h2")!.textContent).toBe("A");
+  btn("ok").click();
+  await a;
+  expect(root.querySelector("h2")!.textContent).toBe("D");
+  btn("ok").click();
+  await d;
+  expect(await host.ask({ title: "E", message: "m", signal: c.signal })).toEqual({ ok: false });
+  expect(dlg()).toBeNull();
+});
