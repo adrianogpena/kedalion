@@ -46,3 +46,8 @@
 .ex-pdf > .ex-pdf-box{aspect-ratio:auto;padding:0;background:#fff}
 .ex-pdf-box canvas{display:block;inline-size:100%;block-size:100%}
 .ex-pdf-layers{display:flex;flex-direction:column;flex:none;gap:var(--sp-1);inline-size:22ch;overflow:auto;padding:var(--sp-3);border-inline-start:1px solid var(--line);background:var(--s1)}
+.ex-scroll.ex-flush{padding:0}
+.ex-arch-filter{flex:1;max-inline-size:40ch}
+.nc-fv-arch li{content-visibility:auto;contain-intrinsic-block-size:auto 26px}
+.nc-fv-arch-name .nc-icon{flex:none}
+.ex-html{flex:1;min-block-size:0;border:0;background:#fff}
