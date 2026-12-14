@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { EditorView } from "@codemirror/view";
 import { useDom } from "../../ui/test/dom";
-import { createEditor, createViewer, VIEWER_HIGHLIGHT_LIMIT } from "../src";
+import { createEditor, createViewer, type EditorCursor, VIEWER_HIGHLIGHT_LIMIT } from "../src";
 
 useDom();
 
@@ -49,6 +50,55 @@ describe("createEditor", () => {
     const editor = createEditor(el, { value: "one\ntwo\nthree" });
     editor.reveal(2, 2);
     editor.reveal(99, 99);
+    editor.destroy();
+  });
+
+  test("extensions from the caller are swapped live", () => {
+    const el = host();
+    const mark = (v: string) => EditorView.editorAttributes.of({ "data-mark": v });
+    const editor = createEditor(el, { value: "x", extensions: [mark("a")] });
+    const attr = () => el.querySelector(".cm-editor")?.getAttribute("data-mark") ?? null;
+    expect(attr()).toBe("a");
+    editor.setExtensions([mark("b")]);
+    expect(attr()).toBe("b");
+    editor.setExtensions([]);
+    expect(attr()).toBeNull();
+    editor.destroy();
+  });
+
+  test("onCursor runs at start and once per frame", async () => {
+    const seen: EditorCursor[] = [];
+    const editor = createEditor(host(), { value: "one\ntwo", onCursor: (c) => seen.push(c) });
+    expect(seen).toEqual([{ line: 1, col: 1, selected: 0, selections: 1 }]);
+    editor.reveal(2);
+    editor.reveal(99, 3);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(seen.slice(1)).toEqual([{ line: 2, col: 3, selected: 0, selections: 1 }]);
+    editor.destroy();
+  });
+
+  test("search opens with a count and closes", async () => {
+    const el = host();
+    const editor = createEditor(el, { value: "ab ab ab" });
+    editor.openSearch("ab");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(el.querySelector<HTMLInputElement>(".cm-search input[name=search]")?.value).toBe("ab");
+    expect(el.querySelector(".cm-search-count")?.textContent).toBe("– of 3");
+    editor.closeSearch();
+    expect(el.querySelector(".cm-search")).toBeNull();
+    editor.destroy();
+  });
+
+  test("scroll state restores the selection, clamped", () => {
+    const editor = createEditor(host(), { value: "one\ntwo" });
+    editor.reveal(2, 2);
+    const state = JSON.parse(JSON.stringify(editor.scrollState()));
+    editor.reveal(1);
+    editor.restoreScroll(state);
+    expect(editor.scrollState().ranges).toEqual([[5, 5]]);
+    editor.setValue("a");
+    editor.restoreScroll(state);
+    expect(editor.scrollState().ranges).toEqual([[1, 1]]);
     editor.destroy();
   });
 

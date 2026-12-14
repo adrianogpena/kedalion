@@ -1,4 +1,5 @@
-export { createEditor, type Editor, type EditorConfig } from "./editor";
+export { createEditor, type Editor, type EditorConfig, type EditorCursor, type EditorScrollState } from "./editor";
+export { type LanguageExtensionFactory, languageExtensions, registerLanguageExtensions } from "./language-extensions";
 export { createViewer, type Viewer, type ViewerConfig, VIEWER_HIGHLIGHT_LIMIT } from "./viewer";
 export { DEFAULT_EDITOR_OPTIONS, type EditorOptions, resolveOptions } from "./options";
 export {

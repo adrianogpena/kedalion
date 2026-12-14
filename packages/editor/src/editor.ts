@@ -1,13 +1,32 @@
 import { autocompletion, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { indentOnInput } from "@codemirror/language";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { Annotation, Compartment, EditorState, type Extension, Prec, Transaction } from "@codemirror/state";
+import { closeSearchPanel, highlightSelectionMatches, getSearchQuery, openSearchPanel, searchKeymap, SearchQuery, setSearchQuery } from "@codemirror/search";
+import { Annotation, Compartment, EditorSelection, EditorState, type Extension, Prec, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { bracketDepth, colorSwatches, indentGuides } from "./decorations";
+import { languageExtensions, onLanguageExtensionsChange } from "./language-extensions";
 import { BRACKET_LANGUAGES, type LanguageId, loadLanguage, resolveLanguage } from "./languages";
 import { type EditorOptions, optionsExtension, resolveOptions } from "./options";
+import { searchExtension } from "./search-panel";
 import { themeExtension } from "./theme";
+
+export interface EditorCursor {
+  /** 1-based, of the main selection's head. */
+  line: number;
+  col: number;
+  /** Selected characters over all ranges. */
+  selected: number;
+  selections: number;
+}
+
+/** Scroll position and selection, JSON-safe. */
+export interface EditorScrollState {
+  top: number;
+  left: number;
+  ranges: [anchor: number, head: number][];
+  main: number;
+}
 
 export interface EditorConfig {
   value: string;
@@ -17,6 +36,11 @@ export interface EditorConfig {
   options?: Partial<EditorOptions>;
   onChange?(value: string): void;
   onSave?(value: string): void;
+  extensions?: Extension[];
+  /** Handed to the factories of `registerLanguageExtensions`. */
+  context?: Record<string, unknown>;
+  /** Called at start, then on selection and text changes, once per frame at most. */
+  onCursor?(cursor: EditorCursor): void;
 }
 
 export interface Editor {
@@ -26,6 +50,12 @@ export interface Editor {
   setOptions(options: Partial<EditorOptions>): void;
   setLanguage(language: string | undefined): void;
   setReadOnly(readOnly: boolean): void;
+  setExtensions(list: Extension[]): void;
+  /** Opens the search panel, or focuses it; `text` replaces the searched text. */
+  openSearch(text?: string): void;
+  closeSearch(): void;
+  scrollState(): EditorScrollState;
+  restoreScroll(state: EditorScrollState): void;
   /** Selects the 1-based line (and column), scrolls it to the centre and focuses the editor. */
   reveal(line: number, col?: number): void;
   focus(): void;
@@ -41,7 +71,11 @@ export function createEditor(el: HTMLElement, config: EditorConfig): Editor {
     language: new Compartment(),
     decorations: new Compartment(),
     readOnly: new Compartment(),
+    extensions: new Compartment(),
+    registered: new Compartment(),
   };
+  const registeredFor = () => languageExtensions(languageId, config.context ?? {});
+  let cursorFrame = 0;
   let options = resolveOptions(config.options);
   let languageId: LanguageId | undefined = resolveLanguage(config.language);
   let destroyed = false;
@@ -78,19 +112,43 @@ export function createEditor(el: HTMLElement, config: EditorConfig): Editor {
         indentOnInput(),
         autocompletion(),
         highlightSelectionMatches(),
-        search({ top: true }),
+        searchExtension(),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
         compartments.language.of([]),
         compartments.decorations.of(decorationsFor()),
         compartments.readOnly.of(EditorState.readOnly.of(config.readOnly ?? false)),
         themeExtension,
+        compartments.registered.of(registeredFor()),
+        compartments.extensions.of(config.extensions ?? []),
         EditorView.updateListener.of((u) => {
+          if (config.onCursor && (u.docChanged || u.selectionSet)) queueCursor();
           if (!u.docChanged || u.transactions.some((tr) => tr.annotation(external))) return;
           config.onChange?.(u.state.doc.toString());
         }),
       ],
     }),
   });
+
+  const emitCursor = () => {
+    const { doc, selection } = view.state;
+    const line = doc.lineAt(selection.main.head);
+    config.onCursor?.({
+      line: line.number,
+      col: selection.main.head - line.from + 1,
+      selected: selection.ranges.reduce((n, r) => n + r.to - r.from, 0),
+      selections: selection.ranges.length,
+    });
+  };
+  function queueCursor() {
+    cursorFrame ||= requestAnimationFrame(() => {
+      cursorFrame = 0;
+      emitCursor();
+    });
+  }
+  emitCursor();
+
+  const applyRegistered = () => view.dispatch({ effects: compartments.registered.reconfigure(registeredFor()) });
+  const offRegistry = onLanguageExtensionsChange(applyRegistered);
 
   const applyLanguage = () => {
     const token = ++loadToken;
@@ -120,10 +178,41 @@ export function createEditor(el: HTMLElement, config: EditorConfig): Editor {
     },
     setLanguage(language) {
       languageId = resolveLanguage(language);
+      applyRegistered();
       applyLanguage();
     },
     setReadOnly(readOnly) {
       view.dispatch({ effects: compartments.readOnly.reconfigure(EditorState.readOnly.of(readOnly)) });
+    },
+    setExtensions(list) {
+      view.dispatch({ effects: compartments.extensions.reconfigure(list) });
+    },
+    openSearch(text) {
+      openSearchPanel(view);
+      if (text === undefined) return;
+      const { caseSensitive, regexp, wholeWord, replace, literal } = getSearchQuery(view.state);
+      view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: text, caseSensitive, regexp, wholeWord, replace, literal })) });
+    },
+    closeSearch() {
+      closeSearchPanel(view);
+    },
+    scrollState() {
+      const { ranges, mainIndex } = view.state.selection;
+      return { top: view.scrollDOM.scrollTop, left: view.scrollDOM.scrollLeft, ranges: ranges.map((r) => [r.anchor, r.head]), main: mainIndex };
+    },
+    restoreScroll({ top, left, ranges, main }) {
+      const clamp = (pos: number) => Math.max(0, Math.min(pos, view.state.doc.length));
+      if (ranges.length) {
+        const list = ranges.map(([anchor, head]) => EditorSelection.range(clamp(anchor), clamp(head)));
+        view.dispatch({ selection: EditorSelection.create(list, Math.max(0, Math.min(main, list.length - 1))) });
+      }
+      const scroll = () => {
+        view.scrollDOM.scrollTop = top;
+        view.scrollDOM.scrollLeft = left;
+      };
+      scroll();
+      // Line heights of a just created editor are not measured yet.
+      view.requestMeasure({ read: () => null, write: scroll });
     },
     reveal(line, col = 1) {
       const doc = view.state.doc;
@@ -135,6 +224,8 @@ export function createEditor(el: HTMLElement, config: EditorConfig): Editor {
     focus: () => view.focus(),
     destroy() {
       destroyed = true;
+      offRegistry();
+      if (cursorFrame) cancelAnimationFrame(cursorFrame);
       view.destroy();
     },
   };
