@@ -1,0 +1,16 @@
+export const markdownStrings = {
+  view: "View options",
+  mode: "Mode",
+  rich: "Rich",
+  rendered: "Rendered",
+  source: "Source",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  zoomReset: "Reset zoom",
+  zoom: (percent: number) => `${percent}%`,
+  outline: "Outline",
+  loading: "Loading…",
+  imageBlocked: "Blocked image",
+  leavesProject: "This link leaves the project.",
+  reload: "Reload",
+};
