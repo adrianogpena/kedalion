@@ -3,8 +3,10 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--ag-side) 1px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+  overflow: clip;
 }
 .ag-fill[data-hidden="1"] {
   grid-template-columns: 0 0 minmax(0, 1fr);
