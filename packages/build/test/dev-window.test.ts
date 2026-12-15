@@ -26,6 +26,7 @@ describe("web build", () => {
       cpSync(join(real, "app", "web", "index.html"), join(root, "app", "web", "index.html"));
       cpSync(join(real, "app", "web", "src"), join(root, "app", "web", "src"), { recursive: true });
       symlinkSync(join(real, "packages"), join(root, "packages"), "junction");
+      symlinkSync(join(real, "app", "node_modules"), join(root, "app", "node_modules"), "junction");
       const r = await buildWeb(root);
       expect(r.ok).toBe(true);
       const html = readFileSync(join(root, "app", "web", "dist", "index.html"), "utf8");
@@ -34,6 +35,7 @@ describe("web build", () => {
       expect(readdirSync(join(root, "app", "web", "dist")).some((f) => f.endsWith(".js") || f === "assets")).toBe(true);
     } finally {
       rmSync(join(root, "packages"), { force: true });
+      rmSync(join(root, "app", "node_modules"), { force: true });
       rmSync(root, { recursive: true, force: true });
     }
   });
