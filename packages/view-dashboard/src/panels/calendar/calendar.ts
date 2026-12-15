@@ -288,14 +288,22 @@ const countdowns: PanelRenderer = {
       if (typeof res?.items === "string" && res.items !== str(ctx.config, "items")) await ctx.saveConfig({ items: res.items });
       date.value = "";
       label.value = "";
+      form.style.display = "none";
       draw();
     };
     const form = h("div", { class: "cm-toolbar" }, date, label, button(S.countdownAdd, () => void add().catch(() => {}), { primary: true }));
+    form.style.display = "none";
     body.replaceChildren(form, list);
     draw();
     return {
       update: draw,
-      headerActions: () => [{ id: "cd-new", label: S.countdownDate, icon: "plus", run: () => date.focus() }],
+      headerActions: () => [
+        { id: "cd-new", label: S.countdownAdd, icon: "plus", run: () => {
+            form.style.display = form.style.display === "none" ? "" : "none";
+            if (form.style.display === "") date.focus();
+          },
+        },
+      ],
       destroy: () => body.replaceChildren(),
     };
   },
