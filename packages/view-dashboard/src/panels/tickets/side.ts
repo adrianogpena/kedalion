@@ -189,7 +189,7 @@ export const sideRenderer: SideRenderer = {
           }))),
         ),
       );
-      const prs = l.prs.map((p) => h("button", { type: "button", class: "nc-mrow", "data-pr": String(p.number) }, h("div", { class: "nc-mrow-main" }, h("span", { class: "nc-mrow-name" }, p.title), h("div", { class: "nc-mrow-meta" }, h("span", {}, `${p.repo}#${p.number}`))), h("span", { class: "nc-chip", "data-tone": prTone(p) }, p.state)));
+      const prs = l.prs.map((p) => h("button", { type: "button", class: "nc-mrow", "data-pr": String(p.number) }, h("div", { class: "nc-mrow-main" }, h("span", { class: "nc-mrow-name" }, p.title), h("div", { class: "nc-mrow-meta" }, h("span", {}, `${p.repo}#${p.number}`))), h("span", { class: `nc-chip nc-tone-${prTone(p)}` }, p.state)));
       for (const b of prs) b.addEventListener("click", () => {
         const pr = l.prs.find((x) => String(x.number) === b.getAttribute("data-pr"));
         if (pr?.url) globalThis.window?.open(pr.url, "_blank", "noopener");

@@ -8,9 +8,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
   return el;
 }
 
-export const chip = (text: string, tone = ""): HTMLElement => h("span", { class: "nc-chip", ...(tone ? { "data-tone": tone } : {}) }, text);
+export const chip = (text: string, tone = ""): HTMLElement => h("span", { class: tone ? `nc-chip nc-tone-${tone}` : "nc-chip" }, text);
 
-export const dot = (tone: string): HTMLElement => h("span", { class: "nc-dot", ...(tone ? { "data-tone": tone } : {}) });
+export const dot = (tone: string): HTMLElement => h("span", { class: tone ? `nc-dot nc-tone-${tone}` : "nc-dot" });
 
 export function hint(title: string, text = "", ...extra: Kid[]): HTMLElement {
   return h("div", { class: "ops-hint" }, h("b", {}, title), text && h("span", { class: "ops-muted" }, text), ...extra);

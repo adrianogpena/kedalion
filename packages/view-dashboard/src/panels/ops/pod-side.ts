@@ -83,7 +83,7 @@ export const podSideRenderer: SideRenderer = {
       if (note) note.hidden = logStatus !== "restarting";
       if (statusChip) {
         statusChip.textContent = S.podLogStatus[logStatus as keyof typeof S.podLogStatus] ?? logStatus;
-        statusChip.setAttribute("data-tone", logStatus === "ended" ? "" : "info");
+        statusChip.classList.toggle("nc-tone-info", logStatus !== "ended");
       }
     };
 

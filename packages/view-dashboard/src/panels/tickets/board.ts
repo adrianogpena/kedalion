@@ -50,7 +50,7 @@ export const panelRenderer: PanelRenderer = {
       head.append(h("span", { class: "tk-end" }, stagesEl(l)));
       const chips = h("div", { class: "tk-chips" });
       if (t.reference) chips.append(chip(`${referenceSetting().label} ${t.reference}`));
-      for (const p of l.prs) chips.append(h("span", { class: "nc-chip", "data-tone": prTone(p), title: p.title, "data-pr": String(p.number) }, `#${p.number}`));
+      for (const p of l.prs) chips.append(h("span", { class: `nc-chip nc-tone-${prTone(p)}`, title: p.title, "data-pr": String(p.number) }, `#${p.number}`));
       const pods = l.autoPods.length + l.manualPods.length;
       if (pods) chips.append(chip(`${pods} pods`, l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn"));
       if (!effectiveAutoMove(t, defaultAuto())) chips.append(chip(S.manual));
@@ -60,7 +60,7 @@ export const panelRenderer: PanelRenderer = {
           void act("set-jira-muted", { id: t.id, value: jiraStatus }).then(refresh).catch(() => {});
         });
         mute.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-x"/></svg>';
-        chips.append(h("span", { class: "nc-chip", "data-tone": "warn", title: S.jiraDriftTitle(jiraStatus), "data-drift": dr.direction }, S.jiraDrift(dr.direction, dr.expected), mute));
+        chips.append(h("span", { class: "nc-chip nc-tone-warn", title: S.jiraDriftTitle(jiraStatus), "data-drift": dr.direction }, S.jiraDrift(dr.direction, dr.expected), mute));
       }
       const el = h("article", { class: "tk-card", draggable: "true", "data-ticket": t.id }, head, !compact && t.description && h("p", {}, t.description), chips);
       el.addEventListener("click", () => open(t));

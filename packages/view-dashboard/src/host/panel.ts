@@ -90,7 +90,7 @@ export class Panel {
   }
 
   get iconName(): string {
-    return this.item.icon || kindIcon(this.kind?.category ?? "");
+    return this.item.icon || kindIcon(this.kind?.category ?? "", this.item.kind);
   }
 
   get config(): PanelConfig {

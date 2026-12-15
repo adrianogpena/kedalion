@@ -10,7 +10,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
   return el;
 }
 
-export const chip = (text: string, tone = ""): HTMLElement => h("span", { class: "nc-chip", ...(tone ? { "data-tone": tone } : {}) }, text);
+export const chip = (text: string, tone = ""): HTMLElement => h("span", { class: tone ? `nc-chip nc-tone-${tone}` : "nc-chip" }, text);
 
 export const clear = (el: Element): void => {
   while (el.firstChild) el.removeChild(el.firstChild);
