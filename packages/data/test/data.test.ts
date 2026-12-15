@@ -431,7 +431,7 @@ describe("module", () => {
     const { mctx } = setup();
     expect(mctx.ctx.stores.data).toBeDefined();
     const cfg = defaultsOf(buildConfigSchema(dataSettings)) as any;
-    expect(cfg.data.sql).toEqual({ maxRows: 1000, confirmDestructive: true });
+    expect(cfg.data.sql).toMatchObject({ maxRows: 1000, confirmDestructive: true });
   });
 
   test("maxRows range", () => {

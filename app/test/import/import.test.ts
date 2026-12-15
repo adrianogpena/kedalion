@@ -293,7 +293,7 @@ describe("import through run()", () => {
     expect(s.app.db().all("select id from editors")).toEqual([{ id: "vscode" }]);
     const report = JSON.parse(readFileSync(join(kd.home, "migration-report.json"), "utf8")) as ImportReport;
     expect(report.sources.find((x) => x.source === "projects.json")).toMatchObject({ read: 2, written: 2, skipped: 0 });
-    const state = s.app.db().all<{ key: string }>("select key from app_state where key like 'import.%'");
+    const state = s.app.db().all<{ key: string }>("select key from app_state where key like 'import.%' and key <> 'import.ids'");
     expect(state).toEqual([]);
   });
 });

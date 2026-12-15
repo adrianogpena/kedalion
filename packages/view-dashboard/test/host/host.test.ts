@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { provide } from "../../../ui/src/core/services";
-import { connect } from "../../../ui/src/core/socket";
+import { connect, disconnect } from "../../../ui/src/core/socket";
 import { FakeWebSocket, fakeFetch, installFakeWebSocket, json, restoreFetch, restoreWebSocket, stubBrowser, waitFor } from "../../../ui/test/core/fakes";
 import { useDom } from "../../../ui/test/dom";
 import { mountDashboard, subscribeSource } from "../../src/ext/g3";
@@ -86,6 +86,7 @@ beforeAll(() => {
       },
     });
   }
+  disconnect();
   connect();
 });
 

@@ -25,8 +25,6 @@ const state: LayoutState = {
 const watched = kinds.find((k) => k.source)!;
 const updates: { data: unknown; state: SourceState | undefined }[] = [];
 const last = () => FakeWebSocket.instances[FakeWebSocket.instances.length - 1]!;
-let off: () => void = () => {};
-let unmount: () => void = () => {};
 
 beforeAll(() => {
   const g = globalThis as unknown as Record<string, unknown>;
@@ -66,14 +64,12 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  unmount();
-  off();
   restoreFetch();
   restoreWebSocket();
 });
 
 test("the view mounts with a panel of every kind, a topic push reaches a panel and the Settings page is registered", async () => {
-  off = registerDashboardView();
+  const off = registerDashboardView();
   for (const k of kinds) expect(registeredKinds()).toContain(k.id);
 
   const original = panelRenderer(watched.id)!;
@@ -101,7 +97,7 @@ test("the view mounts with a panel of every kind, a topic push reaches a panel a
   document.body.append(el);
   await waitFor(() => FakeWebSocket.instances.length > 0);
   last().open();
-  unmount = def!.mount(el);
+  const unmount = def!.mount(el);
 
   await waitFor(() => el.querySelectorAll("section[data-kind]").length === kinds.length);
   expect(el.textContent).not.toContain("is not available in this version");
@@ -115,4 +111,6 @@ test("the view mounts with a panel of every kind, a topic push reaches a panel a
   expect(updates[updates.length - 1]!.data).toEqual({ pushed: 1 });
 
   expect(settingsPages.get().some((p) => p.id === "dashboard")).toBe(true);
+  unmount();
+  off();
 });

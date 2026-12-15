@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { connection, timing } from "../../src/core/internal";
-import { connect, onAsk, onTopic, pageId } from "../../src/core/socket";
+import { connect, disconnect, onAsk, onTopic, pageId } from "../../src/core/socket";
 import { FakeWebSocket, fakeFetch, installFakeWebSocket, json, restoreFetch, restoreWebSocket, stubBrowser, waitFor } from "./fakes";
 
 let tickets = 0;
@@ -21,7 +21,12 @@ beforeAll(() => {
   });
 });
 
+const realTiming = { ...timing };
+
 afterAll(() => {
+  disconnect();
+  connection.set("stopped");
+  Object.assign(timing, realTiming);
   restoreFetch();
   restoreWebSocket();
 });

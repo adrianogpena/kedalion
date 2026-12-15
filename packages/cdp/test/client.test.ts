@@ -70,7 +70,7 @@ test("session facade only sees its own events", async () => {
   FakeSocket.last.receive({ method: "Page.x", params: { n: 2 }, sessionId: "s2" });
   FakeSocket.last.receive({ method: "Page.x", params: { n: 3 } });
   expect(seen).toEqual([{ n: 1 }]);
-  void s.send("Page.go", { a: 1 });
+  void s.send("Page.go", { a: 1 }).catch(() => {});
   expect(FakeSocket.last.sent[0].sessionId).toBe("s1");
 });
 

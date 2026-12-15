@@ -7,7 +7,6 @@ import { fakeVault, importDb, tempHome, type FakeVault, type TempHome } from "./
 const DDL = `
 CREATE TABLE dashboard_layout (id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL DEFAULT '', PRIMARY KEY (id, kind));
 CREATE TABLE dashboard_connection (id TEXT NOT NULL PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, base_url TEXT NOT NULL DEFAULT '', user TEXT, token_ref TEXT);
-CREATE TABLE ui_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE daily (kind TEXT NOT NULL, id TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kind, id));
 CREATE TABLE meeting (position INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL DEFAULT '', spoken_day TEXT NOT NULL DEFAULT '');
 CREATE TABLE note_template (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0);
