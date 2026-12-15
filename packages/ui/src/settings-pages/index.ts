@@ -60,7 +60,13 @@ export function generalExtras(): Record<string, RowExtra> {
   const D = P.desc;
   return {
     "general.startScreen": { kind: "select", description: D.startScreen, optionLabels: P.optionLabels.startScreen },
-    "general.port": { description: D.port },
+    "general.port": {
+      description: D.port,
+      overridden: (value) => {
+        const listening = info.get()?.port;
+        return listening !== undefined && typeof value === "number" && listening !== value;
+      },
+    },
     "general.logLevel": { kind: "select", description: D.logLevel },
     "keyboard.chordTimeout": { page: "general", description: D.chordTimeout, rangeLabel: "500 to 10000 ms" },
     "appearance.depth": {

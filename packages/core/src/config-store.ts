@@ -147,7 +147,10 @@ export function createConfigStore(opts: ConfigStoreOptions): ConfigStore {
 
   function reload(): ReloadResult {
     const r = readFile();
-    if ("error" in r) return { changed: false, error: r.error };
+    if ("error" in r) {
+      unreadable = r.error;
+      return { changed: false, error: r.error };
+    }
     const changed = JSON.stringify(r.value) !== JSON.stringify(current);
     current = r.value;
     token = r.token;

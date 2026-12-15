@@ -90,8 +90,15 @@ describe("runScan", () => {
 });
 
 describe("writeLedger", () => {
-  const rec = (msgId: string, input: number) => ({ msgId, ts: 1, project: "p", model: "m", input, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 });
   const now = new Date(2026, 11, 10, 12).getTime();
+  const rec = (msgId: string, input: number, ts = now) => ({ msgId, ts, project: "p", model: "m", input, output: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0 });
+
+  test("usage_day is booked at the day of the message time", () => {
+    const db = openDb(":memory:");
+    for (const m of agentsMigrations) m.up(db);
+    writeLedger(db, "f", "s1", "acc", [rec("m1", 10, new Date(2026, 11, 1, 12).getTime())], now);
+    expect(db.all<{ day: string }>("SELECT day FROM usage_day")).toEqual([{ day: "2026-12-01" }]);
+  });
 
   test("first file wins, same session replaces, usage_day moves by the delta", () => {
     const db = openDb(":memory:");

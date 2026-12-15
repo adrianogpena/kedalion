@@ -104,7 +104,10 @@ export function createArchives(run: JobRunner = runInWorker) {
       maxPaths: Number.isFinite(max) ? max : undefined,
     });
     const entries = parseListing(out);
-    if (entries.length === 0 && (code !== 0 || err.length > 0)) throw badArchive(err.find((l) => l.trim()));
+    if (entries.length === 0 && (code !== 0 || err.length > 0)) {
+      const first = err.find((l) => l.trim());
+      throw badArchive(first && !/\/(host|out)\b/.test(first) ? first : undefined);
+    }
     return { entries: entries.slice(0, max), truncated: capped === true || entries.length > max };
   }
 
@@ -130,7 +133,7 @@ export function createArchives(run: JobRunner = runInWorker) {
     if (r.code === 0 && !lines.some((l) => /ERROR|Errors:/.test(l))) return;
     if (wrongPassword(lines)) throw archiveEncrypted();
     if (lines.some((l) => /dangerous (link )?path/i.test(l))) throw archiveUnsafe();
-    throw badArchive(lines.find((l) => /ERROR/.test(l))?.trim() ?? r.err.find((l) => l.trim()) ?? "The archive could not be extracted.");
+    throw badArchive((lines.find((l) => /ERROR/.test(l))?.trim() ?? r.err.find((l) => l.trim()))?.replace(/\/(host|out)\/?/g, "") ?? "The archive could not be extracted.");
   }
 
   /** Lists `abs` for extraction: encrypted entries or entry names leading out are refused. */

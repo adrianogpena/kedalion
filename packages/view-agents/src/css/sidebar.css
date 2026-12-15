@@ -9,3 +9,6 @@
 .ag-sidebar .ag-archived{margin-inline-start:0}
 .ag-sidebar .ag-sb-list[hidden]{display:none}
 .ag-sidebar .ag-usage-body{padding:0}
+
+.ag-sidebar .ag-sb-strip{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);color:var(--fg-faint);font-size:var(--t-sm)}
+.ag-sidebar .ag-sb-dnd{margin-inline-start:auto}

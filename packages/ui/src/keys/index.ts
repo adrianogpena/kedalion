@@ -65,7 +65,7 @@ export function mountKeys(root: HTMLElement): () => void {
     scope: "global",
     keys: ["Ctrl+K Ctrl+S"],
     when: () => !inPopout(),
-    run: () => go("settings", { page: "keybindings" }),
+    run: () => go("settings", { page: "general" }),
   });
 
   let navUnregister: Array<() => void> = [];

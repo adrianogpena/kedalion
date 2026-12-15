@@ -61,6 +61,7 @@ export function ledgerRecordsOf(file: string, fallbackProject: string, text?: st
 
 interface MessageRow {
   session: string;
+  ts: number | null;
   project: string | null;
   model: string | null;
   input: number;
@@ -72,11 +73,10 @@ interface MessageRow {
 
 /**
  * Ledger upsert for one file's messages. A message of the same session replaces its row (the day total moves by the delta),
- * one first seen in another session is ignored. `usage_day` is booked at the local day of `now`. Runs inside the caller's transaction.
+ * one first seen in another session is ignored. `usage_day` is booked at the local day of the message time (`now` when it has none). Runs inside the caller's transaction.
  */
 export function writeLedger(db: Db, _file: string, sessionId: string, account: string, records: LedgerRecord[], now: number): void {
-  const day = localDay(now);
-  const addDay = (project: string | null, model: string | null, sign: 1 | -1, r: { input: number; output: number; w5: number; w1: number; read: number }) => {
+  const addDay = (day: string, project: string | null, model: string | null, sign: 1 | -1, r: { input: number; output: number; w5: number; w1: number; read: number }) => {
     db.run(
       `INSERT INTO usage_day (account, day, project, model, input, output, cache_write_5m, cache_write_1h, cache_read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (account, day, project, model) DO UPDATE SET input = input + excluded.input, output = output + excluded.output,
@@ -85,17 +85,19 @@ export function writeLedger(db: Db, _file: string, sessionId: string, account: s
     );
   };
   for (const r of records) {
-    const old = db.get<MessageRow>("SELECT session, project, model, input, output, cache_write_5m, cache_write_1h, cache_read FROM usage_message WHERE account = ? AND msg_id = ?", [account, r.msgId]);
+    const old = db.get<MessageRow>("SELECT session, ts, project, model, input, output, cache_write_5m, cache_write_1h, cache_read FROM usage_message WHERE account = ? AND msg_id = ?", [account, r.msgId]);
     if (old && old.session !== sessionId) continue;
+    const day = localDay(Number.isFinite(r.ts) && r.ts > 0 ? r.ts : now);
+    const oldDay = old?.ts && old.ts > 0 ? localDay(old.ts) : day;
     const next = { input: r.input, output: r.output, w5: r.cacheWrite5m, w1: r.cacheWrite1h, read: r.cacheRead };
     if (old) {
       if (old.project === r.project && old.model === r.model) {
-        addDay(r.project, r.model, 1, { input: next.input - old.input, output: next.output - old.output, w5: next.w5 - old.cache_write_5m, w1: next.w1 - old.cache_write_1h, read: next.read - old.cache_read });
+        addDay(day, r.project, r.model, 1, { input: next.input - old.input, output: next.output - old.output, w5: next.w5 - old.cache_write_5m, w1: next.w1 - old.cache_write_1h, read: next.read - old.cache_read });
       } else {
-        addDay(old.project, old.model, -1, { input: old.input, output: old.output, w5: old.cache_write_5m, w1: old.cache_write_1h, read: old.cache_read });
-        addDay(r.project, r.model, 1, next);
+        addDay(oldDay, old.project, old.model, -1, { input: old.input, output: old.output, w5: old.cache_write_5m, w1: old.cache_write_1h, read: old.cache_read });
+        addDay(day, r.project, r.model, 1, next);
       }
-    } else addDay(r.project, r.model, 1, next);
+    } else addDay(day, r.project, r.model, 1, next);
     db.run(
       `INSERT INTO usage_message (account, session, msg_id, ts, project, model, input, output, cache_write_5m, cache_write_1h, cache_read) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (account, msg_id) DO UPDATE SET ts = excluded.ts, project = excluded.project, model = excluded.model, input = excluded.input, output = excluded.output,

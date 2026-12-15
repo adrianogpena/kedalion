@@ -125,7 +125,7 @@ export function rowHtml(row: Row, st: RenderState): Html {
   if (row.field.needsRestart && st.running.has(row.id) && JSON.stringify(st.running.get(row.id)) !== JSON.stringify(value)) {
     chips.push(html`<span class="nc-badge nc-tone-warn">${S.restartToApply}</span>`);
   }
-  if (row.extra.overridden?.()) chips.push(html`<span class="nc-badge nc-tone-info">${S.overriddenAtStart}</span>`);
+  if (row.extra.overridden?.(value)) chips.push(html`<span class="nc-badge nc-tone-info">${S.overriddenAtStart}</span>`);
   const def = draftKind || row.kind === "custom" ? "" : ` · ${S.defaultValue(formatDefault(row))}`;
   const range = rangeText(row);
   const extra: Html[] = [];

@@ -81,6 +81,10 @@ const isPlain = (v: unknown): v is Record<string, unknown> =>
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
 const HOOK_WHEN: Record<string, string> = {
+  onRunning: "starts running",
+  onWaiting: "starts waiting for you",
+  onDone: "finishes",
+  onError: "errors or exits",
   running: "starts running",
   waiting: "starts waiting for you",
   finished: "finishes",

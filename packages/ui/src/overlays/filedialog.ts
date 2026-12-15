@@ -7,7 +7,7 @@ export const FILE_CAP = 5000;
 
 export type Entry = { name: string; kind: "dir" | "file" | "link"; size?: number; mtime?: number; hidden?: boolean };
 export type Listing = { path: string; parent: string | null; entries: Entry[]; truncated?: boolean };
-export type Places = { start: string; drives?: string[]; places?: string[]; recents?: string[] };
+export type Places = { start: string; drives?: string[]; places?: (string | { id?: string; name?: string; path: string })[]; recents?: string[] };
 
 type Confirm = (opts: { title: string; message: string; ok?: string; danger?: boolean }) => Promise<{ ok: boolean }>;
 
@@ -161,16 +161,18 @@ export function openFileDialog(root: HTMLElement, opts: FileOptions, confirm: Co
 
     function renderSide(p: Places): void {
       side.replaceChildren();
-      const groups: [string, string[]][] = [
-        [S.places, p.places ?? []],
-        [S.drives, p.drives ?? []],
-        [S.recents, p.recents ?? []],
+      const norm = (list: (string | { name?: string; path: string })[]): { path: string; name: string }[] =>
+        list.map((x) => (typeof x === "string" ? { path: x, name: baseName(x) } : { path: x.path, name: x.name || baseName(x.path) }));
+      const groups: [string, { path: string; name: string }[]][] = [
+        [S.places, norm(p.places ?? [])],
+        [S.drives, norm(p.drives ?? [])],
+        [S.recents, norm(p.recents ?? [])],
       ];
-      for (const [label, paths] of groups) {
-        if (paths.length === 0) continue;
+      for (const [label, items] of groups) {
+        if (items.length === 0) continue;
         side.append(el("h3", "ov-files-side-head", {}, label));
-        for (const target of paths) {
-          const b = el("button", "nc-btn", { type: "button", "data-variant": "quiet", "data-path": target }, baseName(target));
+        for (const { path: target, name } of items) {
+          const b = el("button", "nc-btn", { type: "button", "data-variant": "quiet", "data-path": target }, name);
           b.title = target;
           b.addEventListener("click", () => void go(target));
           side.append(b);

@@ -62,8 +62,26 @@ function diffBlock(edits: { old: string; new: string }[]): HTMLElement {
   return pre;
 }
 
+const OUT_CAP = 4000;
+const VALUE_CAP = 600;
+
+const cut = (text: string, cap: number): string => (text.length > cap ? `${text.slice(0, cap)}\n… ${text.length - cap} more characters` : text);
+
+/** A tool input as `key: value` lines instead of a JSON dump; text that is not a JSON object is kept. */
+function inputLines(raw: string): string {
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return cut(raw, OUT_CAP);
+  }
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return cut(raw, OUT_CAP);
+  const lines = Object.entries(v as Record<string, unknown>).map(([k, x]) => `${k}: ${cut(typeof x === "string" ? x : JSON.stringify(x), VALUE_CAP)}`);
+  return cut(lines.join("\n"), OUT_CAP);
+}
+
 function outBlock(text: string, error: boolean): HTMLElement {
-  return h("pre", "ag-out", text, error ? { "data-err": "" } : undefined);
+  return h("pre", "ag-out", cut(text, OUT_CAP), error ? { "data-err": "" } : undefined);
 }
 
 function toolEl(t: ToolView, open: boolean): HTMLElement {
@@ -81,12 +99,16 @@ function toolEl(t: ToolView, open: boolean): HTMLElement {
   else if (t.exit !== undefined) sum.append(badge(S.exit(t.exit), S.exit(t.exit), "crit"));
   if (t.durationMs !== undefined) sum.append(h("small", undefined, fmtDur(t.durationMs)));
   d.append(sum);
-  const body = h("div", "ag-tool-body");
-  if (t.edits) body.append(diffBlock(t.edits));
-  else if (t.input) body.append(outBlock(t.input, false));
-  if (t.output && !t.edits) body.append(outBlock(t.output, t.status === "error"));
-  if (t.readRange) body.append(h("small", "ag-st-sub", S.lines(t.readRange)));
-  d.append(body);
+  const fill = (): void => {
+    const body = h("div", "ag-tool-body");
+    if (t.edits) body.append(diffBlock(t.edits));
+    else if (t.input) body.append(h("pre", "ag-out", inputLines(t.input)));
+    if (t.output && !t.edits) body.append(outBlock(t.output, t.status === "error"));
+    if (t.readRange) body.append(h("small", "ag-st-sub", S.lines(t.readRange)));
+    d.append(body);
+  };
+  if (open) fill();
+  else d.addEventListener("toggle", () => d.querySelector(".ag-tool-body") || fill(), { once: false });
   return d;
 }
 

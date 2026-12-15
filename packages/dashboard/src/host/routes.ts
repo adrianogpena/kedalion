@@ -20,6 +20,14 @@ export function sourceRoutes(sources: readonly DashboardSource[], rt: () => Dash
           const r = rt();
           const { ctx, bases } = buildCtx(r, c.signal);
           const value = await dropTokenOnAuth(r, bases, () => action(i.payload, cleanSourceConfig(s, i.config), ctx));
+          if (s.fetch) {
+            try {
+              const host = collectorsHost.get();
+              await host.refresh(host.register(s.id, i.config));
+            } catch {
+              // the cached snapshot is refreshed on its next fetch
+            }
+          }
           return value ?? null;
         },
       });

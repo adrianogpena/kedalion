@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { AppError } from "@kedalion/contract";
 import { defineModule, type ModuleContext } from "@kedalion/core";
 import { defaultLookup, openHolder, openRoutes, getCwdResolver } from "./open";
@@ -49,7 +50,17 @@ export const terminalModule = defineModule({
       settings,
       lookup: () => ({ ...defaultLookup(), isApproved: (key) => mctx.ctx.approvals.isApproved(key) }),
       launchers: () => launchers,
-      resolveCwd: getCwdResolver,
+      resolveCwd: () =>
+        getCwdResolver() ??
+        (async (root, path) => {
+          const project = (await mctx.ctx.stores.projects.list()).find((p) => p.id === root);
+          const dir = project ? resolve(project.path, path) : "";
+          const rel = project ? relative(project.path, dir) : "";
+          if (!project || rel.startsWith("..") || isAbsolute(rel) || !statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+            throw new AppError("invalid", "terminalNoResolver", "Working directory not found.");
+          }
+          return dir;
+        }),
       integrationDir: join(mctx.home, "shell"),
       warn: (m) => mctx.log.warn(m),
     });

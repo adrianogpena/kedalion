@@ -46,7 +46,7 @@ export type RowExtra = {
   /** Overrides the "stored value differs from the default" test. */
   modified?: (value: unknown, def: unknown) => boolean;
   /** Shows "Overridden at start" (for example `--port` or `KEDALION_PORT`). */
-  overridden?: () => boolean;
+  overridden?: (value: unknown) => boolean;
   custom?: (host: HTMLElement, ctx: CustomContext) => (() => void) | void;
 };
 

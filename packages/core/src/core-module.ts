@@ -224,7 +224,14 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
 
   const routes: RouteImpl[] = [
     { def: infoRoute, handler: () => deps.info() },
-    { def: configGetRoute, handler: () => view() },
+    {
+      def: configGetRoute,
+      handler: () => {
+        const r = config.reload();
+        if (r.changed) getDeps().publish?.("config", ["*"]);
+        return view();
+      },
+    },
     {
       def: configPatchRoute,
       handler: async (i: { patch: Record<string, unknown>; page?: string }) => {

@@ -1,6 +1,6 @@
 import { initMenu, openMenuAt, pointFromKey } from "@kedalion/nocturne/popover-menu.js";
 import type { AgentsTree } from "@kedalion/contract/agents";
-import { setting } from "../../../ui/src/core/config";
+import { saveSetting, setting } from "../../../ui/src/core/config";
 import { effect, signal } from "../../../ui/src/core/signal";
 import { onTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx } from "../ctx";
@@ -8,7 +8,7 @@ import { agentsSidebarStrings as S } from "@kedalion/strings";
 
 import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
-import { multiSelect } from "./commands";
+import { goNextWaiting, multiSelect } from "./commands";
 import {
   archivedCount,
   bucketCounts,
@@ -164,7 +164,29 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   else fixed.hidden = true;
 
   const batch = mk("div", "ag-batchslot");
-  aside.append(tools, body, fixed, batch);
+  const strip = mk("div", "ag-sb-strip", { role: "group", "aria-label": S.stripLabel });
+  const workingEl = mk("span", "ag-sb-working");
+  const waitingBtn = mk("button", "nc-btn ag-sb-waiting", { type: "button", "data-variant": "quiet", "data-size": "sm", title: S.stripWaitingTitle });
+  const dndBtn = mk("button", "nc-btn ag-sb-dnd", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm" });
+  waitingBtn.addEventListener("click", () => goNextWaiting(ctx));
+  dndBtn.addEventListener("click", () => void saveSetting({ agents: { doNotDisturb: setting<boolean>("agents.doNotDisturb") !== true } }));
+  strip.append(workingEl, waitingBtn, dndBtn);
+  off.push(
+    effect(() => {
+      const dnd = setting<boolean>("agents.doNotDisturb") === true;
+      dndBtn.innerHTML = icon(dnd ? "bell-off" : "bell");
+      dndBtn.setAttribute("aria-label", dnd ? S.stripDndOn : S.stripDndOff);
+      dndBtn.setAttribute("aria-pressed", String(dnd));
+    }),
+  );
+  const paintStrip = (list: readonly { status: string; archived?: boolean }[]): void => {
+    const live = list.filter((s) => !s.archived);
+    workingEl.textContent = S.stripWorking(live.filter((s) => s.status === "running" || s.status === "starting").length);
+    waitingBtn.textContent = S.stripWaiting(live.filter((s) => s.status === "needs-you").length);
+  };
+  paintStrip(ctx.store.sessions.get());
+  off.push(ctx.store.sessions.subscribe(paintStrip));
+  aside.append(tools, strip, body, fixed, batch);
   off.push(slots.batchBar(batch));
 
   st.refs.search = input;
