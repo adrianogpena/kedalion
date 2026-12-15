@@ -293,7 +293,11 @@ const countdowns: PanelRenderer = {
     const form = h("div", { class: "cm-toolbar" }, date, label, button(S.countdownAdd, () => void add().catch(() => {}), { primary: true }));
     body.replaceChildren(form, list);
     draw();
-    return { update: draw, destroy: () => body.replaceChildren() };
+    return {
+      update: draw,
+      headerActions: () => [{ id: "cd-new", label: S.countdownDate, icon: "plus", run: () => date.focus() }],
+      destroy: () => body.replaceChildren(),
+    };
   },
 };
 

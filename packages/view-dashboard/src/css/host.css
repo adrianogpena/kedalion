@@ -21,6 +21,8 @@
 .db-panel > header .nc-btn[data-icon]{min-width:var(--h-sm)}
 .db-panel-icon{display:inline-flex}
 .db-count-chip{flex:none}
+.db-notify{display:inline-flex;color:var(--fg-faint)}
+.db-notify[hidden]{display:none}
 .db-content{min-height:0}
 .db-grid .nc-arrange-size{display:block}
 .db-grid[data-nodrag] .nc-arrange-size{display:none}

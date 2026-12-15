@@ -97,6 +97,10 @@ export const meetingPanel: PanelRenderer = {
         if (isMeeting(d)) data = d;
         draw();
       },
+      headerActions: () => [
+        { id: "mt-new", label: S.meetingAddPlaceholder, icon: "plus", run: () => input.focus() },
+        { id: "mt-reset", label: S.meetingResetTitle, icon: "refresh", run: () => void run("reset", {}) },
+      ],
       menu: () => [{ id: "mt-reset", label: S.meetingReset, run: () => void run("reset", {}) }],
       destroy: () => body.replaceChildren(),
     };

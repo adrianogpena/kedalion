@@ -2137,6 +2137,11 @@ export const dashboardGithubStrings = {
 
 // ---- packages/view-dashboard/src/strings/host.ts
 export const dashboardHostStrings = {
+  justNow: "just now",
+  minutesAgo: (n: number) => `${n} min ago`,
+  hoursAgo: (n: number) => `${n} h ago`,
+  daysAgo: (n: number) => `${n} d ago`,
+  notifyOn: "Notifies on changes",
   sideLabel: "Side panel",
   sidePanel: "Side panel",
   layoutsLabel: "Layouts",

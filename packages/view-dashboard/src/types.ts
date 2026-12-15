@@ -40,12 +40,22 @@ export interface PanelCtx {
   setCount(n: number | undefined): void;
 }
 
+/** A button in the panel header, before collapse (the mock's `+`, reset). */
+export interface HeaderAction {
+  id: string;
+  label: string;
+  icon: string;
+  run(): void;
+}
+
 /** Returned by `PanelRenderer.mount`; the host calls `update` on every `collector.<key>` / `collectorState.<key>` push. */
 export interface PanelHandle {
   /** `data` is `undefined` until the first push; `state` is the last `collectorState`. Kinds without a source get one call with both `undefined`. */
   update(data: unknown, state: SourceState | undefined): void;
   /** Extra items for the chrome menu, after the host's own (refresh, configure, rename, move, remove). */
   menu?(): MenuItem[];
+  /** Header buttons, read once after mount. */
+  headerActions?(): HeaderAction[];
   destroy(): void;
 }
 

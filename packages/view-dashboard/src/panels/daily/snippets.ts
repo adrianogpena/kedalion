@@ -94,6 +94,7 @@ export const snippetsPanel: PanelRenderer = {
         if (isSnippets(d)) data = d;
         draw();
       },
+      headerActions: () => [{ id: "sn-new", label: S.snippetLabel, icon: "plus", run: () => label.focus() }],
       destroy: () => body.replaceChildren(),
     };
   },

@@ -204,6 +204,7 @@ export const panelRenderer: PanelRenderer = {
         data = next as TicketsData;
         render();
       },
+      headerActions: () => [{ id: "tk-new", label: S.add, icon: "plus", run: () => addTicketDialog(act, refresh) }],
       menu(): MenuItem[] {
         const d = data;
         return [

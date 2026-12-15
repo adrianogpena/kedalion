@@ -4,7 +4,7 @@ import { panelRenderer } from "../registry";
 import { dashboardHostStrings as S } from "@kedalion/strings";
 import { kindIcon } from "../kinds";
 import { kindTitle } from "../kinds";
-import type { LayoutItem, MenuItem, PanelConfig, PanelCtx, PanelHandle, PanelKind, SourceState } from "../types";
+import type { HeaderAction, LayoutItem, MenuItem, PanelConfig, PanelCtx, PanelHandle, PanelKind, SourceState } from "../types";
 import type { Box } from "./grid";
 import { subscribeSource } from "./source";
 
@@ -24,6 +24,14 @@ export const defaultsOf = (kind: PanelKind | undefined): PanelConfig =>
   Object.fromEntries((kind?.fields ?? []).filter((f) => f.default !== undefined).map((f) => [f.key, structuredClone(f.default)]));
 
 const notConfigured = (s: SourceState | undefined): boolean => !!s && !s.ok && /not-configured/.test(s.error.code);
+
+function ageText(ms: number): string {
+  const min = Math.floor(ms / 60000);
+  if (min < 1) return S.justNow;
+  if (min < 60) return S.minutesAgo(min);
+  const h = Math.floor(min / 60);
+  return h < 24 ? S.hoursAgo(h) : S.daysAgo(Math.floor(h / 24));
+}
 
 /** One panel on the grid: chrome, gates, the renderer's body and its collector subscription. */
 export class Panel {
@@ -46,6 +54,10 @@ export class Panel {
   private visible = true;
   private shown = true;
   private dead = false;
+  private readonly actionsEl: HTMLElement;
+  private readonly notifyEl: HTMLElement;
+  private actionBtns: HTMLElement[] = [];
+  private readonly ticker: ReturnType<typeof setInterval>;
 
   constructor(
     public item: LayoutItem,
@@ -65,7 +77,11 @@ export class Panel {
     const menuBtn = iconButton("more", S.panelMenu);
     menuBtn.setAttribute("data-p", "menu");
     menuBtn.setAttribute("aria-haspopup", "menu");
-    actions.append(this.collapseBtn, menuBtn);
+    this.actionsEl = actions;
+    this.notifyEl = el("span", "db-notify", { title: S.notifyOn });
+    this.notifyEl.append(icon("bell"));
+    this.notifyEl.hidden = true;
+    actions.append(this.notifyEl, this.collapseBtn, menuBtn);
     this.head.append(this.iconSlot, this.titleEl, this.chipEl, this.subEl, actions);
     this.aerr = el("div", "db-aerr");
     this.aerr.hidden = true;
@@ -78,7 +94,9 @@ export class Panel {
     this.collapseBtn.addEventListener("click", () => hooks.collapse(this.item.id));
     menuBtn.addEventListener("click", () => hooks.menu(this, menuBtn));
     this.mountBody();
+    this.drawActions();
     this.sync();
+    this.ticker = setInterval(() => this.updateSub(), 30000);
   }
 
   get title(): string {
@@ -135,7 +153,25 @@ export class Panel {
     this.collapseBtn.setAttribute("aria-label", col ? S.expand : S.collapse);
     this.collapseBtn.title = col ? S.expand : S.collapse;
     this.collapseBtn.replaceChildren(icon(col ? "chevron-right" : "chevron-down"));
+    this.notifyEl.hidden = this.config.notify !== true;
     this.applySub();
+  }
+
+  private drawActions(): void {
+    for (const b of this.actionBtns) b.remove();
+    let list: HeaderAction[] = [];
+    try {
+      list = this.handle?.headerActions?.() ?? [];
+    } catch {
+      list = [];
+    }
+    this.actionBtns = list.map((a) => {
+      const b = iconButton(a.icon, a.label);
+      b.setAttribute("data-p", a.id);
+      b.addEventListener("click", () => a.run());
+      return b;
+    });
+    this.actionsEl.prepend(...this.actionBtns);
   }
 
   setVisible(v: boolean): void {
@@ -159,6 +195,7 @@ export class Panel {
     this.state = undefined;
     this.chipEl.hidden = true;
     this.mountBody();
+    this.drawActions();
     this.sync();
   }
 
@@ -175,6 +212,7 @@ export class Panel {
 
   destroy(): void {
     this.dead = true;
+    clearInterval(this.ticker);
     this.dropSub();
     try {
       this.handle?.destroy();
@@ -291,7 +329,7 @@ export class Panel {
   private paint(): void {
     if (!this.handle || !this.hasSource) return;
     const { data, state } = this;
-    this.subEl.textContent = "";
+    this.updateSub();
     if (state && !state.ok) {
       if (notConfigured(state)) return this.blocked(this.setUpGate());
       if (data === undefined) {
@@ -309,7 +347,6 @@ export class Panel {
       return;
     }
     if (data === undefined) {
-      this.subEl.textContent = S.loading;
       const sk = el("div", "db-skel", { "aria-busy": "true", role: "status" });
       sk.append(el("span", "nc-sr", {}, S.loading));
       for (const w of ["80%", "95%", "60%", "88%"]) sk.append(el("span", "nc-skel", { style: `--w:${w}` }));
@@ -319,6 +356,27 @@ export class Panel {
     this.hideGate();
     this.content.hidden = false;
     this.handle.update(data, state);
+  }
+
+  /** Subtitle: Loading…, or the mode/view/layout and the age of the last data. */
+  private updateSub(): void {
+    if (!this.hasSource) return;
+    const { data, state } = this;
+    if (state && !state.ok) {
+      this.subEl.textContent = "";
+      return;
+    }
+    if (data === undefined) {
+      this.subEl.textContent = S.loading;
+      return;
+    }
+    const cfg = this.config as Record<string, unknown>;
+    const k = this.item.kind;
+    const raw = k === "github-prs" ? cfg.mode : k === "jira-issues" ? cfg.view : k === "calendar" ? cfg.layout : undefined;
+    const mode = typeof raw === "string" && raw ? raw : "";
+    const at = state?.fetchedAt;
+    const age = typeof at === "number" ? ageText(Date.now() - at) : "";
+    this.subEl.textContent = [mode, age].filter(Boolean).join(" · ");
   }
 
   private blocked(...nodes: HTMLElement[]): void {

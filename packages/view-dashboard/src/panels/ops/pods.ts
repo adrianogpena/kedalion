@@ -165,6 +165,7 @@ export const podsRenderer: PanelRenderer = {
         data = d as PodsPanelData | undefined;
         render();
       },
+      headerActions: () => [{ id: "pods-add", label: S.podsAddEntry, icon: "plus", run: () => openEntryDialog(ctx) }],
       menu: () => [{ id: "pods-add", label: S.podsAddEntry, run: () => openEntryDialog(ctx) }],
       destroy() {
         clear(body);
