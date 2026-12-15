@@ -74,7 +74,7 @@ export const socketTicketRoute = route({
 export const appQuitRoute = route({ id: "app.quit", input: z.strictObject({}), output: z.strictObject({ quitting: z.boolean() }) });
 export const windowPopOutRoute = route({
   id: "window.popOut",
-  input: z.strictObject({ view: z.string().min(1).max(60), title: z.string().max(200).optional() }),
+  input: z.strictObject({ view: z.string().min(1).max(60), title: z.string().max(200).optional(), path: z.string().max(4096).optional() }),
   output: z.strictObject({ supported: z.boolean(), id: z.string().optional() }),
 });
 export const windowPopInRoute = route({
@@ -297,9 +297,13 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
     },
     {
       def: windowPopOutRoute,
-      handler: async (i: { view: string; title?: string }) => {
+      handler: async (i: { view: string; title?: string; path?: string }) => {
         if (!deps.windows) return { supported: false };
-        return { supported: true, id: (await deps.windows.popOut(i.view, i.title)).id };
+        const { id } = await deps.windows.popOut(i.view, i.title);
+        if (i.path !== undefined && i.view === "explorer") {
+          deps.publish?.("navigate", { window: i.view, verb: "explorer", value: i.path });
+        }
+        return { supported: true, id };
       },
     },
     {

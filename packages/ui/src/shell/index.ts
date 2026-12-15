@@ -220,10 +220,10 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     for (const off of unregister) off();
     unregister = [];
     if (popout !== undefined) {
-      unregister.push(registerCommand({ id: "window.popOut", title: S.popIn, scope: "global", run: popOutCurrent }));
+      unregister.push(registerCommand({ id: "window.popOut", title: S.popIn, scope: "global", keys: ["Ctrl+Alt+O"], run: popOutCurrent }));
       return;
     }
-    unregister.push(registerCommand({ id: "window.popOut", title: S.popOutCommand, scope: "global", run: popOutCurrent }));
+    unregister.push(registerCommand({ id: "window.popOut", title: S.popOutCommand, scope: "global", keys: ["Ctrl+Alt+O"], run: popOutCurrent }));
   }
 
   offs.push(

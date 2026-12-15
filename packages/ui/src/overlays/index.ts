@@ -33,9 +33,13 @@ export function mountOverlays(root: HTMLElement): () => void {
   const notice = createNotice(noticeNode);
   const errors = createErrorBar(errNode);
   const confirms = createConfirm(root);
+  let explorerPopped = false;
   const panel = createNotifications(root, (entry: LogEntry) => {
     if (entry.url) void rpc<RouteShape>("link.openExternal", { url: entry.url }).catch(() => {});
-    else if (entry.path) go("explorer", { path: entry.path });
+    else if (entry.path) {
+      if (explorerPopped) void rpc<RouteShape>("window.popOut", { view: "explorer", path: entry.path }).catch(() => {});
+      else go("explorer", { path: entry.path });
+    }
   });
 
   const notify: Notify = {
@@ -95,6 +99,16 @@ export function mountOverlays(root: HTMLElement): () => void {
 
   if (popout === undefined) {
     offs.push(onTopic("toast", (data) => panel.feed(data)));
+    offs.push(
+      onTopic("windows", (data) => {
+        explorerPopped = Array.isArray(data) && data.some((w) => (w as { view?: unknown } | null)?.view === "explorer");
+      }),
+    );
+    void rpc<RouteShape>("window.list", {})
+      .then((r) => {
+        explorerPopped = ((r as { windows?: { view?: unknown }[] }).windows ?? []).some((w) => w.view === "explorer");
+      })
+      .catch(() => {});
     offs.push(
       registerCommand({ id: "app.notifications", title: S.notificationsCommand, scope: "global", keys: ["Ctrl+Alt+N"], run: () => panel.toggle() }),
     );
