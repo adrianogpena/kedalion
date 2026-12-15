@@ -180,24 +180,19 @@ describe("mountInsight", () => {
     },
   });
 
-  test("mounts the tab of the focus, switches on g t / g a and goes back with Esc", () => {
+  test("mounts the tab of the focus, goes back with Esc", () => {
     const f = fake([]);
     const log: string[] = [];
     f.ctx.focus.set({ kind: "insight", tab: "trajectory", sessionId: "s1" });
     const el = document.createElement("div");
     document.body.append(el);
-    const stop = mountInsight(el, f.ctx, [mk("trajectory", log), mk("activity", log), mk("usage", log)]);
+    const stop = mountInsight(el, f.ctx, [mk("trajectory", log), mk("usage", log)]);
     expect(log).toEqual(["+trajectory:s1"]);
-    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(3);
-
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "g" }));
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-    expect(log).toEqual(["+trajectory:s1", "-trajectory", "+activity:s1"]);
-    expect(el.querySelector('[role="tab"][aria-selected="true"]')!.getAttribute("data-id")).toBe("activity");
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(2);
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(f.opened.at(-1)).toEqual({ kind: "session", id: "s1" });
     stop();
-    expect(log.at(-1)).toBe("-activity");
+    expect(log.at(-1)).toBe("-trajectory");
   });
 });

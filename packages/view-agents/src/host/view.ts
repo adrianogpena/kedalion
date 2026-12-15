@@ -13,7 +13,6 @@ import { createAgentsStore } from "../state/store";
 import { agentsHostStrings as S } from "@kedalion/strings";
 import { mountSkillsPage } from "../skills";
 import { mountUsageCard, mountUsageView, usageTab } from "../usage";
-import { activityTab } from "../activity";
 import { trajectoryTab } from "../trajectory";
 import "../css/host.css";
 
@@ -173,7 +172,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     }),
   );
 
-  const tabs = [trajectoryTab, activityTab, usageTab];
+  const tabs = [trajectoryTab, usageTab];
   const parts: PaneParts = {
     skills: (box, c) => mountSkillsPage(box, c),
     usage: (box, c) => mountUsageView(box, c),

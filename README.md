@@ -9,7 +9,7 @@ Windows first. macOS is built to the same interfaces and checked in CI, but only
 | View | What it is |
 |---|---|
 | Dashboard | Arrangeable panels: GitHub, Jira, tickets, calendar, feeds, timesheet, ops. Connections are set in Settings. |
-| Agents | Claude Code sessions: tree, transcript, activity, trajectory, usage and budgets, skills, accounts. |
+| Agents | Claude Code sessions: tree, transcript, trajectory, usage and budgets, skills, accounts. |
 | Explorer | Project tree, tabbed editors (code and rich Markdown), viewers, diff and compare, a terminal, SQL and curl panels. |
 | Browser | A Chromium window driven over CDP, with DevTools, favorites and an MCP tool set for agents. |
 | Settings | One shell for every group, with search, instant save and a Data section (SQL connections, REST environments, MCP status). |

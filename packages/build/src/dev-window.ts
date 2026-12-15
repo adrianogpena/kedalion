@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { buildWebCli } from "./web";
+import { buildWebCli, watchWeb } from "./web";
 
 export const DEV_PORT = "27611";
 
@@ -20,14 +20,20 @@ export function devWindowArgs(entry: string, argv: string[]): string[] {
   return [entry, ...extra, ...argv];
 }
 
-/** `bun run dev:window`: build, then run the app with a window against `~/.kedalion-dev`. */
+/** `bun run dev:window`: build, rebuild on change (the open window reloads itself), run the app against `~/.kedalion-dev`. */
 export async function main(argv: string[], root: string, bun: string = process.execPath): Promise<number> {
   if ((await buildWebCli(root)) !== 0) return 1;
-  const r = spawnSync(bun, devWindowArgs(join(root, "app", "server", "main.ts"), argv), {
+  const stop = watchWeb(root);
+  const child = spawn(bun, devWindowArgs(join(root, "app", "server", "main.ts"), argv), {
     stdio: "inherit",
     env: devWindowEnv(process.env),
   });
-  return r.status ?? 1;
+  return new Promise<number>((resolve) => {
+    child.on("exit", (code) => {
+      stop();
+      resolve(code ?? 1);
+    });
+  });
 }
 
 if (import.meta.main) process.exit(await main(process.argv.slice(2), join(import.meta.dir, "..", "..", "..")));

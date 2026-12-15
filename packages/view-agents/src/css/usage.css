@@ -12,7 +12,7 @@
 .ag-tone-warn { color: var(--warn, inherit); }
 .ag-tone-crit { color: var(--crit, inherit); }
 details:not([open]) > summary .ag-umodel { display: none; }
-.ag-usage-view .us-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0; }
+.ag-usage-view .us-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem var(--sp-4); }
 .ag-usage-view .us-accname { display: flex; align-items: center; gap: 0.5rem; }
 .ag-usage-view .nc-usage-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
 .ag-usage-view .in-body { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-4); }

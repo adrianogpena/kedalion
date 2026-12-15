@@ -635,53 +635,6 @@ export const agentsActionsStrings = {
   cmdBatchDelete: "Agents: delete checked sessions",
 };
 
-// ---- packages/view-agents/src/strings/activity.ts
-export const agentsActivityStrings = {
-  title: "Activity",
-  none: "Select a session to see its activity.",
-  unavailable: "The session has not started yet.",
-  loading: "Loading",
-  empty: "No messages or tool calls yet.",
-  errorTitle: "Could not load the activity",
-  errorText: "The transcript could not be read.",
-  retry: "Retry",
-  areas: {
-    you: "Prompts",
-    model: "Model",
-    skills: "Skills",
-    agents: "Agents",
-    shell: "Shell",
-    web: "Web",
-    browser: "Browser",
-    files: "Files",
-    memory: "Memory",
-  } as Record<string, string>,
-  summary: (steps: number, tools: number, errors: number) => `${steps} steps · ${tools} tool calls · ${errors} errors`,
-  context: (p: number) => `Context ${p}%${p >= 90 ? " · critical" : p >= 70 ? " · high" : ""}`,
-  spokeKey: "Spoke: calls per area",
-  routeKey: "Route: last legs between areas · Ring: models",
-  following: "Following",
-  recent: "Recent steps",
-  feedLabel: "Recent steps",
-  openStep: (n: number) => `Open step ${n} in Trajectory`,
-  errors: (n: number) => `${n} error${n === 1 ? "" : "s"}`,
-  errorsTip: "Open Trajectory on the next error",
-  compare: "Compare with…",
-  closeCompare: "Close comparison",
-  compareWith: "Compare with",
-  noOthers: "No other sessions",
-  thisSession: "this session",
-  legend: [
-    ["Pulse", "new step, 900 ms"],
-    ["Context ring", "warn 70 %, critical 90 %"],
-    ["Model ring", "3000 ms, running only"],
-  ] as [string, string][],
-  stats: { status: "Status", steps: "Steps", tools: "Tool calls", errors: "Errors", context: "Context", running: "Running" },
-  minutes: (n: number) => `${n} min`,
-  callsPerArea: "Calls per area",
-  lastSteps: "Last steps",
-};
-
 // ---- packages/view-agents/src/strings/host.ts
 export const agentsHostStrings = {
   viewTitle: "Agents",
@@ -951,7 +904,7 @@ export const agentsTrajectoryStrings = {
   insight: "Insight",
   back: "Back",
   backTitle: "Back (Esc)",
-  keys: "j/k step · e error · g t Trajectory · g a Activity",
+  keys: "j/k step · e error · g t Trajectory",
   badge: { running: "Working", stopped: "Stopped", external: "External" } as Record<string, string>,
   trajectory: "Trajectory",
   noSession: "Select a session to see its trajectory.",

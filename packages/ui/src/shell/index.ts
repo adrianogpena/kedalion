@@ -14,7 +14,7 @@ export { viewTitle, titleText, viewOfSource, BUSY_AFTER_MS } from "./chrome";
 export { routableUrl, resolveTarget, SCOPE_ATTR } from "./links";
 
 const OVERLAYS = new Set(["settings", "keys"]);
-const AGENTS_SECTIONS = new Set(["activity", "stopped", "trajectory", "usage"]);
+const AGENTS_SECTIONS = new Set(["stopped", "trajectory", "usage"]);
 const NS = "http://www.w3.org/2000/svg";
 
 function icon(name: string): SVGElement {

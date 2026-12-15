@@ -1,9 +1,12 @@
-import { watch } from "node:fs";
+import { watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BunPlugin } from "bun";
 
 /** Source folders whose change rebuilds the web bundle in `bun run dev`. */
 export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src", "packages/view-dashboard/src", "packages/view-agents/src", "packages/view-browser/src", "packages/view-explorer/src", "packages/strings/src", "packages/contract/src"];
+
+/** Written into `dist` after each watched rebuild; the dev page polls it and reloads when it changes. */
+export const RELOAD_FILE = "reload.txt";
 
 export interface WebBuildResult {
   ok: boolean;
@@ -60,7 +63,7 @@ export function watchWeb(root: string, log: (line: string) => void = console.err
     }
     running = true;
     try {
-      await buildWebCli(root, log);
+      if ((await buildWebCli(root, log)) === 0) writeFileSync(join(root, "app", "web", "dist", RELOAD_FILE), String(performance.timeOrigin + performance.now()));
     } finally {
       running = false;
     }
@@ -76,7 +79,7 @@ export function watchWeb(root: string, log: (line: string) => void = console.err
   const watchers = WEB_SOURCES.flatMap((d) => {
     try {
       return [watch(join(root, d), { recursive: true }, (_e, name) => {
-        if (name && /(^|[\\/])(dist|node_modules)([\\/]|$)/.test(name)) return;
+        if (!name || /(^|[\\/])(dist|node_modules)([\\/]|$)/.test(name)) return;
         schedule();
       })];
     } catch {

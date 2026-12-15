@@ -33,6 +33,20 @@ async function isDevHome(): Promise<boolean> {
   }
 }
 
+/** In dev, reloads the page when `bun run dev:window` finishes a rebuild (it rewrites `reload.txt`). */
+function watchRebuilds(): void {
+  let last: string | undefined;
+  setInterval(async () => {
+    try {
+      const r = await fetch("/reload.txt", { cache: "no-store" });
+      if (!r.ok) return;
+      const stamp = await r.text();
+      if (last !== undefined && stamp !== last) location.reload();
+      last = stamp;
+    } catch {}
+  }, 1000);
+}
+
 async function boot(root: HTMLElement): Promise<void> {
   document.body.insertAdjacentHTML("afterbegin", sprite);
   await startSession();
@@ -40,7 +54,9 @@ async function boot(root: HTMLElement): Promise<void> {
   mountOverlays(root);
   mountKeys(root);
 
-  if (location.hash.startsWith("#/dev") && (await isDevHome())) {
+  const dev = await isDevHome();
+  if (dev) watchRebuilds();
+  if (location.hash.startsWith("#/dev") && dev) {
     const { mountDevPage } = await import("./dev");
     mountDevPage(root);
     return;

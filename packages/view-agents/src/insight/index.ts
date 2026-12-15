@@ -8,7 +8,7 @@ const PANEL = "insight-panel";
 const ARM_MS = 1200;
 
 /** Keys that jump to a page after `g`; Usage has no key. */
-export const PAGE_KEYS: Record<string, string> = { t: "trajectory", a: "activity" };
+export const PAGE_KEYS: Record<string, string> = { t: "trajectory" };
 
 /** The keys hint with each single-letter key in a `<kbd>`. */
 function keyHint(text: string): (string | HTMLElement)[] {
@@ -68,7 +68,7 @@ export function mountInsight(el: HTMLElement, ctx: AgentsCtx, tabs: InsightTab[]
 
   function drawBadge(): void {
     const row = ctx.store.sessions.get().find((x) => x.id === target.sessionId) as { status?: string; foreign?: boolean } | undefined;
-    const key = (target.tab !== "trajectory" && target.tab !== "activity") || !row ? "" : row.foreign ? "external" : row.status === "running" ? "running" : "stopped";
+    const key = target.tab !== "trajectory" || !row ? "" : row.foreign ? "external" : row.status === "running" ? "running" : "stopped";
     badge.hidden = !key;
     badge.textContent = key ? (S.badge[key] ?? "") : "";
     if (key === "running") badge.setAttribute("data-variant", "live");
