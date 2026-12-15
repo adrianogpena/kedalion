@@ -1,7 +1,7 @@
 import type { PanelCtx, PanelRenderer } from "../../types";
 import { clear } from "./dom";
 
-/** A panel whose body is redrawn from the latest data on every push. `render` may return a count for the chrome chip. */
+/** A panel whose body is redrawn from the latest data on every push. `render`'s return value is ignored. */
 export function dataPanel<T>(kind: string, render: (body: HTMLElement, data: T, ctx: PanelCtx) => number | undefined, allowNull = false): PanelRenderer {
   return {
     kind,
@@ -11,7 +11,7 @@ export function dataPanel<T>(kind: string, render: (body: HTMLElement, data: T, 
         update(data) {
           if (data === undefined || (data === null && !allowNull)) return;
           clear(body);
-          ctx.setCount(render(body, data as T, ctx));
+          render(body, data as T, ctx);
         },
         destroy() {
           clear(body);

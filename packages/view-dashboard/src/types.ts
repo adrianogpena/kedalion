@@ -27,7 +27,7 @@ export interface PanelCtx {
   /** RPC `dashboard.<source>.<action>` `{config, payload}`; `source` defaults to `kind.source`. Resolves to the action's reply. */
   act(action: string, payload?: unknown, source?: string): Promise<unknown>;
   /** NDJSON stream `dashboard.<source>.<name>` `{config, payload}` (only `pods.logs` today). Resolves at the end. */
-  stream(name: string, payload: unknown, onLine: (line: unknown) => void, signal?: AbortSignal): Promise<void>;
+  stream(name: string, payload: unknown, onLine: (line: unknown) => void, signal?: AbortSignal, source?: string): Promise<void>;
   /** Manual refresh of this panel's collector key (`dashboard.<source>.refresh`). */
   refresh(): Promise<void>;
   /** Merges `patch` into the item's config and saves the whole layout state (`dashboard.layouts.save`). */
@@ -36,8 +36,6 @@ export interface PanelCtx {
   openConfig(): void;
   /** Opens a side panel (g4 host) with a renderer registered by `registerSide`. */
   openSide(type: string, arg: unknown): void;
-  /** Sets the chrome's count chip (e.g. open PRs); `undefined` hides it. */
-  setCount(n: number | undefined): void;
 }
 
 /** A button in the panel header, before collapse (the mock's `+`, reset). */

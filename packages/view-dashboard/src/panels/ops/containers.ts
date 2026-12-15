@@ -93,7 +93,7 @@ export const containersRenderer: PanelRenderer = {
     };
 
     const iconBtn = (c: ContainerItem, act: string, label: string, onClick: () => void) =>
-      button("", { class: "nc-btn", "data-act": act, "data-id": c.name, title: label, "aria-label": label, "data-icon": act.replace("ctr-", "") }, onClick);
+      button("", { class: "nc-btn", "data-act": act, "data-id": c.name, title: label, "aria-label": label, "data-icon": ({ "ctr-stop": "stop", "ctr-restart": "refresh", "ctr-start": "play", "ctr-pin": "pin" } as Record<string, string>)[act] ?? "" }, onClick);
 
     const row = (c: ContainerItem): HTMLElement => {
       const running = c.state === "running" || c.state === "restarting";
@@ -139,20 +139,17 @@ export const containersRenderer: PanelRenderer = {
               }),
           ),
         );
-        ctx.setCount(undefined);
         return;
       }
       const showStopped = ctx.config.showStopped !== false;
       const list = data.containers.filter((c) => showStopped || c.state !== "exited");
       if (!list.length) {
         body.append(hint(S.ctrNone));
-        ctx.setCount(0);
         return;
       }
       const ul = h("div", { class: "ops-rows" });
       for (const c of list) ul.append(row(c));
       body.append(ul);
-      ctx.setCount(list.length);
     }
 
     render();

@@ -43,7 +43,6 @@ function fakeCtx(config: Record<string, unknown>, reply: (action: string) => unk
     refresh: async () => void calls.refreshes++,
     saveConfig: async (p: Record<string, unknown>) => void calls.saved.push(p),
     openSide: (type: string, arg: unknown) => void calls.sides.push({ type, arg }),
-    setCount: () => {},
   } as unknown as PanelCtx;
   return { ctx, calls };
 }

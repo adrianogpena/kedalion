@@ -155,7 +155,22 @@ export const prSideRenderer: SideRenderer = {
       paint();
       loadExtra(pr);
     } else if (a.repo && a.number) {
-      el.append(h("span", { class: "gj-faint" }, S.side.loading));
+      const basic = (note: string): void => {
+        clear(el);
+        const b = a.basic;
+        if (!b) {
+          if (note) el.append(h("span", { class: "gj-faint" }, note));
+          return;
+        }
+        sctx.setTitle(`${a.repo}#${a.number}`);
+        el.append(
+          h("div", { class: "gj-sec" }, h("div", { class: "gj-chips" }, chip(b.state, b.state === "merged" ? "ok" : b.state === "open" ? "info" : ""), b.draft && chip(S.side.draft)), h("b", {}, b.title), h("span", { class: "gj-muted" }, `${a.repo}#${a.number}`)),
+          kv([[S.side.branch, b.branch], [S.side.checks2, b.checks]]),
+          h("div", { class: "gj-actions" }, btn(S.side.openInBrowser, { "data-open": "" }, () => openUrl(b.url)), btn(S.side.copyLink, { "data-copy": "" }, () => copyText(b.url))),
+          note && h("span", { class: "gj-faint" }, note),
+        );
+      };
+      basic(S.side.loading);
       void sctx
         .act("github-prs", "pr", { repo: a.repo, number: a.number })
         .then((r) => {
@@ -166,8 +181,7 @@ export const prSideRenderer: SideRenderer = {
         })
         .catch((e) => {
           if (destroyed) return;
-          clear(el);
-          el.append(h("span", { class: "gj-faint" }, errText(e, S.side.failed)));
+          basic(errText(e, S.side.failed));
         });
     }
     return {

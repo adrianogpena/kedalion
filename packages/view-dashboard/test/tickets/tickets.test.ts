@@ -3,6 +3,7 @@ import { fakeFetch, json, restoreFetch, stubBrowser, waitFor } from "../../../ui
 import { useDom } from "../../../ui/test/dom";
 import { registerTicketsPanel } from "../../src/ext/g6";
 import { resetFoldCache } from "../../src/panels/tickets/dom";
+import { prTone, type LinkPr } from "../../src/panels/tickets/model";
 import { panelRenderer, sideRenderer } from "../../src/registry";
 import type { PanelCtx, SideCtx } from "../../src/types";
 
@@ -65,7 +66,6 @@ function mountBoard(data: unknown, config: Record<string, unknown> = {}) {
     },
     refresh: async () => {},
     openSide: (type: string, arg: unknown) => void sides.push({ type, arg }),
-    setCount: () => {},
   } as unknown as PanelCtx;
   const body = document.createElement("div");
   document.body.append(body);
@@ -196,4 +196,14 @@ test("move from the side panel and mute drift call the actions", async () => {
   sel.dispatchEvent(new Event("change"));
   await waitFor(() => acts.some((a) => a.action === "move"));
   expect(acts.find((a) => a.action === "move")!.payload).toEqual({ id: "t1", status: "Done", index: 0 });
+});
+
+test("prTone follows the PR state: open info, closed neutral, merged ok, failed checks on an open PR crit", () => {
+  const pr = (state: LinkPr["state"], checks: LinkPr["checks"]["state"]): LinkPr => ({ owner: "a", repo: "a/b", number: 1, title: "", url: "", state, draft: false, branch: "", checks: { state: checks } }) as LinkPr;
+  expect(prTone(pr("open", "passed"))).toBe("info");
+  expect(prTone(pr("open", "none"))).toBe("info");
+  expect(prTone(pr("open", "failed"))).toBe("crit");
+  expect(prTone(pr("closed", "none"))).toBe("");
+  expect(prTone(pr("closed", "failed"))).toBe("");
+  expect(prTone(pr("merged", "passed"))).toBe("ok");
 });

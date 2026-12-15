@@ -130,6 +130,8 @@ export interface PrSideArg {
   item?: PrItem;
   repo?: string;
   number?: number;
+  /** What the opening panel already knows; shown while loading and when the fetch fails. */
+  basic?: { title: string; url: string; state: string; draft: boolean; branch: string; checks: string };
 }
 
 export interface IssueSideArg {

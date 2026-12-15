@@ -1,8 +1,9 @@
 import { dashboardTicketsStrings as S } from "@kedalion/strings";
 import type { MenuItem, PanelCtx, PanelRenderer } from "../../types";
+import type { PodSideArg } from "../ops/pod-side";
 import { aliasDialog, addTicketDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
 import { btn, chip, clear, fold, h, iconChip, loadFolds } from "./dom";
-import { byColumn, columnOf, effectiveAutoMove, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
+import { byColumn, columnOf, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
 
 type Layout = "board" | "list" | "progress" | "lanes" | "compact";
 
@@ -27,7 +28,6 @@ export const panelRenderer: PanelRenderer = {
     let data: TicketsData | undefined;
     let folds: Record<string, boolean> = {};
     let dragId = "";
-    const defaultAuto = (): boolean => ctx.config.autoMove !== false;
     const layout = (): Layout => (LAYOUTS.includes(String(ctx.config.layout)) ? (ctx.config.layout as Layout) : "board");
     const refresh = (): void => void ctx.refresh().catch(() => {});
     const act = (a: string, p?: unknown, s?: string): Promise<unknown> => ctx.act(a, p, s);
@@ -50,10 +50,44 @@ export const panelRenderer: PanelRenderer = {
       head.append(h("span", { class: "tk-end" }, stagesEl(l)));
       const chips = h("div", { class: "nc-tcard-chips" });
       if (t.reference) chips.append(chip(`${referenceSetting().label} ${t.reference}`));
-      for (const p of l.prs) chips.append(iconChip("pr", `#${p.number}`, prTone(p), { title: p.title, "data-pr": String(p.number) }));
-      const pods = l.autoPods.length + l.manualPods.length;
-      if (pods) chips.append(iconChip("box", String(pods), l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn", { title: `${pods} pods` }));
-      if (!effectiveAutoMove(t, defaultAuto())) chips.append(chip(S.manual));
+      const clickable = (c: HTMLElement, run: () => void): HTMLElement => {
+        c.setAttribute("role", "button");
+        c.tabIndex = 0;
+        c.addEventListener("click", (e) => {
+          e.stopPropagation();
+          run();
+        });
+        c.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          e.stopPropagation();
+          run();
+        });
+        return c;
+      };
+      for (const p of l.prs.filter((x) => x.state === "open")) {
+        chips.append(clickable(iconChip("pr", `#${p.number}`, prTone(p), { title: p.title, "data-pr": String(p.number) }), () => ctx.openSide("pr", { repo: `${p.owner}/${p.repo}`, number: p.number, basic: { title: p.title, url: p.url, state: p.state, draft: p.draft, branch: p.branch, checks: p.checks.state } })));
+      }
+      const allPods = [...l.autoPods, ...l.manualPods];
+      const pods = allPods.length;
+      if (pods) {
+        const podChip = iconChip("box", String(pods), l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn", { title: `${pods} pods`, "data-pods": "" });
+        const only = pods === 1 ? allPods[0]! : undefined;
+        chips.append(
+          clickable(podChip, () => {
+            if (!only) return open(t);
+            const arg: PodSideArg = {
+              context: only.context,
+              namespace: only.namespace,
+              pod: only.name,
+              status: only.status,
+              tone: only.healthy ? "ok" : "warn",
+              stream: (payload, onLine, signal) => ctx.stream("logs", payload, onLine, signal, "pods"),
+            };
+            ctx.openSide("pod", arg);
+          }),
+        );
+      }
       if (dr && !dr.muted) {
         const mute = btn("", { "data-variant": "quiet", "data-icon": "", "aria-label": S.hideDrift, "data-mute": t.id }, (e) => {
           e.stopPropagation();
@@ -189,7 +223,6 @@ export const panelRenderer: PanelRenderer = {
       const unl = unlinkedView(d);
       if (unl) scroll.append(unl);
       body.append(scroll);
-      ctx.setCount(d.tickets.length);
     };
 
     void loadFolds().then((f) => {

@@ -39,7 +39,6 @@ export class Panel {
   private readonly head: HTMLElement;
   private readonly titleEl: HTMLElement;
   private readonly iconSlot: HTMLElement;
-  private readonly chipEl: HTMLElement;
   private readonly subEl: HTMLElement;
   private readonly collapseBtn: HTMLButtonElement;
   private readonly aerr: HTMLElement;
@@ -68,8 +67,6 @@ export class Panel {
     this.head = el("header", "nc-host-head", { tabindex: "0", "data-drag": "" });
     this.iconSlot = el("span", "db-panel-icon");
     this.titleEl = el("h2", "nc-host-title");
-    this.chipEl = el("span", "nc-chip db-count-chip");
-    this.chipEl.hidden = true;
     this.subEl = el("span", "nc-host-sub");
     const actions = el("span", "nc-host-actions");
     this.collapseBtn = iconButton("chevron-down", S.collapse);
@@ -82,7 +79,7 @@ export class Panel {
     this.notifyEl.append(icon("bell"));
     this.notifyEl.hidden = true;
     actions.append(this.notifyEl, this.collapseBtn, menuBtn);
-    this.head.append(this.iconSlot, this.titleEl, this.chipEl, this.subEl, actions);
+    this.head.append(this.iconSlot, this.titleEl, this.subEl, actions);
     this.aerr = el("div", "db-aerr");
     this.aerr.hidden = true;
     this.bodyEl = el("div", "nc-host-body");
@@ -193,7 +190,6 @@ export class Panel {
     this.content.replaceChildren();
     this.data = undefined;
     this.state = undefined;
-    this.chipEl.hidden = true;
     this.mountBody();
     this.drawActions();
     this.sync();
@@ -259,7 +255,7 @@ export class Panel {
         return self.config;
       },
       act: (action, payload, source) => run(() => api.action(srcOf(source), action, self.config, payload)),
-      stream: (name, payload, onLine, signal) => run(() => api.stream(srcOf(), name, self.config, payload, onLine, signal)),
+      stream: (name, payload, onLine, signal, source) => run(() => api.stream(srcOf(source), name, self.config, payload, onLine, signal)),
       refresh: () => this.refresh(),
       saveConfig: async (patch) => {
         await this.hooks.saveConfig(this.item.id, patch);
@@ -267,10 +263,6 @@ export class Panel {
       },
       openConfig: () => this.hooks.openConfig(this),
       openSide: (type, arg) => this.hooks.openSide(this, type, arg),
-      setCount: (n) => {
-        this.chipEl.hidden = n === undefined;
-        this.chipEl.textContent = n === undefined ? "" : String(n);
-      },
     };
   }
 

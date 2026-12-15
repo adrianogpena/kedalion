@@ -114,4 +114,5 @@ export function parseAliases(text: string): string[] {
   return [...new Set(text.split(/[,\s]+/).map((x) => x.toUpperCase()).filter((x) => /^[A-Z][A-Z0-9_]*-\d+$/.test(x)))].slice(0, 50);
 }
 
-export const prTone = (p: LinkPr): string => (p.checks.state === "failed" ? "crit" : p.state === "merged" || p.checks.state === "passed" ? "ok" : "info");
+/** Chip tone of a PR, from its state alone, as the GitHub panels do: merged ok, closed neutral (""), open info. Only a failed check on an open PR overrides it. */
+export const prTone = (p: LinkPr): string => (p.state === "merged" ? "ok" : p.state === "closed" ? "" : p.checks.state === "failed" ? "crit" : "info");

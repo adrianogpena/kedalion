@@ -17,7 +17,9 @@ export function hint(title: string, text = "", ...extra: Kid[]): HTMLElement {
 }
 
 export function button(label: string, attrs: Record<string, string>, onClick: (ev: MouseEvent) => void): HTMLButtonElement {
-  const b = h("button", { type: "button", class: "nc-btn", ...attrs }, label);
+  const name = attrs["data-icon"];
+  const b = h("button", { type: "button", class: "nc-btn", ...attrs, ...(name ? { "data-icon": "" } : {}) }, label);
+  if (name) b.append(icon(name));
   b.addEventListener("click", (ev) => {
     ev.stopPropagation();
     onClick(ev);

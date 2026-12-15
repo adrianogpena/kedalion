@@ -10,12 +10,11 @@ useDom();
 interface Calls {
   acts: { action: string; payload: unknown; source?: string }[];
   sides: { type: string; arg: unknown }[];
-  counts: (number | undefined)[];
   refreshes: number;
 }
 
 function fakeCtx(config: Record<string, unknown>): { ctx: PanelCtx; calls: Calls } {
-  const calls: Calls = { acts: [], sides: [], counts: [], refreshes: 0 };
+  const calls: Calls = { acts: [], sides: [], refreshes: 0 };
   const ctx = {
     config,
     act: async (action: string, payload?: unknown, source?: string) => {
@@ -24,7 +23,6 @@ function fakeCtx(config: Record<string, unknown>): { ctx: PanelCtx; calls: Calls
     },
     refresh: async () => void calls.refreshes++,
     openSide: (type: string, arg: unknown) => void calls.sides.push({ type, arg }),
-    setCount: (n: number | undefined) => void calls.counts.push(n),
   } as unknown as PanelCtx;
   return { ctx, calls };
 }
@@ -91,7 +89,6 @@ test("github-prs renders chips, count, and a row click opens the pr side panel",
   expect(body.textContent).toContain("Approved");
   expect(body.textContent).toContain("12/12");
   expect(body.textContent).toContain("RC");
-  expect(calls.counts.at(-1)).toBe(1);
   (body.querySelector("[data-pr]") as HTMLElement).click();
   expect(calls.sides[0]!.type).toBe("pr");
   expect((calls.sides[0]!.arg as { item: { number: number } }).item.number).toBe(1423);

@@ -128,7 +128,6 @@ export const podsRenderer: PanelRenderer = {
       }
       const showHealthy = ctx.config.showHealthy !== false;
       const sections = buildSections(entries, data?.pods ?? []);
-      let shown = 0;
       for (const s of sections) {
         const st = data?.clusters.find((c) => c.context === s.context && c.namespace === s.namespace);
         const sec = h("section", { class: "ops-section", "data-cluster": s.key });
@@ -151,13 +150,11 @@ export const podsRenderer: PanelRenderer = {
             if (!r.pods.length) sec.append(h("div", { class: "ops-row ops-empty" }, S.podsNoMatch));
             for (const p of pods) {
               sec.append(row(p));
-              shown++;
             }
           }
         }
         body.append(sec);
       }
-      ctx.setCount(data ? shown : undefined);
     };
 
     render();
