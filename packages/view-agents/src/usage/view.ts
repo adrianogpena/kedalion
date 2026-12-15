@@ -5,6 +5,7 @@ import { effect, signal } from "../../../ui/src/core/signal";
 import type { AgentsCtx, InsightTab } from "../ctx";
 import { agentsUsageStrings as S } from "@kedalion/strings";
 import { fmt } from "../fmt";
+import { icon } from "../panes/dom";
 import { hasPlan, isStale, liveLimit, modelLine, money, resetLabel, shortDuration, shownPercent } from "./format";
 
 const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string): HTMLElementTagNameMap[K] => {
@@ -19,7 +20,8 @@ const tk = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 
 function limitsBlock(a: AccountUsage, now: number, withName: boolean): HTMLElement {
   const sec = mk("section", "in-sec");
   if (withName) {
-    const h = mk("h3", "us-accname", a.label);
+    const h = mk("h3", "us-accname");
+    h.append(icon("bot"), a.label);
     const b = mk("span", "nc-badge", a.planKind);
     b.setAttribute("data-variant", "quiet");
     h.append(b);
@@ -112,7 +114,11 @@ export function renderUsage(body: HTMLElement, u: AgentsUsage, opts: { split: bo
       : [{ totals: u.totals, est: u.accounts.length > 0 && u.accounts.every((a) => a.planKind === "subscription") }];
     for (const g of groups) {
       const sec = mk("section", "us-acc");
-      if (g.acc) sec.append(mk("h3", "us-accname", g.acc.label));
+      if (g.acc) {
+        const h = mk("h3", "us-accname");
+        h.append(icon("bot"), g.acc.label);
+        sec.append(h);
+      }
       sec.append(periods(g.totals, cur, g.est));
       col.append(sec);
     }
@@ -132,10 +138,13 @@ export function renderUsage(body: HTMLElement, u: AgentsUsage, opts: { split: bo
     bars.append(mk("p", "in-note", fmt(S.todaySummary, { amount: money(u.spend.day, cur) })));
     col.append(bars);
 
-    const sessions = u.top.sessions.map((s) => [opts.sessionName(s.session), s.project, money(s.usd, cur)]);
-    col.append(table(S.bySession, [S.colSession, S.colProject, S.colCost], sessions, S.noSessions));
-    col.append(table(S.byProject, [S.colProject, S.colCost], u.top.projects.map((p) => [p.label, money(p.usd, cur)]), S.noProjects));
-    col.append(table(S.byModel, [S.colModel, S.colCost], u.top.models.map((m) => [m.model, money(m.usd, cur)]), S.noModels));
+    const base = (p: string): string => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || p;
+    const sessions = u.top.sessions.map((s) => [opts.sessionName(s.session), base(s.project), money(s.usd, cur)]);
+    const grid = mk("div", "us-grid");
+    grid.append(table(S.bySession, [S.colSession, S.colProject, S.colCost], sessions, S.noSessions));
+    grid.append(table(S.byProject, [S.colProject, S.colCost], u.top.projects.map((p) => [p.label, money(p.usd, cur)]), S.noProjects));
+    grid.append(table(S.byModel, [S.colModel, S.colCost], u.top.models.map((m) => [m.model, money(m.usd, cur)]), S.noModels));
+    col.append(grid);
     if (u.unpriced.tokens > 0) {
       const n = mk("p", "in-note", fmt(S.unpriced, { n: u.unpriced.tokens.toLocaleString("en-US") }));
       n.title = u.unpriced.models.join(", ");

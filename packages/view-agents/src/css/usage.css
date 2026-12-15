@@ -15,3 +15,14 @@ details:not([open]) > summary .ag-umodel { display: none; }
 .ag-usage-view .us-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0; }
 .ag-usage-view .us-accname { display: flex; align-items: center; gap: 0.5rem; }
 .ag-usage-view .nc-usage-periods { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.ag-usage-view .in-body { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-4); }
+.ag-usage-view .in-col { display: grid; gap: var(--sp-5); max-width: 1100px; margin-inline: auto; }
+.ag-usage-view .in-sec { display: grid; gap: var(--sp-3); min-width: 0; }
+.ag-usage-view .in-sec > h3, .ag-usage-view .in-sec > header h3 { margin: 0; }
+.ag-usage-view .in-sec > header { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.ag-usage-view .in-sec > header .in-end { margin-inline-start: auto; }
+.ag-usage-view .in-note { margin: 0; font-size: var(--t-sm); color: var(--fg-muted); }
+.ag-usage-view .in-faint { color: var(--fg-faint); }
+.ag-usage-view .us-acc { display: grid; gap: var(--sp-5); }
+.ag-usage-view .us-accname { margin: 0; font-size: var(--t-md); }
+.ag-usage-view .us-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: var(--sp-4); align-items: start; }
