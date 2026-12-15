@@ -240,7 +240,7 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
       "button",
       {
         type: "button",
-        class: "tj-step nc-sl-step",
+        class: "tj-step",
         "data-i": e.i,
         "data-k": s.kind,
         "data-area": areaOf(s),
@@ -396,7 +396,7 @@ export function mountTrajectory(el: HTMLElement, opts: TrajectoryOptions): Traje
     if (model) pairs.push([M.model, model]);
     if (s.server) pairs.push([M.server, s.server]);
     if (s.sidechain) pairs.push([M.source, M.subagent]);
-    return h("dl", { class: "tj-meta-grid nc-sl-meta" }, ...pairs.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
+    return h("dl", { class: "tj-meta-grid" }, ...pairs.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
   }
 
   function shotBlock(s: Step, i: number): HTMLElement {

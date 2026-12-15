@@ -952,6 +952,7 @@ export const agentsTrajectoryStrings = {
   back: "Back",
   backTitle: "Back (Esc)",
   keys: "j/k step · e error · g t Trajectory · g a Activity",
+  badge: { running: "Working", stopped: "Stopped", external: "External" } as Record<string, string>,
   trajectory: "Trajectory",
   noSession: "Select a session to see its trajectory.",
   loading: "Loading",

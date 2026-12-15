@@ -14,6 +14,7 @@ export function promptsView(steps: Step[], onOpen: (i: number) => void): HTMLEle
   wrap.querySelectorAll("tbody tr").forEach((tr, k) => {
     const p = [...rows].reverse()[k]!;
     tr.setAttribute("data-i", String(p.i));
+    if (p.errors > 0) tr.children[5]?.classList.add("tj-bad");
     tr.addEventListener("click", () => onOpen(p.i));
   });
   return wrap;

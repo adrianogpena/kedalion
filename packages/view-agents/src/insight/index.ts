@@ -10,6 +10,19 @@ const ARM_MS = 1200;
 /** Keys that jump to a page after `g`; Usage has no key. */
 export const PAGE_KEYS: Record<string, string> = { t: "trajectory", a: "activity" };
 
+/** The keys hint with each single-letter key in a `<kbd>`. */
+function keyHint(text: string): (string | HTMLElement)[] {
+  const out: (string | HTMLElement)[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/(^|[\s/])([a-z])(?=$|[\s/])/g)) {
+    const at = m.index! + m[1]!.length;
+    out.push(text.slice(last, at), h("kbd", {}, m[2]!));
+    last = at + 1;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+
 export interface InsightTarget {
   tab: string;
   sessionId: string;
@@ -31,8 +44,9 @@ export function mountInsight(el: HTMLElement, ctx: AgentsCtx, tabs: InsightTab[]
 
   const back = h("a", { class: "nc-btn", "data-size": "sm", "data-variant": "quiet", href: "#", title: S.backTitle }, icon("chevron-left"), S.back);
   const list = h("div", { class: "in-tabs", role: "tablist", "aria-label": S.insight });
-  const keys = h("span", { class: "in-keys nc-trunc", title: S.keys }, S.keys);
-  const head = h("header", { class: "in-head" }, back, list, keys);
+  const keys = h("span", { class: "in-keys", title: S.keys }, ...keyHint(S.keys));
+  const badge = h("span", { class: "nc-badge", "data-variant": "live", hidden: true });
+  const head = h("header", { class: "in-head" }, back, list, keys, badge);
   const panel = h("div", { class: "in-panel", id: PANEL, role: "tabpanel" });
   const root = h("div", { class: "in-host" }, head, panel);
   el.append(root);
@@ -52,7 +66,17 @@ export function mountInsight(el: HTMLElement, ctx: AgentsCtx, tabs: InsightTab[]
 
   wireTabs(list, { onSelect: openTab, onClose: () => {}, onMenu: () => {} });
 
+  function drawBadge(): void {
+    const row = ctx.store.sessions.get().find((x) => x.id === target.sessionId) as { status?: string; foreign?: boolean } | undefined;
+    const key = target.tab !== "trajectory" || !row ? "" : row.foreign ? "external" : row.status === "running" ? "running" : "stopped";
+    badge.hidden = !key;
+    badge.textContent = key ? (S.badge[key] ?? "") : "";
+    if (key === "running") badge.setAttribute("data-variant", "live");
+    else badge.removeAttribute("data-variant");
+  }
+
   function drawTabs(): void {
+    drawBadge();
     renderTabs(list, { tabs: tabs.map((t) => ({ id: t.id, title: t.title })), active: target.tab, panelId: PANEL });
   }
 
@@ -69,6 +93,7 @@ export function mountInsight(el: HTMLElement, ctx: AgentsCtx, tabs: InsightTab[]
   drawTabs();
   mountPage();
 
+  const unsubSessions = ctx.store.sessions.subscribe(drawBadge);
   const unsub = ctx.focus.subscribe((f) => {
     if (gone || !f || f.kind !== "insight") return;
     const next = targetOf(ctx, tabs);
@@ -103,6 +128,7 @@ export function mountInsight(el: HTMLElement, ctx: AgentsCtx, tabs: InsightTab[]
   return () => {
     gone = true;
     unsub();
+    unsubSessions();
     document.removeEventListener("keydown", onKey);
     stop?.();
     root.remove();
