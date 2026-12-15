@@ -156,7 +156,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     mountSidebar(side, ctx, {
       batchBar: (box) => mountBatchBar(box, ctx),
       rowMenu: (ids, at) => void openRowMenu(ctx, ids, at),
-      usageCard: (box) => mountUsageCard(box, ctx),
+      usageCard: (box, head) => mountUsageCard(box, ctx, head),
       stripHost: topEnd,
       ...(deps.uiState ? { uiState: deps.uiState } : {}),
     }),

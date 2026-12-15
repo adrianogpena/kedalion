@@ -122,7 +122,7 @@ export function compactText(s: CardState): string {
   return parts.join(" · ") || S.noData;
 }
 
-function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx): void {
+function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx, head?: HTMLElement): void {
   const { account: a, usage, session, now, thresholds } = s;
   const cur = currencyOf(usage);
   const stale = isStale(a.latest?.ageMs);
@@ -134,11 +134,12 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx): void {
   const bud = hasPlan(a.planKind, "budget");
   const cost = usage.accountCost[a.id];
 
+  if (s.showAccountLabel) root.append(mk("div", "ag-uaccount nc-trunc", a.label));
   if (model) {
     const badge = mk("span", "nc-badge ag-umodel", model);
     badge.setAttribute("data-variant", "quiet");
     if (version) badge.title = fmt(S.versionTip, { version });
-    root.append(badge);
+    (head ?? root).append(badge);
   }
 
   const trend = costTrend(cost?.today, cost?.yesterday);
@@ -203,17 +204,14 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx): void {
 
   const tail = mk("div", "mk-line");
   const context = session?.contextPercent;
-  const ctxEl = mk("span", "ag-uctx", typeof context === "number" ? fmt(S.context, { n: shownPercent(context) }) : "");
+  const ctxEl = mk("span", "ag-uctx", typeof context === "number" ? fmt(S.context, { n: shownPercent(context) }) : S.contextNone);
   if (typeof context === "number") ctxEl.classList.add(`ag-tone-${tone("context", context, thresholds)}`);
   const cache = asCache(a.latest?.cacheState);
   const cs = cache ? cacheState(cache, now) : undefined;
   const cacheEl = mk("span", "ag-ucache", cs ? (cs.warm ? fmt(S.cacheWarm, { n: cs.minutesLeft }) : fmt(S.cacheCold, { since: cs.since })) : "");
   if (cs) cacheEl.title = S.cacheTip;
-  if (typeof context === "number" || cs) {
-    tail.append(ctxEl, cacheEl);
-    root.append(tail);
-  }
-  if (s.showAccountLabel) root.append(mk("div", "ag-uaccount", fmt(S.account, { label: a.label })));
+  tail.append(ctxEl, cacheEl);
+  root.append(tail);
 }
 
 function renderCompact(root: HTMLElement, s: CardState): void {
@@ -251,7 +249,7 @@ function clock() {
  * The sidebar Usage card: 5h / 7d / context meters, budget bar and cost of the account of the selected session.
  * Hidden when `usage.show` is off; `data-pinned` follows `usage.pinBottom`; a click opens the Usage view.
  */
-export function mountUsageCard(el: HTMLElement, ctx: AgentsCtx): () => void {
+export function mountUsageCard(el: HTMLElement, ctx: AgentsCtx, head?: HTMLElement): () => void {
   const root = mk("section", "ag-ucard");
   root.setAttribute("aria-label", S.card);
   root.tabIndex = 0;
@@ -272,6 +270,7 @@ export function mountUsageCard(el: HTMLElement, ctx: AgentsCtx): () => void {
     root.hidden = !shown;
     root.toggleAttribute("data-pinned", setting<boolean | undefined>("usage.pinBottom") !== false);
     root.replaceChildren();
+    head?.querySelector(".ag-umodel")?.remove();
     if (!shown) return;
     const state = cardState(ctx, now.get());
     root.toggleAttribute("data-compact", !!state?.compact);
@@ -280,11 +279,12 @@ export function mountUsageCard(el: HTMLElement, ctx: AgentsCtx): () => void {
       return;
     }
     if (state.compact) renderCompact(root, state);
-    else renderFull(root, state, ctx);
+    else renderFull(root, state, ctx, head);
   });
   return () => {
     dispose();
     stop();
+    head?.querySelector(".ag-umodel")?.remove();
     root.remove();
   };
 }

@@ -35,7 +35,7 @@ export interface SidebarSlots {
   /** Context menu of a row (`openRowMenu`). */
   rowMenu(ids: string[], at: { x: number; y: number }): void;
   /** Content of the Usage card pinned at the bottom (`mountUsageCard`); the card is left out without it. */
-  usageCard?(el: HTMLElement): () => void;
+  usageCard?(el: HTMLElement, head: HTMLElement): () => void;
   openSession?(id: string): void;
   newSession?(projectKey: string): void;
   /** Where the status strip (working, waiting, do-not-disturb) mounts; the sidebar itself without it. */
@@ -129,8 +129,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   summary.innerHTML = icon("chevron-right");
   const cardTitle = mk("span", "", {}, S.sessionsCard);
   const note = mk("span", "ag-note");
-  const count = mk("span", "nc-count");
-  summary.append(cardTitle, note, count);
+  summary.append(cardTitle, note);
   const listHost = mk("div", "ag-sb-list", { "data-focus-scope": LIST_FOCUS });
   card.append(summary, statusLine, listHost);
   const cardMenuBtn = mk("button", "nc-btn nc-scard-menu", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm", "aria-label": S.cardMenu.replace("{card}", S.sessionsCard) });
@@ -162,7 +161,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   usageWrap.append(usageCard, usageMenuBtn);
   fixed.append(usageWrap);
   off.push(effect(() => { usageMenuBtn.hidden = setting<boolean | undefined>("usage.pinBottom") !== false; }));
-  if (slots.usageCard) off.push(slots.usageCard(usageBody));
+  if (slots.usageCard) off.push(slots.usageCard(usageBody, usageSummary));
   else fixed.hidden = true;
 
   const batch = mk("div", "ag-batchslot");
@@ -310,8 +309,6 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
       listHost.hidden = loading;
       hint.hidden = !res.parsed.full;
       hint.textContent = res.parsed.full ? S.searchHintFull : "";
-      const sessions = ctx.store.sessions.get();
-      count.textContent = String(sessions.filter((s) => !s.archived).length);
       const tree = ctx.store.tree.get();
       const sel = ctx.selection.get();
       note.textContent = titleNote(

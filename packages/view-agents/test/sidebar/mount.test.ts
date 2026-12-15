@@ -80,10 +80,10 @@ const rowKeys = () => [...host.querySelectorAll<HTMLElement>(".nc-tree-row")].ma
 const row = (key: string) => [...host.querySelectorAll<HTMLElement>(".nc-tree-row")].find((r) => r.dataset.key === key)!;
 const three = () => [sess("a", { title: "alpha one" }), sess("b", { title: "beta two" }), sess("c", { title: "gamma three" })];
 
-test("lists the sessions with the card count", async () => {
+test("lists the sessions without a count badge", async () => {
   await setup(three());
   expect(rowKeys()).toContain("s:a");
-  expect(host.querySelector(".nc-scard > summary .nc-count")!.textContent).toBe("3");
+  expect(host.querySelector(".nc-scard > summary .nc-count")).toBeNull();
 });
 
 test("typing in the search box hides rows that do not match and shows the empty line", async () => {

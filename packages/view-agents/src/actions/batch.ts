@@ -30,7 +30,8 @@ export function mountBatchBar(el: HTMLElement, ctx: AgentsCtx): () => void {
     const known = new Map(ctx.store.sessions.get().map((s) => [s.id, s]));
     const focus = ctx.focus.get();
     const sel = ctx.selection.get();
-    const lone = sel.length === 1 && focus?.kind === "session" && focus.id === sel[0];
+    const open = focus?.kind === "session" ? focus.id : focus?.kind === "insight" ? focus.sessionId : undefined;
+    const lone = sel.length === 1 && open === sel[0];
     const ids = lone ? [] : sel.filter((id) => parseRowId(id).kind === "session" && known.has(id));
     bar.hidden = ids.length === 0;
     if (!ids.length) {
