@@ -401,7 +401,6 @@ export const uiShellStrings = {
   settings: "Settings",
   lastView: "One view stays in the main window.",
   poppedTooltip: (label: string) => `${label} - Open in its own window`,
-  navCommand: (label: string) => `Go to ${label}`,
   popOutCommand: "Pop out the current view",
   serverLost: "The app server is not responding.",
   sessionEnded: "This session has ended. Open Kedalion again.",

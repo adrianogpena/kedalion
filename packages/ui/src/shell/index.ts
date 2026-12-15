@@ -224,20 +224,6 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
       return;
     }
     unregister.push(registerCommand({ id: "window.popOut", title: S.popOutCommand, scope: "global", run: popOutCurrent }));
-    views.get().forEach((v, i) => {
-      unregister.push(
-        registerCommand({
-          id: `nav.${v.id}`,
-          title: S.navCommand(v.title),
-          scope: "global",
-          ...(i < 4 ? { keys: [`Ctrl+${i + 1}`] } : {}),
-          run: () => {
-            if (popped.get().has(v.id)) void popOutView(v.id);
-            else go(v.id);
-          },
-        }),
-      );
-    });
   }
 
   offs.push(

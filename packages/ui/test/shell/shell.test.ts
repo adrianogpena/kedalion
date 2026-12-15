@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { config } from "../../src/core/config";
-import { commands, registerView } from "../../src/core/registry";
+import { registerView } from "../../src/core/registry";
 import { go, route } from "../../src/core/router";
 import { provide } from "../../src/core/services";
 import { connect, connection, disconnect, pageId } from "../../src/core/socket";
@@ -121,16 +121,6 @@ describe("views", () => {
     const items = [...root.querySelectorAll(".nc-rail a")];
     expect(items.map((a) => a.querySelector(".nc-rail-label")!.textContent)).toEqual(["Alpha", "Beta"]);
     expect(root.querySelector(".nc-rail [data-badge], .nc-rail .nc-dot")).toBeNull();
-  });
-
-  test("nav commands are registered per view", async () => {
-    addView("a", "Alpha");
-    await start();
-    const c = commands.get().find((x) => x.id === "nav.a")!;
-    expect(c.keys).toEqual(["Ctrl+1"]);
-    stop?.();
-    stop = undefined;
-    expect(commands.get().some((x) => x.id === "nav.a")).toBe(false);
   });
 });
 

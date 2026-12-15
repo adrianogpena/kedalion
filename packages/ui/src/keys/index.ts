@@ -1,7 +1,8 @@
 import { setting } from "../core/config";
 import { registerCommand, views } from "../core/registry";
 import { go, route } from "../core/router";
-import { popout } from "../core/socket";
+import { rpc } from "../core/rpc";
+import { onTopic, popout } from "../core/socket";
 import { uiKeysStrings as S } from "@kedalion/strings";
 import { createKeyEngine, type KeyEventData } from "./engine";
 import { effectiveBindings, type KeyCommand } from "./bindings";
@@ -78,7 +79,10 @@ export function mountKeys(root: HTMLElement): () => void {
         scope: "global",
         keys: NAV_KEYS[v.id] ? [NAV_KEYS[v.id]!] : [],
         when: () => !inPopout(),
-        run: () => go(v.id),
+        run: () => {
+          if (state.popped.has(v.id)) void rpc("window.popOut", { view: v.id, title: v.title }).catch(() => {});
+          else go(v.id);
+        },
       }),
     );
   };
@@ -88,10 +92,16 @@ export function mountKeys(root: HTMLElement): () => void {
   const onKey = (e: KeyboardEvent): void => engine.handle(e as unknown as KeyEventData);
   globalThis.addEventListener("keydown", onKey);
   void loadPaletteState(state);
+  const stopWindows = onTopic("windows", (data) => {
+    state.popped = new Set(
+      Array.isArray(data) ? data.map((w) => (w as { view?: unknown }).view).filter((x): x is string => typeof x === "string") : [],
+    );
+  });
 
   return () => {
     globalThis.removeEventListener("keydown", onKey);
     stopViews();
+    stopWindows();
     engine.reset();
     for (const u of navUnregister) u();
     for (const u of unregister) u();
