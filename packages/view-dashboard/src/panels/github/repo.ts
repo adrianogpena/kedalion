@@ -1,5 +1,6 @@
 import { dashboardGithubStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
+import { icon } from "../ops/dom";
 import { ago, cfgList, chip, dot, duration, h, hint, meta, mrow, openUrl, rows } from "./dom";
 import type { NotificationItem, ReleaseItem, RepoStats, RunItem } from "./model";
 import { dataPanel } from "./panel";
@@ -80,7 +81,7 @@ export const releasesRenderer: PanelRenderer = dataPanel("github-releases", (bod
       ...items.map((r) =>
         mrow({
           name: r.name,
-          lead: "⚑",
+          lead: icon("tag"),
           attrs: { "data-release": r.id },
           meta: meta(r.tag, ago(r.publishedAt)),
           trail: [r.prerelease ? chip(S.preRelease, "warn") : r === latest ? chip(S.latest, "ok") : null],

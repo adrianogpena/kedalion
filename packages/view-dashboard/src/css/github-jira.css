@@ -9,11 +9,11 @@
 .gj-foot { padding: var(--sp-2) var(--sp-3); font-size: var(--t-xs); color: var(--fg-faint); }
 .gj-err { padding-inline: var(--sp-3); color: var(--crit); font-size: var(--t-xs); }
 .gj-track { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); }
-.gj-track input { flex: 1; min-width: 0; }
 .gj-li-act { display: flex; align-items: center; }
 .gj-li-act > .nc-mrow { flex: 1; min-width: 0; }
-.gj-tiles { display: flex; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-3); }
-.gj-tile { display: flex; flex-direction: column; min-width: 80px; padding: var(--sp-2) var(--sp-3); background: var(--s2); border-radius: var(--r-2, 6px); }
+.gj-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: var(--sp-2); padding: var(--sp-3); }
+.gj-tile { display: grid; gap: 2px; min-width: 0; padding: var(--sp-2) var(--sp-3); background: var(--s2); border-radius: var(--r-2, 6px); }
+.gj-tile b { font-size: var(--t-lg); font-variant-numeric: tabular-nums; }
 .gj-tile[data-t="crit"] b { color: var(--crit); }
 .gj-tile small { color: var(--fg-faint); }
 .gj-sec { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }

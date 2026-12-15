@@ -195,7 +195,7 @@ test("the host renders layouts, panels, gates and hands renderers update(data, s
   expect(updates.at(-1)).toEqual({ id: "demo-1", data: { rows: 3 }, state: { ok: true, fetchedAt: 9 } });
   expect(body(host, "demo-1").querySelector(".db-skel")).toBeNull();
 
-  last().message({ topic: "collectorState.nk", data: { ok: false, error: { code: "source-not-configured", message: "x" }, fetchedAt: null } });
+  last().message({ topic: "collectorState.nk", data: { ok: false, error: { code: "source-not-configured", message: "The connection is not set up." }, fetchedAt: null } });
   expect(body(host, "setup-1").textContent).toContain("not set up");
   last().message({ topic: "collectorState.dk2", data: { ok: false, error: { code: "upstream", message: "boom" }, fetchedAt: null } });
   expect(body(host, "demo-2").querySelector('[role="alert"]')?.textContent).toContain("boom");

@@ -2,6 +2,7 @@ import type { PanelConfig } from "@kedalion/contract/dashboard";
 import { dashboardCalendarMiscStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { str } from "./cfg";
+import { icon } from "../ops/dom";
 import { h, hint } from "./dom";
 
 export type Tone = "ok" | "warn" | "crit";
@@ -50,7 +51,7 @@ export function renderLinks(cfg: PanelConfig): HTMLElement {
   if (str(cfg, "layout", "list") === "tiles") {
     root.append(h("div", { class: "cm-tilegrid" }, ...items.map((x) => linkNode(x, "cm-linktile", [h("b", {}, x.label), h("small", { class: "cm-faint cm-trunc" }, bare(x.url))]))));
   } else {
-    root.append(h("ul", { class: "cm-rows" }, ...items.map((x) => h("li", {}, linkNode(x, "cm-row cm-link", [h("span", { class: "cm-main cm-trunc" }, x.label), h("span", { class: "cm-end cm-faint cm-trunc" }, bare(x.url))])))));
+    root.append(h("ul", { class: "cm-rows" }, ...items.map((x) => h("li", {}, linkNode(x, "cm-row cm-link", [icon("link"), h("span", { class: "cm-main cm-trunc" }, x.label), h("span", { class: "cm-end cm-faint cm-trunc" }, bare(x.url))])))));
   }
   return root;
 }

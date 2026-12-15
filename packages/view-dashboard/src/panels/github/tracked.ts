@@ -1,6 +1,8 @@
 import { dashboardGithubStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
-import { chip, dot, errText, h, hint, meta, mrow, openUrl, rows } from "./dom";
+import { icon } from "../ops/dom";
+import { trackDialog } from "../tickets/dialogs";
+import { chip, dot, h, hint, meta, mrow, openUrl, rows } from "./dom";
 import type { TrackedPr } from "./model";
 import { dataPanel } from "./panel";
 
@@ -15,26 +17,9 @@ const CHECK: Record<TrackedPr["checks"]["state"], [string, string]> = {
 
 export const trackedRenderer: PanelRenderer = dataPanel("github-tracked", (body, data: { items?: TrackedPr[] }, ctx) => {
   const items = data.items ?? [];
-  const input = h("input", { type: "text", class: "nc-input", placeholder: S.trackPlaceholder, "data-track-input": "" });
-  const err = h("span", { class: "gj-err", role: "alert" });
-  const submit = async (): Promise<void> => {
-    const ref = input.value.trim();
-    if (!ref) return;
-    try {
-      await ctx.act("track", { ref });
-      input.value = "";
-      err.textContent = "";
-      await ctx.refresh();
-    } catch (e) {
-      err.textContent = errText(e, S.trackFailed);
-    }
-  };
-  const add = h("button", { type: "button", class: "nc-btn", "data-size": "sm", "data-track": "" }, S.trackAdd);
-  add.addEventListener("click", () => void submit());
-  input.addEventListener("keydown", (ev) => {
-    if ((ev as KeyboardEvent).key === "Enter") void submit();
-  });
-  body.append(h("div", { class: "gj-track" }, input, add, h("span", { class: "gj-faint" }, S.trackedCount(items.length, MAX_TRACKED))), err);
+  const add = h("button", { type: "button", class: "nc-btn", "data-size": "sm", "data-track": "" }, icon("plus"), S.trackAdd);
+  add.addEventListener("click", () => trackDialog((action, payload) => ctx.act(action, payload), () => void ctx.refresh()));
+  body.append(h("div", { class: "gj-track" }, add, h("span", { class: "gj-faint" }, S.trackedCount(items.length, MAX_TRACKED))));
 
   if (!items.length) {
     body.append(hint(S.emptyTracked, S.emptyTrackedHint));

@@ -1,7 +1,11 @@
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
+
 const SPECIAL: Record<string, string> = { github: "GitHub", prs: "PRs", pr: "PR", rss: "RSS", url: "URL", json: "JSON", jira: "Jira", fx: "FX" };
 
-/** Default title of a kind: its id in words (the catalog titles live in the English file, P4c). */
+/** Default title of a kind: the catalog title, else its id in words. */
 export function kindTitle(id: string): string {
+  const catalog = S.kinds[id]?.[0];
+  if (catalog) return catalog;
   const words = id.split("-").map((w) => SPECIAL[w] ?? w);
   const text = words.join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);

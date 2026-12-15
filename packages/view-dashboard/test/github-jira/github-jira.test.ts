@@ -149,8 +149,9 @@ test("github-tracked track and untrack call the actions with their payloads", as
   const { body, calls } = mount("github-tracked", {}, { items: [tracked] });
   expect(body.textContent).toContain("Audit log export");
   expect(body.textContent).toContain("Ready");
-  (body.querySelector("[data-track-input]") as HTMLInputElement).value = " acme/core-api#7 ";
   (body.querySelector("[data-track]") as HTMLElement).click();
+  (document.getElementById("tr-in") as HTMLInputElement).value = " acme/core-api#7 ";
+  (document.querySelector("[data-ok]") as HTMLElement).click();
   await waitFor(() => calls.acts.length === 1);
   expect(calls.acts[0]).toEqual({ action: "track", payload: { ref: "acme/core-api#7" }, source: undefined });
   await waitFor(() => calls.refreshes === 1);

@@ -331,7 +331,7 @@ export class Panel {
     const { data, state } = this;
     this.updateSub();
     if (state && !state.ok) {
-      if (notConfigured(state)) return this.blocked(this.setUpGate());
+      if (notConfigured(state)) return this.blocked(this.setUpGate(state.error.message));
       if (data === undefined) {
         const note = el("p", "nc-host-note", { role: "alert" });
         note.append(icon("alert"), el("span", "", {}, state.error.message || S.sourceFailed));
@@ -385,11 +385,13 @@ export class Panel {
     this.gate.hidden = false;
   }
 
-  private setUpGate(): HTMLElement {
+  private setUpGate(message = ""): HTMLElement {
     const hasForm = (this.kind?.fields.length ?? 0) > 0;
+    const connection = !message || /^The (connection|GitHub CLI)\b/.test(message);
+    const toForm = hasForm && !connection;
     const b = el("button", "nc-btn", { type: "button", "data-variant": "primary" }, S.setUp);
-    b.addEventListener("click", () => (hasForm ? this.hooks.openConfig(this) : this.hooks.openSettings()));
-    return this.hintBlock(S.notSetUp, hasForm ? S.notSetUpHint : S.notSetUpSettings, b);
+    b.addEventListener("click", () => (toForm ? this.hooks.openConfig(this) : this.hooks.openSettings()));
+    return this.hintBlock(connection ? message || S.notSetUp : message, toForm ? S.notSetUpHint : S.notSetUpSettings, b);
   }
 
   private wanted(): boolean {
