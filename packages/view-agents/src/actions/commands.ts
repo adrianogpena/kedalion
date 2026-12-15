@@ -52,6 +52,15 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
   add("copyId", S.cmdCopyId, "copyId");
   add("newSession", S.cmdNewSession, "newSession", ["N"]);
 
+  const newFolder: KeyCommand = {
+    id: "agents.newFolder",
+    title: S.cmdNewFolder,
+    scope: "agents",
+    keys: ["G"],
+    focus: LIST_FOCUS,
+    run: () => actions.run("newFolder", []),
+  };
+  off.push(registerCommand(newFolder));
   off.push(
     registerCommand({
       id: "agents.trash",

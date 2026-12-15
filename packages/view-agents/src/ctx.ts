@@ -48,11 +48,14 @@ export interface AgentsCtx {
   ui: Signal<AgentsUiState>;
   /** Moves the pane focus to `t`. */
   open(t: PaneTarget): void;
+  /** Leaves the skills page for the pane it was opened from (none = empty pane). */
+  back(): void;
 }
 
 /** A ctx over `store` (default: a new store). `call`/`search` are the real api functions; tests replace them on the returned object. */
 export function createCtx(store: AgentsStore = createAgentsStore()): AgentsCtx {
   const focus = signal<PaneTarget | null>(null);
+  let returnTo: PaneTarget | null = null;
   return {
     store,
     call,
@@ -60,6 +63,15 @@ export function createCtx(store: AgentsStore = createAgentsStore()): AgentsCtx {
     selection: signal<string[]>([]),
     focus,
     ui: signal<AgentsUiState>(defaultUiState()),
-    open: (t) => focus.set(t),
+    open: (t) => {
+      const cur = focus.get();
+      if (t.kind === "skills" && cur && cur.kind !== "skills") returnTo = cur;
+      focus.set(t);
+    },
+    back: () => {
+      const t = returnTo;
+      returnTo = null;
+      focus.set(t);
+    },
   };
 }

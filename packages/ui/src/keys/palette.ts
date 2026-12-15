@@ -1,3 +1,4 @@
+import { openFolder } from "../settings-pages/info";
 import { saveSetting, setting } from "../core/config";
 import { commands, views } from "../core/registry";
 import { rpc, type RouteShape } from "../core/rpc";
@@ -106,6 +107,13 @@ export function buildItems(state: PaletteState): PaletteItem[] {
     label: S.openConfigFile,
     keywords: ["config", "settings", "file"],
     run: () => rpc<ConfigOpenFile>("config.openFile", {}),
+  });
+  items.push({
+    id: "app:logs",
+    group: S.groupApp,
+    label: S.openLogs,
+    keywords: ["log", "logs", "folder"],
+    run: () => openFolder("logs").catch((e) => notify.errorBar("palette.logs", e instanceof Error ? e.message : String(e))),
   });
   if (!inPopout && state.native) {
     items.push({

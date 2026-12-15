@@ -4,6 +4,21 @@ import { harness, session } from "./fixtures";
 
 const labels = (h: ReturnType<typeof harness>, id: string): string[] => sessionActions(h.ctx).menuFor([id]).map((m) => m.id);
 
+describe("new folder", () => {
+  test("creates a folder with the typed name", async () => {
+    const h = harness([]);
+    const res = await sessionActions(h.ctx, { promptText: async () => "  Work " }).run("newFolder", []);
+    expect(res.ok).toBe(true);
+    expect(h.patches).toEqual([{ op: "folderCreate", name: "Work" }]);
+  });
+
+  test("a cancelled prompt creates nothing", async () => {
+    const h = harness([]);
+    await sessionActions(h.ctx, { promptText: async () => null }).run("newFolder", []);
+    expect(h.patches).toEqual([]);
+  });
+});
+
 describe("menuFor per status", () => {
   test("a stopped session offers start and delete, not stop", () => {
     const h = harness([session({ id: "a", status: "stopped" })]);
@@ -60,7 +75,7 @@ describe("menuFor per status", () => {
   test("project row offers new session and remove", () => {
     const h = harness([]);
     const ids = sessionActions(h.ctx).menuFor(["project:p1"]).map((m) => m.id);
-    expect(ids).toEqual(["newSession", "removeProject"]);
+    expect(ids).toEqual(["newSession", "newFolder", "removeProject"]);
   });
 });
 

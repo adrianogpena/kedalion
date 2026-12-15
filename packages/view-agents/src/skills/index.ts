@@ -164,7 +164,7 @@ export function mountSkillsPage(el: HTMLElement, ctx: AgentsCtx, opts: SkillsPag
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-sk]");
     if (!b) return;
     const a = b.dataset.sk;
-    if (a === "back") (opts.onBack ?? (() => ctx.focus.set(null)))();
+    if (a === "back") (opts.onBack ?? (() => ctx.back()))();
     else if (a === "retry") void fetchAll();
     else if (a === "toggle") {
       const k = b.dataset.key!;

@@ -340,6 +340,10 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       }
       const target = ids[0] === undefined ? undefined : parseRowId(ids[0]);
       if (action === "newSession") return await newSession(ids);
+      if (action === "newFolder") {
+        const text = await prompt(S.newFolderTitle, "");
+        return text === null || !text.trim() ? silent() : await tree({ op: "folderCreate", name: text.trim() });
+      }
       if (action === "removeProject") return target?.kind === "project" ? await removeProject(target) : refuse(S.selectProject);
       if (action === "moveToFolder") {
         if (target?.kind !== "project") return refuse(S.selectProject);
@@ -404,12 +408,13 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       const folders = ctx.store.tree.get()?.folders ?? [];
       return [
         item("newSession", S.menuNewSession),
+        item("newFolder", S.menuNewFolder, { hint: "G" }),
         ...folders.map((f) => item("moveToFolder", S.menuMoveTo(f.name), {}, f.id)),
         ...(folders.some((f) => f.items.includes(first.node)) ? [item("moveToFolder", S.menuNoFolder, {}, "")] : []),
         item("removeProject", S.menuRemoveProject, { danger: true }),
       ];
     }
-    if (first.kind === "folder") return [item("renameFolder", S.menuRenameFolder, { hint: "E" }), item("deleteFolder", S.menuDeleteFolder, { danger: true })];
+    if (first.kind === "folder") return [item("newFolder", S.menuNewFolder, { hint: "G" }), item("renameFolder", S.menuRenameFolder, { hint: "E" }), item("deleteFolder", S.menuDeleteFolder, { danger: true })];
 
     const list = ids.map((id) => byId(id)).filter((s): s is AgentSessionView => s !== undefined);
     if (list.length > 1) {

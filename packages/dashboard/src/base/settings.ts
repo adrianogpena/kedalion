@@ -45,7 +45,7 @@ export function dashboardSettings(): GroupShape {
           label: "Repositories (owner/name) that keep approvals across pushes",
           default: d.github.keepApprovalsRepos,
         }),
-        policyCheckPattern: setting(z.string(), { label: "Approval-policy check pattern (regex)", default: d.github.policyCheckPattern }),
+        policyCheckPattern: setting(z.string().refine(validRegex, "Not a valid regular expression"), { label: "Approval-policy check pattern (regex)", default: d.github.policyCheckPattern }),
       }).prefault({}),
       tickets: settingsGroup("tickets", {
         columns: setting(columnsSchema(), { label: "Board columns", default: d.tickets.columns }),
@@ -55,7 +55,7 @@ export function dashboardSettings(): GroupShape {
           merged: setting(z.string(), { label: "Column when merged (empty = off)", default: d.tickets.autoMoveColumns.merged }),
         }).prefault({}),
         jiraStatusMap: setting(z.record(z.string(), z.string()), { label: "Jira status to board column", default: d.tickets.jiraStatusMap }),
-        referencePattern: setting(z.string(), { label: "Reference pattern (regex, one capture group)", default: d.tickets.referencePattern }),
+        referencePattern: setting(z.string().refine(validRegex, "Not a valid regular expression"), { label: "Reference pattern (regex, one capture group)", default: d.tickets.referencePattern }),
         referenceLabel: setting(z.string(), { label: "Reference label", default: d.tickets.referenceLabel }),
       }).prefault({}),
       endpoints: settingsGroup("endpoints", {
