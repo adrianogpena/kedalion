@@ -7,6 +7,16 @@ import type { Projects } from "../types";
 
 const MAX_NAME = 80;
 
+/** Browse first, then creates the project: named as typed in the dialog's name field, else after the folder. */
+export async function addProjectByBrowsing(ask: Pick<Ask, "file">, projects: Pick<Projects, "create">): Promise<Project | undefined> {
+  let name = "";
+  const path = await ask.file({ mode: "folder", purpose: "project-folder", title: S.pickTitle, nameLabel: S.pickNameOptional, onProjectName: (n) => (name = n) });
+  if (!path) return undefined;
+  name = name.trim() || (path.split(/[\\/]/).filter(Boolean).at(-1) ?? "");
+  if (!name || name.length > MAX_NAME) throw new Error(S.badName);
+  return projects.create(name, path);
+}
+
 /** Resolves the saved project, or undefined when cancelled. */
 export function projectForm(doc: Document, ask: Pick<Ask, "file">, projects: Pick<Projects, "create" | "update">, project?: Project): Promise<Project | undefined> {
   const dlg = doc.createElement("dialog");
@@ -43,7 +53,7 @@ export function projectForm(doc: Document, ask: Pick<Ask, "file">, projects: Pic
     };
 
     async function browse(): Promise<void> {
-      const path = await ask.file({ mode: "folder", purpose: "project-folder", title: S.pickTitle, start: pathInput.value || undefined });
+      const path = await ask.file({ mode: "folder", purpose: "project-folder", title: S.pickTitle, nameLabel: S.pickNameOptional, start: pathInput.value || undefined });
       if (!path) return;
       pathInput.value = path;
       if (!nameInput.value.trim()) nameInput.value = path.split(/[\\/]/).filter(Boolean).at(-1) ?? "";

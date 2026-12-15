@@ -4,6 +4,7 @@ import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { AgentsCtx } from "../ctx";
 import { agentsActionsStrings as S } from "@kedalion/strings";
 import { go } from "../../../ui/src/core/router";
+import { pickAndAddProject } from "../tree/add-project";
 import { pickChoice } from "./prompt";
 import { sessionActions } from "./session";
 
@@ -94,6 +95,15 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
     run: () => actions.run("newFolder", []),
   };
   off.push(registerCommand(newFolder));
+  const addProject: KeyCommand = {
+    id: "agents.addProject",
+    title: S.cmdAddProject,
+    scope: "agents",
+    keys: ["P"],
+    focus: LIST_FOCUS,
+    run: () => pickAndAddProject(ctx),
+  };
+  off.push(registerCommand(addProject));
   const moveToFolder: KeyCommand = {
     id: "agents.moveToFolder",
     title: S.cmdMoveToFolder,

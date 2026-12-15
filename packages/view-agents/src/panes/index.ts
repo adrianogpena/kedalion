@@ -78,7 +78,7 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
   };
 
   const addProject = async (): Promise<void> => {
-    const path = await ask.file({ mode: "folder", title: S.addProjectTitle });
+    const path = await ask.file({ mode: "folder", title: S.addProjectTitle, nameLabel: S.projectNameOptional });
     if (!path) return;
     try {
       const r = await ctx.call("projects.add", { path });

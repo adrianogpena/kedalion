@@ -186,6 +186,7 @@ export const DIALOG_STAT_BATCH = 200;
 export const PICK_TTL_MS = 10 * 60_000;
 export const PICK_MAX = 20;
 export const RECENTS_MAX = 10;
+export const PINNED_MAX = 50;
 export const DRIVE_TIMEOUT_MS = 500;
 
 export interface DialogEntry {
@@ -210,10 +211,13 @@ export interface Dialog {
     drives: string[];
     places: { id: string; name: string; path: string }[];
     recents: string[];
+    pinned: string[];
   }>;
   list(path: string): Promise<{ path: string; parent: string | null; entries: DialogEntry[]; truncated: boolean }>;
   stat(path: string): Promise<{ exists: boolean; kind?: "dir" | "file" }>;
   mkdir(parent: string, name: string): Promise<{ path: string }>;
+  /** Adds or removes a folder in the dialog's pinned places. */
+  pin(path: string, pinned: boolean): void;
   commit(mode: "open" | "save" | "folder", path: string, purpose?: string): void;
   /** One-shot picks: the first route that takes a path consumes it. */
   takeOpened(path: string): boolean;
@@ -254,6 +258,14 @@ export function createDialog(opts: DialogOptions): Dialog {
     try {
       const v = JSON.parse(kv("recents") ?? "[]") as unknown;
       return Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const pinnedList = (): string[] => {
+    try {
+      const v = JSON.parse(kv("pinned") ?? "[]") as unknown;
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
     } catch {
       return [];
     }
@@ -302,7 +314,7 @@ export function createDialog(opts: DialogOptions): Dialog {
         const p = join(home, name);
         if (await isDir(p)) places.push({ id, name, path: p });
       }
-      return { start, drives: await drives(), places, recents: recents() };
+      return { start, drives: await drives(), places, recents: recents(), pinned: pinnedList() };
     },
     async list(path) {
       needAbsolute(path);
@@ -363,6 +375,11 @@ export function createDialog(opts: DialogOptions): Dialog {
         throw fsError(e);
       }
       return { path };
+    },
+    pin(path, pinned) {
+      needAbsolute(path);
+      const rest = pinnedList().filter((p) => p !== path);
+      setKv("pinned", JSON.stringify((pinned ? [...rest, path] : rest).slice(-PINNED_MAX)));
     },
     commit(mode, path, purpose) {
       needAbsolute(path);

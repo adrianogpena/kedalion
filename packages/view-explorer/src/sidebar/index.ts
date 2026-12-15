@@ -11,7 +11,7 @@ import { createFrame } from "./frame";
 import { pickTree, secondTree, shownTrees, treesWithout } from "./model";
 import { createPane, type TreePane } from "./pane";
 import { openPicker } from "./picker";
-import { projectForm } from "./project-form";
+import { addProjectByBrowsing, projectForm } from "./project-form";
 import { splitBox } from "./split";
 import "./sidebar.css";
 
@@ -157,8 +157,15 @@ export function mountSidebar(host: HTMLElement, work: HTMLElement, state: Explor
   const waits = new Set<() => void>();
 
   async function addProject(slot = active): Promise<void> {
-    const project = await projectForm(doc, deps.ask, state.projects);
+    let project: Project | undefined;
+    try {
+      project = await addProjectByBrowsing(deps.ask, state.projects);
+    } catch (e) {
+      deps.notify.errorBar(ERROR_KEY, e instanceof Error ? e.message : String(e));
+      return;
+    }
     if (!project || dead) return;
+    deps.notify.errorBar(ERROR_KEY, undefined);
     whenListed(project.id, () => ui.patch({ trees: pickTree(shown(), slot, project.id), collapsed: false }));
     deps.notify.notice(S.added(project.name));
   }

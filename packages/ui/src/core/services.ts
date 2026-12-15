@@ -27,6 +27,10 @@ export type FileOptions = {
   purpose?: string;
   start?: string;
   title?: string;
+  /** Label of the name field in folder mode (default "Folder name (optional)"). */
+  nameLabel?: string;
+  /** Folder mode: the name field is a free project name, not a sub-folder; the typed name (or the folder name) is passed here when a folder is chosen. */
+  onProjectName?(name: string): void;
   /** Default file name in save mode; its base name is selected. */
   name?: string;
   filters?: FileFilter[];

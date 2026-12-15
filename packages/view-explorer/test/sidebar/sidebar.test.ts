@@ -161,11 +161,8 @@ describe("sidebar projects", () => {
     expect(t.host.querySelector(".nc-empty")!.textContent).toContain("No projects");
 
     await t.click(t.host.querySelector<HTMLElement>(".nc-empty button")!);
-    await t.click(t.$$('[data-act="browse"]')[0]);
-    expect(t.asked[0]).toMatchObject({ mode: "folder", purpose: "project-folder" });
-    expect(t.$$<HTMLInputElement>("#ex-pf-name")[0]!.value).toBe("site");
-    t.$$("dialog form")[0]!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await settle();
+    expect(t.asked[0]).toMatchObject({ mode: "folder", purpose: "project-folder" });
 
     expect(t.sent("projects.create")).toEqual([{ name: "site", path: "C:/work/site" }]);
     expect(t.$$("dialog")).toHaveLength(0);
@@ -173,26 +170,14 @@ describe("sidebar projects", () => {
     expect(t.notices).toEqual(["Added project site"]);
   });
 
-  test("the form asks for a folder and shows a refusal", async () => {
+  test("adding browses first and shows a refusal", async () => {
     const t = await setup({ folder: "C:/x", fail: { "projects.create": "The path must be an existing folder." } });
     await t.act("pick");
     await t.item("Add project");
-    const submit = async () => {
-      t.$$("dialog form")[0]!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-      await settle();
-    };
-    const error = () => t.$$("dialog .nc-field-error")[0]!.textContent;
-    await submit();
-    expect(error()).toBe("The name must have 1 to 80 characters.");
-    await t.type(t.$$<HTMLInputElement>("#ex-pf-name")[0]!, "X");
-    await submit();
-    expect(error()).toBe("Choose the folder with Browse.");
-    expect(t.sent("projects.create")).toEqual([]);
-    await t.click(t.$$('[data-act="browse"]')[0]);
-    await submit();
-    expect(error()).toBe("The path must be an existing folder.");
-    await t.click(t.$$('[data-act="cancel"]')[0]);
+    await settle();
     expect(t.$$("dialog")).toHaveLength(0);
+    expect(t.sent("projects.create")).toEqual([{ name: "x", path: "C:/x" }]);
+    expect(t.errors).toEqual(["The path must be an existing folder."]);
     expect(t.shown()).toEqual(["Proj p1"]);
   });
 

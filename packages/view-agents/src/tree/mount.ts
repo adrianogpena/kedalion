@@ -8,6 +8,7 @@ import { effect, signal, type Signal } from "../../../ui/src/core/signal";
 import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { agentsPanesStrings as P, agentsTreeStrings as S } from "@kedalion/strings";
+import { addProjectAt } from "./add-project";
 import { buildRows, dropPatches, statusKey, statusLabel, statusTip, type StatusKey, type TreeProject, type TreeRow, type TreeSessionRow } from "./model";
 
 export interface TreeOptions {
@@ -123,16 +124,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
   };
 
   const addProject = async (path: string): Promise<void> => {
-    try {
-      const r = await ctx.call("projects.add", { path });
-      if ("error" in r && r.error) errorBar(S.addProjectFailed);
-      else {
-        errorBar(undefined);
-        window.dispatchEvent(new Event(PROJECTS_CHANGED));
-      }
-    } catch {
-      errorBar(S.addProjectFailed);
-    }
+    await addProjectAt(ctx, path);
   };
 
   const emptyBlock = (noAccount: boolean): HTMLElement => {
@@ -316,7 +308,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     }
     if (t.closest("[data-add-project]")) {
       e.stopImmediatePropagation();
-      void ask.file({ mode: "folder", title: P.addProjectTitle }).then((path) => (path ? addProject(path) : undefined));
+      void ask.file({ mode: "folder", title: P.addProjectTitle, nameLabel: P.projectNameOptional }).then((path) => (path ? addProject(path) : undefined));
       return;
     }
     const sg = t.closest<HTMLElement>("[data-suggest]");

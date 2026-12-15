@@ -134,6 +134,11 @@ export const dialogCommitRoute = route({
   input: z.strictObject({ mode: z.enum(["open", "save", "folder"]), path: z.string(), purpose: z.string().optional() }),
   output: z.strictObject({ ok: z.literal(true) }),
 });
+export const dialogPinRoute = route({
+  id: "dialog.pin",
+  input: z.strictObject({ path: z.string(), pinned: z.boolean() }),
+  output: z.strictObject({ ok: z.literal(true) }),
+});
 export const linkOpenExternalRoute = route({
   id: "link.openExternal",
   input: z.strictObject({ url: z.string() }),
@@ -164,6 +169,7 @@ configReloadRoute,
   dialogStatRoute,
   dialogMkdirRoute,
   dialogCommitRoute,
+  dialogPinRoute,
   linkOpenExternalRoute,
   ...projectsRouteDefs,
 ] as const;
@@ -352,6 +358,13 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
       def: dialogCommitRoute,
       handler: (i: { mode: "open" | "save" | "folder"; path: string; purpose?: string }) => {
         ctx.stores.dialog.commit(i.mode, i.path, i.purpose);
+        return ok();
+      },
+    },
+    {
+      def: dialogPinRoute,
+      handler: (i: { path: string; pinned: boolean }) => {
+        ctx.stores.dialog.pin(i.path, i.pinned);
         return ok();
       },
     },

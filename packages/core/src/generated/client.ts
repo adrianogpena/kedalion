@@ -232,6 +232,7 @@ export const routeIds = [
   "dialog.commit",
   "dialog.list",
   "dialog.mkdir",
+  "dialog.pin",
   "dialog.places",
   "dialog.stat",
   "explorer.journal.delete",

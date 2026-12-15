@@ -4,8 +4,9 @@ import { saveSetting, setting } from "../../../ui/src/core/config";
 import { effect, signal } from "../../../ui/src/core/signal";
 import { onTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx } from "../ctx";
-import { agentsSidebarStrings as S } from "@kedalion/strings";
+import { agentsPanesStrings as PS, agentsSidebarStrings as S } from "@kedalion/strings";
 
+import { pickAndAddProject } from "../tree/add-project";
 import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
 import { goNextWaiting, multiSelect } from "./commands";
@@ -134,7 +135,10 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   card.append(summary, statusLine, listHost);
   const cardMenuBtn = mk("button", "nc-btn nc-scard-menu", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm", "aria-label": S.cardMenu.replace("{card}", S.sessionsCard) });
   cardMenuBtn.innerHTML = icon("more");
-  cardWrap.append(card, cardMenuBtn);
+  const addProjectBtn = mk("button", "nc-btn nc-scard-menu ag-sb-addproject", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm", title: PS.addProject, "aria-label": PS.addProject });
+  addProjectBtn.innerHTML = icon("plus");
+  addProjectBtn.addEventListener("click", () => void pickAndAddProject(ctx));
+  cardWrap.append(card, addProjectBtn, cardMenuBtn);
   const indexerBar = mk("div", "nc-banner nc-tone-crit ag-indexer-bar", { role: "alert" });
   indexerBar.hidden = true;
   const indexerText = mk("div", "nc-banner-text");

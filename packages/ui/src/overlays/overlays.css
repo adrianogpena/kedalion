@@ -8,13 +8,21 @@
   .ov-toast-bar { flex-basis: 100%; inline-size: 100%; block-size: var(--sp-1); accent-color: var(--moon); }
   .ov-files-filter { width: auto; flex: none; }
   .ov-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .ov-files-body { display: flex; gap: var(--sp-4); min-height: calc(var(--u) * 120); }
+  .ov-files { height: min(calc(var(--u) * 160), 100% - var(--sp-12)); }
+  .ov-files > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .ov-files-body { display: flex; gap: var(--sp-4); flex: 1; min-height: 0; overflow: hidden; }
+  .ov-files-body > * { min-height: 0; max-height: 100%; }
   .ov-files-side { display: flex; flex-direction: column; gap: var(--sp-1); flex: none; width: calc(var(--u) * 45); overflow: auto; }
-  .ov-files-side-head { font-size: var(--t-sm); color: var(--fg-muted); margin: var(--sp-2) 0 0; }
-  .ov-files-main { display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; min-width: 0; }
+  .ov-files-side > .nc-btn, .ov-files-pinrow > .nc-btn:first-child { display: block; flex: none; max-width: 100%; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ov-files .nc-field-error:is([hidden], :empty) { display: none; }
+  .ov-files-pinrow { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+  .ov-files-pinrow > .nc-btn:first-child { flex: 1; min-width: 0; }
+  .ov-files-pin[aria-pressed="true"], .ov-files-bar [data-act="pin"][aria-pressed="true"] { color: var(--moon); }
+  .ov-files-side-head { font-size: var(--t-sm); font-weight: 700; color: var(--fg-muted); margin: var(--sp-2) 0 0; }
+  .ov-files-main { min-height: 0; display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; min-width: 0; }
   .ov-files-bar, .ov-files-mk { display: flex; gap: var(--sp-2); }
   .ov-files-bar > input, .ov-files-mk > input { flex: 1; min-width: 0; }
-  .ov-files-list { list-style: none; margin: 0; padding: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+  .ov-files-list { min-height: 0; list-style: none; margin: 0; padding: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
   .ov-files-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); cursor: default; }
   .ov-files-row[aria-selected="true"] { background: var(--s3); }
   .ov-files-row[data-hidden] { opacity: .55; }
