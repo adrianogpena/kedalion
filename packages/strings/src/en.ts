@@ -375,7 +375,7 @@ export const uiSettingsStrings = {
   valuePlaceholder: "Value",
   itemLabel: (label: string, n: number) => `${label} ${n}`,
   configChangedBanner: "config.json changed on disk, reloaded",
-  configUnreadable: (error: string) => `config.json could not be read: ${error}. Nothing is saved until the file is fixed.`,
+  configUnreadable: (error: string) => `${error}. Nothing is saved until the file is fixed.`,
   reload: "Reload",
   saveFailed: "The setting could not be saved.",
   discardTitle: "Discard unsaved changes?",
