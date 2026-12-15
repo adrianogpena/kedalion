@@ -69,6 +69,8 @@ Packages export TypeScript source; there is no package build step. Everything is
 | `strings` | a key of `packages/strings/src/en.ts` is unused |
 | `nocturne` | `packages/nocturne/src` is inconsistent |
 
+Tooltips: an icon-only button (no visible text) needs an `aria-label`; `mountLabelTooltips` (`packages/ui/src/core/tooltips.ts`) copies it to `title`. One with no label or title logs `tooltip: icon-only control has no aria-label or title` as a console error (the same check, `unnamedIconControls`, is unit-tested).
+
 CI (`.github/workflows/ci.yml`) runs `bun install --frozen-lockfile`, `bun run typecheck`, `bun test` and `bun start --smoke` on Windows and macOS.
 
 Tests use `bun:test`. A test that mounts Nocturne elements loads them first (see `packages/view-browser/test/elements.ts`). Tests delete only their own `mkdtemp` folders.

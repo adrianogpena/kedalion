@@ -3166,6 +3166,7 @@ export const explorerSidebarStrings = {
   collapseAll: "Collapse all",
   expandAll: "Expand all",
   goToFile: "Go to the open file",
+  switchProject: "Switch project",
   more: "More actions",
   search: "Search in files",
   refresh: "Refresh",

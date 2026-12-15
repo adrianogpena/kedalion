@@ -51,7 +51,7 @@ export function createPane(host: HTMLElement, state: ExplorerState, actions: Pan
   const root = doc.createElement("section");
   root.className = "ex-tree";
   root.innerHTML = String(html`<div class="ex-tree-head">
-      <button class="ex-pick" type="button" data-act="pick" aria-haspopup="menu" aria-expanded="false">${icon("folder")}<span class="nc-trunc"></span>${icon("chevron-down")}</button>
+      <button class="ex-pick" type="button" data-act="pick" aria-label="${S.switchProject}" aria-haspopup="menu" aria-expanded="false">${icon("folder")}<span class="nc-trunc"></span>${icon("chevron-down")}</button>
       ${button("newfile", "file-plus", S.newFile)}${button("collapse", "collapse-all", S.collapseAll)}${button("goto", "target", S.goToFile)}${button("more", "more", S.more, html`aria-haspopup="menu"`)}
     </div>
     <div class="ex-find" role="search" hidden>

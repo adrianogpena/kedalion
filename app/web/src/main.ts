@@ -8,6 +8,7 @@ import { schema } from "../../../packages/ui/src/core/config";
 import { startSession, rpc } from "../../../packages/ui/src/core/rpc";
 import { route } from "../../../packages/ui/src/core/router";
 import { connect, popout } from "../../../packages/ui/src/core/socket";
+import { mountLabelTooltips } from "../../../packages/ui/src/core/tooltips";
 import { mountKeys } from "../../../packages/ui/src/keys";
 import { mountOverlays } from "../../../packages/ui/src/overlays";
 import { captureRunning, mountSettings } from "../../../packages/ui/src/settings";
@@ -53,6 +54,7 @@ async function boot(root: HTMLElement): Promise<void> {
   connect();
   mountOverlays(root);
   mountKeys(root);
+  mountLabelTooltips(document.body);
 
   const dev = await isDevHome();
   if (dev) watchRebuilds();
