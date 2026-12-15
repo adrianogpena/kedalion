@@ -29,9 +29,11 @@ export const snippetsPanel: PanelRenderer = {
     const label = h("input", { class: "nc-input", name: "label", maxlength: 40, placeholder: S.snippetLabel, "aria-label": S.snippetLabel, autocomplete: "off" });
     const text = h("textarea", { class: "nc-input", name: "text", maxlength: 2000, rows: 2, placeholder: S.snippetText, "aria-label": S.snippetText });
     const form = h("form", { class: "fd-form fd-form-col" }, label, text, button(S.snippetAdd, () => {}, { primary: true, type: "submit" }));
+    form.style.display = "none";
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (!label.value.trim() || !text.value.trim()) return;
+      form.style.display = "none";
       const payload = { label: label.value.trim(), text: text.value };
       label.value = text.value = "";
       void run("add", payload);
@@ -94,7 +96,13 @@ export const snippetsPanel: PanelRenderer = {
         if (isSnippets(d)) data = d;
         draw();
       },
-      headerActions: () => [{ id: "sn-new", label: S.snippetLabel, icon: "plus", run: () => label.focus() }],
+      headerActions: () => [
+        { id: "sn-new", label: S.snippetLabel, icon: "plus", run: () => {
+            form.style.display = form.style.display === "none" ? "" : "none";
+            if (form.style.display === "") label.focus();
+          },
+        },
+      ],
       destroy: () => body.replaceChildren(),
     };
   },

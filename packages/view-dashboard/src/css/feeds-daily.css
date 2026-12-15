@@ -52,12 +52,15 @@
 .fd-chip-edit .nc-input { width: 140px; }
 .fd-chips > .fd-chip, .fd-chips > .nc-btn { cursor: pointer; }
 .fd-chips > div.fd-chip { display: inline-flex; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-2); }
-.fd-chip.is-spoken { color: var(--fg-faint); }
+.fd-chip.is-spoken { color: var(--fg-faint); text-decoration: line-through; }
+.fd-chips > div.fd-chip .fd-x { display: none; }
+.fd-chips > div.fd-chip:hover .fd-x, .fd-chips > div.fd-chip:focus-within .fd-x { display: inline; }
 .fd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-faint); }
 .fd-dot[data-ok] { background: var(--ok); }
 .fd-x { background: none; border: 0; color: var(--fg-faint); cursor: pointer; padding: 0 var(--sp-1); font: inherit; }
 .fd-x:hover { color: var(--fg); }
 
+.db-content:has(> .fd-scratch) { height: 100%; }
 .fd-scratch { display: flex; flex-direction: column; height: 100%; }
 .fd-edit { flex: 1; border: 0; border-radius: 0; resize: none; }
 .fd-clock { display: grid; justify-items: center; gap: var(--sp-3); padding: var(--sp-4); }

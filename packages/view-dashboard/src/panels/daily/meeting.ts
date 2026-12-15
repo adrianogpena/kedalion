@@ -29,6 +29,7 @@ export const meetingPanel: PanelRenderer = {
     }, note.show);
 
     const form = h("form", { class: "fd-form" });
+    form.style.display = "none";
     const input = h("input", { class: "nc-input", name: "name", maxlength: 60, placeholder: S.meetingAddPlaceholder, "aria-label": S.meetingAddPlaceholder, autocomplete: "off" });
     form.append(input, button(S.meetingAdd, () => {}, { primary: true, type: "submit" }), button(S.meetingReset, () => void run("reset", {}), { title: S.meetingResetTitle }));
     form.addEventListener("submit", (e) => {
@@ -36,6 +37,7 @@ export const meetingPanel: PanelRenderer = {
       const name = input.value.trim();
       if (!name) return;
       input.value = "";
+      form.style.display = "none";
       void run("add", { name });
     });
 
@@ -98,7 +100,11 @@ export const meetingPanel: PanelRenderer = {
         draw();
       },
       headerActions: () => [
-        { id: "mt-new", label: S.meetingAddPlaceholder, icon: "plus", run: () => input.focus() },
+        { id: "mt-new", label: S.meetingAddPlaceholder, icon: "plus", run: () => {
+            form.style.display = form.style.display === "none" ? "" : "none";
+            if (form.style.display === "") input.focus();
+          },
+        },
         { id: "mt-reset", label: S.meetingResetTitle, icon: "refresh", run: () => void run("reset", {}) },
       ],
       menu: () => [{ id: "mt-reset", label: S.meetingReset, run: () => void run("reset", {}) }],

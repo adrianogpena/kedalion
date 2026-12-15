@@ -1,5 +1,6 @@
 import { dashboardFeedsDailyStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
+import { icon } from "../ops/dom";
 import { button, h, pad2 } from "../feeds/dom";
 import { DEFAULT_FOCUS, deps, type FocusState } from "./clock";
 
@@ -60,6 +61,7 @@ export const focusPanel: PanelRenderer = {
       } else {
         const go = button(left > 0 && left < state.total ? S.focusResume : S.focusStart, start, { primary: true });
         go.setAttribute("data-act", "ft-start");
+        go.prepend(icon("play"));
         buttons.push(go);
       }
       if (left < state.total) {
