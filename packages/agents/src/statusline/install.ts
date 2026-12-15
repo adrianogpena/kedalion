@@ -207,6 +207,7 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
 
     async fixUp(): Promise<void> {
       try {
+        if (!deps.register && !sameDir(deps.home, defaultHome, platform)) return;
         const state = await loadStateForWrite();
         if (!state) return;
         const launcher = writeStatuslineFiles(dir, deps.execPath, platform);
