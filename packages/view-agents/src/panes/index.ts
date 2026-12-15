@@ -137,7 +137,7 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
     };
     switch (t.kind) {
       case "project":
-        return mountInto(key, (box) => mountProject(box, ctx, parts, t.key));
+        return mountInto(key, (box) => mountProject(box, ctx, t.key));
       case "folder":
         return mountInto(key, (box) => mountFolder(box, ctx, t.id));
       case "skills":

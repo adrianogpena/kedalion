@@ -27,7 +27,15 @@
   margin: 0 12px 8px;
 }
 .ag-trbar {
-  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-4);
+  border-block-end: 1px solid var(--line);
+}
+.ag-sinfo {
+  margin: var(--sp-4) var(--sp-4) 0;
+  flex: none;
 }
 .ag-grow {
   flex: 1;
@@ -55,18 +63,30 @@
   margin: 0;
   padding: 0;
 }
+.ag-sumhead .nc-badge {
+  margin-inline-start: auto;
+}
+.ag-meta {
+  display: flex;
+  gap: var(--sp-3);
+  margin-block: var(--sp-2);
+}
 .ag-sline {
   display: flex;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-2);
   padding: 6px 8px;
   background: none;
   border: 0;
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+.ag-sline small {
+  margin-inline-start: auto;
+  color: var(--fg-faint);
+  white-space: nowrap;
 }
 .ag-sline:hover {
   background: var(--nc-hover, rgb(128 128 128 / 0.12));

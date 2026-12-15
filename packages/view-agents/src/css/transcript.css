@@ -1,11 +1,8 @@
 @layer nc.components {
-  .ag-transcript { height: 100%; overflow: auto; }
+  .ag-transcript { height: 100%; overflow: auto; padding-inline: max(var(--sp-4), calc((100% - 80ch) / 2)); }
   .ag-transcript .ag-empty { margin: 0; color: var(--fg-faint); font-size: var(--t-sm); }
-  .ag-transcript[data-mode="compact"] .nc-turn-row,
-  .ag-transcript[data-mode="compact"] .ag-st { grid-template-columns: minmax(0, 1fr); }
-  .ag-transcript[data-mode="compact"] .nc-turn-who { display: none; }
-  .ag-transcript[data-mode="compact"] .nc-turn-tools { margin-inline-start: var(--sp-4); }
-  .ag-transcript[data-mode="compact"] .nc-turn-tools li > .ag-tool { margin-inline-start: 0; }
+  .ag-transcript .nc-turn-tools li > .ag-tool { margin-inline-start: 0; border: 0; }
+  .ag-transcript .nc-turn-tools li > .ag-tool > summary { padding-inline: 0; }
 
   .ag-transcript .ag-md { min-width: 0; overflow-wrap: anywhere; }
   .ag-transcript .ag-md > :first-child { margin-block-start: 0; }

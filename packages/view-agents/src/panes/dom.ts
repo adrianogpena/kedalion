@@ -13,6 +13,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, a
 
 export interface BtnSpec {
   label: string;
+  icon?: string;
   variant?: "primary" | "danger" | "quiet";
   title?: string;
   disabled?: boolean;
@@ -22,6 +23,7 @@ export interface BtnSpec {
 
 export function button(spec: BtnSpec): HTMLButtonElement {
   const b = h("button", "nc-btn", { type: "button", "data-size": "sm", "data-variant": spec.variant, "data-a": spec.act, title: spec.title, disabled: spec.disabled }, spec.label);
+  if (spec.icon) b.prepend(icon(spec.icon));
   b.addEventListener("click", () => spec.onClick());
   return b;
 }
@@ -38,4 +40,10 @@ export function emptyState(title: string, text: string, extra?: HTMLElement): HT
   box.append(h("h3", undefined, undefined, title), h("p", undefined, undefined, text));
   if (extra) box.append(extra);
   return box;
+}
+
+export function icon(name: string): SVGElement {
+  const wrap = document.createElement("span");
+  wrap.innerHTML = `<svg class="nc-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  return wrap.firstElementChild as SVGElement;
 }

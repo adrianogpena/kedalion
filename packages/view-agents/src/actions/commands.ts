@@ -3,6 +3,8 @@ import { notify } from "../../../ui/src/core/services";
 import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { AgentsCtx } from "../ctx";
 import { agentsActionsStrings as S } from "@kedalion/strings";
+import { go } from "../../../ui/src/core/router";
+import { pickChoice } from "./prompt";
 import { sessionActions } from "./session";
 
 /** The data-focus-scope the sidebar list must carry for the single-letter keys to fire. */
@@ -51,6 +53,37 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
   add("copyResponse", S.cmdCopyResponse, "copyResponse", ["C"]);
   add("copyId", S.cmdCopyId, "copyId");
   add("newSession", S.cmdNewSession, "newSession", ["N"]);
+
+  const MANAGE = "\u0000manage";
+  const pickAccount = async (): Promise<void> => {
+    try {
+      const { accounts, active } = await ctx.call("accounts.list", {});
+      const choices = accounts.map((a) => ({
+        value: a.dir,
+        label: [a.id === active ? "\u2713" : "\u2003", a.email ?? a.label, a.email ? null : S.notLoggedIn, a.isDefault ? S.defaultAccount : null].filter(Boolean).join(" "),
+      }));
+      choices.push({ value: MANAGE, label: S.manageAccounts });
+      const chosen = await pickChoice(S.pickAccount, choices, Math.max(0, accounts.findIndex((a) => a.id === active)));
+      if (chosen === null) return;
+      if (chosen === MANAGE) return go("settings", { page: "agents.accounts" });
+      const a = accounts.find((x) => x.dir === chosen);
+      if (!a || a.id === active) return;
+      const r = await ctx.call("accounts.setActive", { dir: a.dir });
+      if (r.ok) notify.notice(S.newSessionsAs(a.email ?? a.label));
+      else notify.errorBar("agents.accountPicker", S.accountFailed);
+    } catch {
+      notify.errorBar("agents.accountPicker", S.accountFailed);
+    }
+  };
+  off.push(
+    registerCommand({
+      id: "agents.accountPicker",
+      title: S.cmdAccountPicker,
+      scope: "agents",
+      keys: ["F4"],
+      run: () => pickAccount(),
+    } satisfies KeyCommand),
+  );
 
   const newFolder: KeyCommand = {
     id: "agents.newFolder",

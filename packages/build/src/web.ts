@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { BunPlugin } from "bun";
 
 /** Source folders whose change rebuilds the web bundle in `bun run dev`. */
-export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src", "packages/view-dashboard/src"];
+export const WEB_SOURCES = ["app/web", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/nocturne/src", "packages/view-dashboard/src", "packages/view-agents/src", "packages/view-browser/src", "packages/view-explorer/src", "packages/strings/src", "packages/contract/src"];
 
 export interface WebBuildResult {
   ok: boolean;

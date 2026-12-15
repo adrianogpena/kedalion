@@ -12,28 +12,28 @@
 .ag-tree .ag-ctxbar[data-tone="warn"] i{background:var(--warn)}
 .ag-tree .ag-ctxbar[data-tone="crit"] i{background:var(--crit)}
 .ag-tree .nc-tree-row[data-checked]{background:var(--veil-select)}
-.ag-tree .si-s{position:relative;flex:none;inline-size:16px;block-size:16px;display:grid;place-items:center;margin-inline-end:4px}
-.ag-tree .si-s > *{grid-area:1/1}
-.ag-tree .si-c-work{--c:#a78bfa}
-:root[data-theme="paper"] .ag-tree .si-c-work{--c:#7c4ddb}
-.ag-tree .si-c-info{--c:var(--info)}
-.ag-tree .si-c-warn{--c:var(--warn)}
-.ag-tree .si-c-ok{--c:var(--ok)}
-.ag-tree .si-c-crit{--c:var(--crit)}
-.ag-tree .si-c-idle{--c:var(--fg-faint)}
-.ag-tree .si-c-stop{--c:var(--fg-faint);opacity:.55}
-.ag-tree .si-d{inline-size:8px;block-size:8px;border-radius:50%;background:var(--c);position:relative}
-.ag-tree .si-ring{inline-size:8px;block-size:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c);position:relative}
-.ag-tree .si-arc{position:absolute;inset:-1px;border-radius:50%;border:1.8px solid transparent;border-top-color:var(--c);animation:ag-si-sp 1s linear infinite}
-.ag-tree .si-dia{inline-size:7px;block-size:7px;background:var(--c);transform:rotate(45deg);border-radius:1.5px;position:relative}
-.ag-tree .si-ping::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c);animation:ag-si-pg 1.2s ease-out infinite}
-.ag-tree .si-o3{position:absolute;inset:0;animation:ag-si-sp 2s linear infinite}
-.ag-tree .si-o3::before,.ag-tree .si-o3::after{content:"";position:absolute;inline-size:3px;block-size:3px;border-radius:50%;background:var(--c);left:50%;top:0;margin-left:-1.5px}
-.ag-tree .si-o3::after{top:auto;bottom:0}
-.ag-tree .si-glyph{font:700 11px/1 var(--font-mono);color:var(--c)}
+:is(.ag-tree, .ag-summary) .si-s{position:relative;flex:none;inline-size:16px;block-size:16px;display:grid;place-items:center;margin-inline-end:4px}
+:is(.ag-tree, .ag-summary) .si-s > *{grid-area:1/1}
+:is(.ag-tree, .ag-summary) .si-c-work{--c:#a78bfa}
+:root[data-theme="paper"] :is(.ag-tree, .ag-summary) .si-c-work{--c:#7c4ddb}
+:is(.ag-tree, .ag-summary) .si-c-info{--c:var(--info)}
+:is(.ag-tree, .ag-summary) .si-c-warn{--c:var(--warn)}
+:is(.ag-tree, .ag-summary) .si-c-ok{--c:var(--ok)}
+:is(.ag-tree, .ag-summary) .si-c-crit{--c:var(--crit)}
+:is(.ag-tree, .ag-summary) .si-c-idle{--c:var(--fg-faint)}
+:is(.ag-tree, .ag-summary) .si-c-stop{--c:var(--fg-faint);opacity:.55}
+:is(.ag-tree, .ag-summary) .si-d{inline-size:8px;block-size:8px;border-radius:50%;background:var(--c);position:relative}
+:is(.ag-tree, .ag-summary) .si-ring{inline-size:8px;block-size:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c);position:relative}
+:is(.ag-tree, .ag-summary) .si-arc{position:absolute;inset:-1px;border-radius:50%;border:1.8px solid transparent;border-top-color:var(--c);animation:ag-si-sp 1s linear infinite}
+:is(.ag-tree, .ag-summary) .si-dia{inline-size:7px;block-size:7px;background:var(--c);transform:rotate(45deg);border-radius:1.5px;position:relative}
+:is(.ag-tree, .ag-summary) .si-ping::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c);animation:ag-si-pg 1.2s ease-out infinite}
+:is(.ag-tree, .ag-summary) .si-o3{position:absolute;inset:0;animation:ag-si-sp 2s linear infinite}
+:is(.ag-tree, .ag-summary) .si-o3::before,:is(.ag-tree, .ag-summary) .si-o3::after{content:"";position:absolute;inline-size:3px;block-size:3px;border-radius:50%;background:var(--c);left:50%;top:0;margin-left:-1.5px}
+:is(.ag-tree, .ag-summary) .si-o3::after{top:auto;bottom:0}
+:is(.ag-tree, .ag-summary) .si-glyph{font:700 11px/1 var(--font-mono);color:var(--c)}
 @keyframes ag-si-sp{to{transform:rotate(360deg)}}
 @keyframes ag-si-pg{from{transform:scale(1);opacity:.7}to{transform:scale(2.1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.ag-tree .si-arc,.ag-tree .si-o3,.ag-tree .si-ping::after{animation:none}}
+@media (prefers-reduced-motion:reduce){:is(.ag-tree, .ag-summary) .si-arc,:is(.ag-tree, .ag-summary) .si-o3,:is(.ag-tree, .ag-summary) .si-ping::after{animation:none}}
 .ag-tree .nc-tree-row{padding-inline-start:calc(var(--sp-2) + var(--d,0) * var(--sp-2))}
 .ag-tree .nc-tree-row > .nc-tree-chev:empty{display:none}
 .ag-tree .nc-tree-row .si-s{margin-inline-start:-2px}

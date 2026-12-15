@@ -65,6 +65,10 @@ export function mountTranscript(el: HTMLElement, opts: TranscriptOptions): Trans
   more.type = "button";
   more.dataset.size = "sm";
   more.dataset.variant = "quiet";
+  const up = document.createElement("span");
+  up.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-arrow-up"/></svg>';
+  const moreText = document.createElement("span");
+  more.append(up.firstElementChild as Element, moreText);
   bar.append(more);
 
   const empty = document.createElement("p");
@@ -105,7 +109,7 @@ export function mountTranscript(el: HTMLElement, opts: TranscriptOptions): Trans
     }
     const hidden = from;
     bar.hidden = follow || hidden === 0;
-    more.textContent = S.loadEarlier(hidden);
+    moreText.textContent = S.loadEarlier(hidden);
     empty.hidden = turns.length > 0;
     empty.textContent = failed ? S.loadFailed : S.empty;
     root.dataset.mode = mode;

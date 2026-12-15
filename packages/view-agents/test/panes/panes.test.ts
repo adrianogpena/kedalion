@@ -175,7 +175,7 @@ describe("mountPane", () => {
     expect(t.ran).toEqual(["start:abc-123", "copyId:abc-123"]);
     await tick();
     expect(t.calls.filter((c) => c.name === "trace")).toEqual([{ name: "trace", input: { sessionId: "abc-123" } }]);
-    expect(t.el.querySelector(".ag-transcript")!.getAttribute("data-mode")).toBe("full");
+    expect(t.el.querySelector(".ag-transcript")!.getAttribute("data-mode")).toBe("compact");
     t.dispose();
   });
 
@@ -203,14 +203,13 @@ describe("mountPane", () => {
     t.dispose();
   });
 
-  test("project pane lists its sessions and starts a new one; a click opens the session", async () => {
+  test("project pane lists its sessions; a click opens the session", async () => {
     const t = setup([session("s1"), session("s2", { project: "/other" })]);
     t.focus.set({ kind: "project", key: "/p" });
     await tick();
     expect(t.el.querySelector("h2")!.textContent).toBe("Proj");
     expect(t.el.querySelectorAll(".ag-sline").length).toBe(1);
-    btn(t.el, "newSession")!.click();
-    expect(t.ran).toEqual(["newSession:project:/p"]);
+    expect(btn(t.el, "newSession")).toBeNull();
     t.el.querySelector<HTMLButtonElement>(".ag-sline")!.click();
     expect(t.focus.get()).toEqual({ kind: "session", id: "s1" });
     t.dispose();

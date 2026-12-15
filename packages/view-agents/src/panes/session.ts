@@ -5,9 +5,10 @@ import { agentsPanesStrings as S } from "@kedalion/strings";
 
 import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
-import { button, h } from "./dom";
-import { createHead, gitBadge } from "./head";
-import { relTime, shortCwd } from "./model";
+import { setting } from "../../../ui/src/core/config";
+import { badge, button, h, icon } from "./dom";
+import { createHead } from "./head";
+import { gitText, relTime, shortCwd, statusLabel, statusTone } from "./model";
 import type { Pane, PaneParts, SessionPaneEnv, TerminalLike, TerminalOptionsLike } from "./types";
 
 const ERROR_KEY = "agents.pane";
@@ -171,53 +172,68 @@ export function mountFollow(el: HTMLElement, env: SessionPaneEnv): Pane {
   };
 }
 
-/** Stopped: session info box above the full transcript. */
+/** Stopped: session card (title, status, meta, id, Start) above the transcript with its Compact/Full chips. */
 export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
   const { ctx, parts, id } = env;
-  const head = createHead(ctx, parts, id);
-  const info = h("section", "nc-sinfo", { "aria-label": S.headLabel });
+  const info = h("section", "nc-sinfo ag-sinfo", { "aria-label": S.headLabel });
   const body = h("div", "ag-pane-body");
-  el.append(head.el, info, body);
+  el.append(info);
 
   let mode: Mode = sessionMode(id);
   const transcript: TranscriptHandle = mountTranscript(body, { ctx, sessionId: id, mode });
   const reveal = revealWhenReady(transcript, id);
 
-  const toggle = h("div", "nc-seg ag-trbar", { role: "radiogroup", "aria-label": S.transcriptLabel });
+  const toggle = h("div", "ag-trbar");
+  const chips = h("div", "nc-chips", { role: "group", "aria-label": S.transcriptLabel });
+  const chipOf = new Map<Mode, HTMLButtonElement>();
+  const setPressed = (): void => {
+    for (const [m, b] of chipOf) b.setAttribute("aria-pressed", String(m === mode));
+  };
   for (const m of ["compact", "full"] as const) {
-    const label = h("label");
-    const input = h("input", undefined, { type: "radio", name: `tv-${id}`, value: m, "data-tv": true });
-    input.checked = mode === m;
-    input.addEventListener("change", () => {
+    const chip = h("button", "nc-chip", { type: "button", "data-tv": m }, m === "full" ? S.full : S.compact);
+    chip.addEventListener("click", () => {
       mode = m;
       setSessionMode(id, m);
       transcript.setMode(m);
+      setPressed();
     });
-    label.append(input, document.createTextNode(` ${m === "full" ? S.full : S.compact}`));
-    toggle.append(label);
+    chipOf.set(m, chip);
+    chips.append(chip);
   }
-  body.before(toggle);
+  setPressed();
+  toggle.append(h("span", "nc-label", undefined, S.transcriptLabel), chips);
+  el.append(toggle, body);
 
   const paint = (): void => {
     const s = env.session();
-    head.update(s, [], { git: false });
     reveal();
     info.replaceChildren();
     if (!s) return;
+    const t = statusTone(s);
+    const headRow = h("div", "nc-shead");
+    const title = h("h2", "nc-shead-title", { title: S.rename }, s.displayName);
+    title.addEventListener("dblclick", () => run(parts, id, "rename"));
+    headRow.append(title, badge(statusLabel(s), t.variant, t.tone));
     const meta = h("p", "nc-sinfo-meta");
-    meta.append(h("span", undefined, undefined, S.ago(relTime(s.updatedAt))));
-    if (s.cwd) meta.append(h("span", undefined, { title: s.cwd }, shortCwd(s.cwd)));
-    const g = gitBadge(ctx, s);
-    if (g) meta.append(g);
+    const item = (name: string, text: string, title?: string): HTMLElement => {
+      const span = h("span", undefined, { title });
+      span.append(icon(name), document.createTextNode(text));
+      return span;
+    };
+    meta.append(item("clock", S.ago(relTime(s.updatedAt))));
+    if (s.cwd) meta.append(item("folder", shortCwd(s.cwd), s.cwd));
+    const g = gitText(s.cwd ? ctx.store.git.get()[s.cwd] : null);
+    if (g && setting<boolean | undefined>("agents.gitStatus") !== false) meta.append(item("branch", g, S.gitTitle));
     if (typeof s.exitCode === "number" && s.exitCode !== 0) meta.append(h("span", "nc-sinfo-fail", undefined, S.exitCodeShort(s.exitCode)));
     if (s.foreign === true) meta.append(h("span", undefined, undefined, S.account(s.account)));
     const row = h("div", "nc-sinfo-id");
-    const copy = h("button", "nc-btn", { type: "button", "data-icon": true, "data-size": "sm", "data-variant": "quiet", "data-a": "copyId", title: S.copyId, "aria-label": S.copyId }, "⧉");
+    const copy = h("button", "nc-btn", { type: "button", "data-icon": true, "data-size": "sm", "data-variant": "quiet", "data-a": "copyId", title: S.copyId, "aria-label": S.copyId });
+    copy.append(icon("copy"));
     copy.addEventListener("click", () => run(parts, id, "copyId"));
-    row.append(h("code", undefined, undefined, s.id), copy, h("span", "ag-grow"));
-    row.append(button({ label: S.start, variant: "primary", title: S.startTitle, act: "start", onClick: () => run(parts, id, "start") }));
-    row.append(button({ label: S.trajectory, title: S.trajectoryTitle, act: "trajectory", onClick: () => ctx.open({ kind: "insight", tab: "trajectory", sessionId: id }) }));
-    info.append(meta, row);
+    row.append(h("span", undefined, undefined, S.sessionWord), h("code", undefined, undefined, s.id), copy);
+    const start = h("div");
+    start.append(button({ label: S.start, icon: "play", variant: "primary", title: S.startTitle, act: "start", onClick: () => run(parts, id, "start") }));
+    info.append(headRow, meta, row, start);
   };
   paint();
 
