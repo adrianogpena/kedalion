@@ -166,9 +166,14 @@ export function createPodSource(deps?: Partial<PodSourceDeps>): DashboardSource<
     toast(c, r, config, ctx);
   }
 
-  function pick(config: PodsConfig, payload: unknown): { cluster: PodCluster; pod: string } {
+  /** `readOnly` lets another panel (Tickets) read a pod outside this panel's clusters, like the log stream does. */
+  function pick(config: PodsConfig, payload: unknown, readOnly = false): { cluster: PodCluster; pod: string } {
     const p = (payload ?? {}) as { context?: unknown; namespace?: unknown; pod?: unknown };
-    const cluster = parsePodClusters(config.clusters).find((c) => c.context === p.context && c.namespace === p.namespace);
+    let cluster: PodCluster | undefined = parsePodClusters(config.clusters).find((c) => c.context === p.context && c.namespace === p.namespace);
+    if (!cluster && readOnly) {
+      const t = validateTarget({ context: p.context, namespace: p.namespace, pod: p.pod });
+      if (t) cluster = { context: t.context, namespace: t.namespace, patterns: [] };
+    }
     if (!cluster) throw sourceError("not-configured", "The cluster is not in the panel settings.");
     if (typeof p.pod !== "string" || !NAME_RE.test(p.pod)) throw sourceError("upstream", "Invalid pod name.");
     return { cluster, pod: p.pod };
@@ -274,7 +279,7 @@ export function createPodSource(deps?: Partial<PodSourceDeps>): DashboardSource<
         }
       },
       async detail(payload, config, ctx) {
-        const { cluster, pod } = pick(config, payload);
+        const { cluster, pod } = pick(config, payload, true);
         const metrics = tolerant(read(cluster, () => kubePaths.podMetrics(cluster.namespace, pod), [], ctx, TIMEOUT_MS, true), ctx.signal);
         const events = tolerant(
           read(cluster, () => kubePaths.podEvents(cluster.namespace, pod), ["get", "events", "--field-selector", `involvedObject.name=${pod},involvedObject.kind=Pod`], ctx, TIMEOUT_MS),
@@ -295,7 +300,7 @@ export function createPodSource(deps?: Partial<PodSourceDeps>): DashboardSource<
         return { ok: true };
       },
       async describe(payload, config, ctx) {
-        const { cluster, pod } = pick(config, payload);
+        const { cluster, pod } = pick(config, payload, true);
         const opts = { context: cluster.context, namespace: cluster.namespace, signal: ctx.signal, timeout: TIMEOUT_MS };
         const [described, json, ing] = await guard(
           () =>

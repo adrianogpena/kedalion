@@ -16,7 +16,7 @@ export function podFields(): PanelField[] {
 /** One line per entry: `<context> <namespace> <pattern>[,<pattern>…]`; the same (context, namespace) merges into one cluster, in first-seen order. */
 export function parsePodClusters(text: string): PodCluster[] {
   const out: PodCluster[] = [];
-  for (const line of text.split(/\r?\n/)) {
+  for (const line of (typeof text === "string" ? text : "").split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const [context, namespace, rest = ""] = trimmed.split(/\s+/, 3);

@@ -23,14 +23,19 @@
 .ops-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; }
 .ops-sec { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }
 .ops-chips { display: flex; gap: var(--sp-2); }
-.ops-tabs { display: flex; gap: var(--sp-1); padding-inline: var(--sp-3); }
+.ops-tabs { display: flex; gap: var(--sp-1); padding-inline: var(--sp-3); border-block-end: 1px solid var(--line); }
 .ops-toolbar { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); }
 .ops-pre { margin: 0; padding: var(--sp-3); overflow: auto; font-family: var(--font-mono, monospace); font-size: var(--t-xs); white-space: pre-wrap; }
 .ops-logl[data-lvl="error"] { color: var(--crit); }
 .ops-logl[data-lvl="warn"] { color: var(--warn); }
 .ops-logl[data-lvl="debug"] { color: var(--fg-faint); }
 .ops-foot { padding: var(--sp-2) var(--sp-3); font-size: var(--t-xs); color: var(--fg-faint); }
-.ops-fold > summary { padding: var(--sp-1) var(--sp-3); cursor: pointer; }
+.ops-content:has(> .ops-fold) { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.ops-content > .ops-actions { padding-inline: 0; }
+.ops-fold { border: 1px solid var(--line); border-radius: var(--r-2, 6px); background: var(--s1, transparent); overflow: hidden; }
+.ops-fold > summary { padding: var(--sp-1) var(--sp-3); cursor: pointer; font-weight: var(--w-strong); background: var(--s2); }
+.ops-fold-body { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2) 0; }
+.ops-fold-body > :not(.ops-row) { padding-inline: var(--sp-3); }
 .ops-link { background: none; border: 0; padding: 0; color: var(--info); cursor: pointer; }
 .ops-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .ops-table th, .ops-table td { padding: var(--sp-1) var(--sp-2); text-align: start; white-space: nowrap; border-block-end: 1px solid var(--line); }

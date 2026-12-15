@@ -194,8 +194,15 @@ describe("pods source", () => {
     const src = createPodSource(fakes(() => ({})).deps);
     const ctx = createTestSourceCtx();
     const cfg = config("dev apps api");
-    await expect(src.actions!.detail!({ context: "x", namespace: "apps", pod: "api-1" }, cfg, ctx)).rejects.toMatchObject({ message: "The cluster is not in the panel settings." });
+    await expect(src.actions!.restart!({ context: "x", namespace: "apps", pod: "api-1" }, cfg, ctx)).rejects.toMatchObject({ message: "The cluster is not in the panel settings." });
     await expect(src.actions!.detail!({ context: "dev", namespace: "apps", pod: "Bad Name" }, cfg, ctx)).rejects.toMatchObject({ message: "Invalid pod name." });
+  });
+
+  test("detail reads a pod of a cluster the panel does not list, with no clusters setting", async () => {
+    const src = createPodSource(fakes(() => ({})).deps);
+    const ctx = createTestSourceCtx();
+    const r = (await src.actions!.detail!({ context: "x", namespace: "apps", pod: "api-1" }, {} as never, ctx)) as { overview?: unknown };
+    expect(r.overview).toBeDefined();
   });
 
   test("restart deletes the pod without asking again", async () => {

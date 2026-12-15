@@ -290,7 +290,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
     }
     grid.hidden = l.items.length === 0;
     emptyEl.hidden = l.items.length > 0;
-    countEl.textContent = S.panelCount(l.items.length) + (cols < COLS ? S.editWide : "");
+    countEl.textContent = cols < COLS ? S.editWide : "";
     addBtn.disabled = emptyAdd.disabled = l.items.length >= MAX_ITEMS;
     addBtn.title = l.items.length >= MAX_ITEMS ? S.layoutFull : "";
   }

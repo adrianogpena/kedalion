@@ -34,7 +34,7 @@ interface Overview {
 
 function fold(title: string, ...kids: (Node | string)[]): HTMLElement {
   const d = h("details", { class: "ops-fold", open: "" }, h("summary", {}, title));
-  d.append(...kids);
+  d.append(h("div", { class: "ops-fold-body" }, ...kids));
   return d;
 }
 
