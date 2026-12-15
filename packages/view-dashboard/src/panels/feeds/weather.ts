@@ -51,7 +51,17 @@ export function wmoKey(code: number): string {
 const sunny = (code: number): boolean => code <= 2;
 const wmoText = (code: number): string => S.wmo[wmoKey(code)] ?? S.wmo.unknown!;
 const deg = (v: number, units: string): string => `${Math.round(v)}${units === "imperial" ? "°F" : "°C"}`;
-const glyph = (code: number, isDay = true): HTMLElement => h("span", { class: "fd-wx", "data-k": sunny(code) ? (isDay ? "sun" : "moon") : "cloud", "aria-hidden": "true" });
+const svgIcon = (name: string): SVGElement => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "nc-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+};
+const glyph = (code: number, isDay = true): SVGElement => svgIcon(sunny(code) ? (isDay ? "sun" : "moon") : "cloud");
 
 const isWeather = (v: unknown): v is WeatherData => isObj(v) && typeof v.found === "boolean" && Array.isArray(v.hourly) && Array.isArray(v.daily);
 

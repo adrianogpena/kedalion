@@ -1,6 +1,6 @@
 import { dashboardOpsStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelHandle, PanelRenderer, SourceState } from "../../types";
-import { button, chip, clear, dot, h, hint } from "./dom";
+import { button, chip, clear, dot, h, hint, icon } from "./dom";
 import { restartPod } from "./pods-actions";
 import { buildSections, loadPodsLast, parseEntries, savePodsLast, type PodItem, type PodsPanelData } from "./pods-model";
 import type { PodSideArg } from "./pod-side";
@@ -132,12 +132,13 @@ export const podsRenderer: PanelRenderer = {
       for (const s of sections) {
         const st = data?.clusters.find((c) => c.context === s.context && c.namespace === s.namespace);
         const sec = h("section", { class: "ops-section", "data-cluster": s.key });
-        sec.append(h("h4", { class: "ops-sec-head" }, s.key, !st && data ? h("span", { class: "nc-spin" }) : false));
+        sec.append(h("h4", { class: "ops-sec-head" }, icon("box"), s.key, !st && data ? h("span", { class: "nc-spin" }) : false));
         if (st?.error) {
           sec.append(
             h(
               "p",
-              { class: "nc-host-note", "data-cerr": s.key, "data-tone": "warn" },
+              { class: "nc-host-note", "data-cerr": s.key, role: "alert" },
+              icon(st.error.login ? "lock" : "alert"),
               h("span", {}, (st.error.login ? S.podsLoginRequired : "") + st.error.message),
             ),
           );

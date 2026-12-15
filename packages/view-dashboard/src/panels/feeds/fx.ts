@@ -3,6 +3,17 @@ import { dashboardFeedsDailyStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelRenderer, SideRenderer } from "../../types";
 import { cfgNum, cfgStr, h, hint, isObj } from "./dom";
 
+const iconBtn = (name: string): SVGElement => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "nc-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+};
+
 export interface FxSeries {
   base: string;
   quote: string;
@@ -73,9 +84,9 @@ export function renderFx(cfg: PanelConfig, data: unknown, actions: FxActions): H
   const base = cfgStr(cfg, "base", "USD");
   const quote = cfgStr(cfg, "quote");
   const days = cfgNum(cfg, "days", 30);
-  const sw = h("button", { type: "button", class: "nc-btn", "data-size": "sm", "data-act": "fx-switch", title: S.fxSwitch, "aria-label": S.fxSwitch }, "⇄");
+  const sw = h("button", { type: "button", class: "nc-btn", "data-icon": "", "data-size": "sm", "data-act": "fx-switch", title: S.fxSwitch, "aria-label": S.fxSwitch }, iconBtn("sort"));
   sw.addEventListener("click", actions.switchPair);
-  const hist = h("button", { type: "button", class: "nc-btn", "data-size": "sm", "data-act": "fx-history", title: S.fxHistory, "aria-label": S.fxHistory }, "◷");
+  const hist = h("button", { type: "button", class: "nc-btn", "data-icon": "", "data-size": "sm", "data-act": "fx-history", title: S.fxHistory, "aria-label": S.fxHistory }, iconBtn("clock"));
   hist.addEventListener("click", actions.openHistory);
   const head = h("div", { class: "fd-toolbar" }, h("span", { class: "fd-muted" }, S.fxPair(base, quote)), h("span", { class: "fd-end" }, sw, hist));
   const root = h("div", {}, head);

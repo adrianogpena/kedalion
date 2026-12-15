@@ -27,6 +27,17 @@ export function button(label: string, attrs: Record<string, string>, onClick: (e
 
 export const errText = (e: unknown, fallback: string): string => (e instanceof Error && e.message ? e.message : fallback);
 
+export function icon(name: string): SVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "nc-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", `#i-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 export const clear = (el: Element): void => {
   while (el.firstChild) el.removeChild(el.firstChild);
 };
