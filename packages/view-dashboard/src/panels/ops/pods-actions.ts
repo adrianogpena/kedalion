@@ -1,5 +1,5 @@
 import { ask, notify } from "../../../../ui/src/core/services";
-import { opsStrings as S } from "../../strings/ops";
+import { dashboardOpsStrings as S } from "@kedalion/strings";
 import { errText } from "./dom";
 
 export interface PodRef {

@@ -7,7 +7,7 @@ import type { MenuEntry } from "../actions/menu";
 import { openMenu } from "../actions/menu-view";
 import { fileIcon, folderIcon } from "../model/icons";
 import type { PaneHeader } from "../panes";
-import { navStrings as S } from "../strings/nav";
+import { explorerNavStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Route, Tab } from "../types";
 import "./nav.css";
 

@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 const root = join(import.meta.dir, "..", "..");
 const dirs = ["app/web/src", "packages/ui/src", "packages/editor/src", "packages/xterm/src", "packages/view-dashboard/src", "packages/view-browser/src", "packages/view-explorer/src"];
-const webPackages = new Set(["ui", "editor", "xterm", "nocturne", "lex", "view-dashboard", "view-browser", "view-explorer"]);
+const webPackages = new Set(["ui", "editor", "xterm", "nocturne", "lex", "strings", "view-dashboard", "view-browser", "view-explorer"]);
 const contractRuntime = new Set(["terminal-protocol", "errors"]);
 
 function walk(dir: string, out: string[]): void {

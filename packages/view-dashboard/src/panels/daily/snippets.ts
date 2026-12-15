@@ -1,5 +1,5 @@
 import { notify } from "../../../../ui/src/core/services";
-import { feedsDailyStrings as S } from "../../strings/feeds-daily";
+import { dashboardFeedsDailyStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { button, h, hint, isObj } from "../feeds/dom";
 import { actor, noticeLine } from "./act";

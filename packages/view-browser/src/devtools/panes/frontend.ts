@@ -1,6 +1,6 @@
 import type { Signal } from "../../../../ui/src/core/signal";
 import "../../css/devtools-dock.css";
-import { dockStrings as S } from "../../strings/devtools-dock";
+import { browserDockStrings as S } from "@kedalion/strings";
 import type { DevtoolsCtx } from "../types";
 
 // `BROWSER_DEVTOOLS_ASSET_PREFIX` of the contract, which web code imports for types only.

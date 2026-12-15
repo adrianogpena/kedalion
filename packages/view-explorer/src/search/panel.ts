@@ -9,7 +9,7 @@ import { baseName } from "../actions/paths";
 import { fileIcon } from "../model/icons";
 import { type Association, languageFor } from "../model/kinds";
 import type { Sidebar } from "../sidebar";
-import { searchStrings as S } from "../strings/search";
+import { explorerSearchStrings as S } from "@kedalion/strings";
 import type { ExplorerState } from "../types";
 import { markRange, parseTerms, type Terms } from "./query";
 import "./search.css";

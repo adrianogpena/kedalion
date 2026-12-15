@@ -4,7 +4,7 @@ import { html, render } from "@kedalion/nocturne/escaping.js";
 import { highlightInto } from "../../../editor/src/highlight";
 import { renderMarkdown } from "../../../editor/src/markdown";
 import { type NotebookCell, type NotebookOutput, parseNotebook } from "../model/notebook";
-import { notebookStrings as S } from "../strings/notebook";
+import { explorerNotebookStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 function output(doc: Document, out: NotebookOutput): HTMLElement {

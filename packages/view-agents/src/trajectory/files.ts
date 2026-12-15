@@ -1,6 +1,6 @@
 import { createDiff, type Diff, type DiffConfig } from "../../../editor/src/diff";
 import type { FileGit, TraceFilesReply } from "@kedalion/contract/agents";
-import { trajectoryStrings as S } from "../strings/trajectory";
+import { agentsTrajectoryStrings as S } from "@kedalion/strings";
 import { h, icon } from "./dom";
 import { type FileEntry, type FileFilter, type Step, fileKey, filesOf, filterFiles, isPrompt } from "./model";
 

@@ -1,6 +1,6 @@
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { registerRowExtras } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { browserSettingsStrings as S } from "@kedalion/strings";
 import { mountClearData } from "./clear-data";
 import type { BrowserSettingsDeps } from "./deps";
 import { mountSiteKnowledge } from "./knowledge";

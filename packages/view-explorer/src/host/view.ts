@@ -22,7 +22,7 @@ import { createXmlQueryFeature } from "../sql/xml";
 import { createExplorerState } from "../state/persist";
 import { watchTerminals } from "../terminal/watch";
 import { type UiStateIo, uiStateIo } from "../state/ui";
-import { hostStrings as S } from "../strings/host";
+import { explorerHostStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, StateDeps } from "../types";
 import { untitledAsk } from "../untitled";
 import type { Tree } from "../tree/view";

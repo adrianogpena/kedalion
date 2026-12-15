@@ -1,5 +1,5 @@
 import { approvalHook, approvalPrefix, type CustomContext, type RowExtra } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { agentsSettingsStrings as S } from "@kedalion/strings";
 
 export const AGENTS_PAGE = "agents";
 export const USAGE_PAGE = "agents.usage";

@@ -1,6 +1,6 @@
 import { renderTabs, wireTabs } from "@kedalion/nocturne/tab-strip.js";
 import type { AgentsCtx, InsightTab, PaneTarget } from "../ctx";
-import { trajectoryStrings as S } from "../strings/trajectory";
+import { agentsTrajectoryStrings as S } from "@kedalion/strings";
 import "../css/trajectory.css";
 import { h, icon } from "../trajectory/dom";
 

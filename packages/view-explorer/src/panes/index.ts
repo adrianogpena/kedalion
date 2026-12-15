@@ -23,7 +23,7 @@ import {
   selectIndex,
   splitPane,
 } from "../model/layout";
-import { panesStrings as S } from "../strings/panes";
+import { explorerPanesStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Layout, Pane, Route, Tab } from "../types";
 import { createPaneFrame, moveInto } from "./frame";
 import { tabMenu } from "./menu";

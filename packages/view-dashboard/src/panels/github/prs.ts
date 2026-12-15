@@ -1,4 +1,4 @@
-import { githubStrings as S } from "../../strings/github";
+import { dashboardGithubStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelRenderer } from "../../types";
 import { ago, cfgList, cfgStr, chip, dot, h, hint, meta, mrow, rows } from "./dom";
 import type { IssueItem, PrItem } from "./model";

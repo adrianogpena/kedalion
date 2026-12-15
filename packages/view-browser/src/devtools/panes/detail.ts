@@ -4,7 +4,7 @@ import { RpcError } from "../../../../ui/src/core/rpc";
 import type { Signal } from "../../../../ui/src/core/signal";
 import type { BrowserCtx } from "../../ctx";
 import "../../css/devtools-detail.css";
-import { detailStrings as S } from "../../strings/devtools-detail";
+import { browserDetailStrings as S } from "@kedalion/strings";
 import { copyText } from "../../toolbar/menu";
 import { toCurl } from "../curl";
 import { formatSize, formatTime, grepLines, sliceBody, splitMatches, timingPhases } from "../netview";

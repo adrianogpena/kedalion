@@ -4,7 +4,7 @@ import { rpc, type RouteShape } from "../core/rpc";
 import { go, route } from "../core/router";
 import { ask, notify } from "../core/services";
 import { connection, popout } from "../core/socket";
-import { keysStrings as S } from "../strings/keys";
+import { uiKeysStrings as S } from "@kedalion/strings";
 import { effectiveBindings } from "./bindings";
 import { filterItems, type PaletteItem } from "./score";
 

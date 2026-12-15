@@ -2,7 +2,7 @@ import type { SkillEntry, SkillState } from "@kedalion/contract/agents";
 import { config, setting } from "../../../ui/src/core/config";
 import { notify as realNotify, type Notify } from "../../../ui/src/core/services";
 import type { AgentsCtx } from "../ctx";
-import { skillsStrings as S } from "../strings/skills";
+import { agentsSkillsStrings as S } from "@kedalion/strings";
 import "../css/accounts.css";
 
 export interface SkillsPageOptions {

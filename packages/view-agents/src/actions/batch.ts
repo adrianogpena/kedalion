@@ -1,6 +1,7 @@
 import { effect } from "../../../ui/src/core/signal";
 import type { AgentsCtx } from "../ctx";
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
+
 import { parseRowId } from "./model";
 import { sessionActions } from "./session";
 

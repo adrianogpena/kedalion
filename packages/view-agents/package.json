@@ -10,6 +10,7 @@
     "@kedalion/contract": "workspace:*",
     "@kedalion/editor": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
+    "@kedalion/strings": "workspace:*",
     "@kedalion/ui": "workspace:*",
     "@kedalion/xterm": "workspace:*"
   },

@@ -1,6 +1,6 @@
 import { rpc, RpcError, type RouteShape } from "../core/rpc";
 import type { FileOptions } from "../core/services";
-import { overlaysStrings as S } from "../strings/overlays";
+import { uiOverlaysStrings as S } from "@kedalion/strings";
 import { el, icon, iconButton } from "./dom";
 
 export const FILE_CAP = 5000;

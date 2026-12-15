@@ -8,7 +8,7 @@ import { type ImportedRequest, parseCurl } from "../../../lex/src/http/parse-cur
 import { createViewer } from "../../../editor/src/viewer";
 import type { MenuEntry } from "../actions/menu";
 import { openMenu } from "../actions/menu-view";
-import { curlStrings as S } from "../strings/curl";
+import { explorerCurlStrings as S } from "@kedalion/strings";
 import type { CurlEnvVar } from "./client";
 import { references, variableInfo } from "./variables";
 

@@ -17,7 +17,7 @@ import {
   singlePane,
   tabsToClose,
 } from "../model/layout";
-import { workspaceStrings as S } from "../strings/workspace";
+import { explorerWorkspaceStrings as S } from "@kedalion/strings";
 import type { Buffers, FileRef, Layout, OpenOptions, Projects, Route, StateDeps, Tab, TextBuffer, Workspace } from "../types";
 
 const blankTab = (): Tab<Route> => newTab<Route>({ kind: "untitled", lang: "text" });

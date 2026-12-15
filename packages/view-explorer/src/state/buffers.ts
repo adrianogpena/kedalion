@@ -4,7 +4,7 @@ import { RpcError } from "../../../ui/src/core/rpc";
 import { signal } from "../../../ui/src/core/signal";
 import { kindOf, languageFor, type Association } from "../model/kinds";
 import { forSave, toEditor, utf8Size } from "../model/save-text";
-import { buffersStrings as S } from "../strings/buffers";
+import { explorerBuffersStrings as S } from "@kedalion/strings";
 import type { BufferBanner, BufferMeta, Buffers, Changes, FileRef, NameIndex, Projects, SaveResult, StateDeps, TextBuffer } from "../types";
 import { createJournalWriter, type JournalRow } from "./journal";
 

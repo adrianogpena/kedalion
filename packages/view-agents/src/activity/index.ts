@@ -2,7 +2,7 @@ import { activityBoard, activityFeed, pulseArea } from "@kedalion/nocturne/activ
 import { effect } from "../../../ui/src/core/signal";
 import { onTopic as socketOnTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx, InsightTab } from "../ctx";
-import { activityStrings as S } from "../strings/activity";
+import { agentsActivityStrings as S } from "@kedalion/strings";
 import { requestReveal } from "../trajectory";
 import "../css/activity.css";
 import { areasOf, boardOf, legsOf, freshPulses, summaryOf, type Board, type Step, type Summary } from "./model";

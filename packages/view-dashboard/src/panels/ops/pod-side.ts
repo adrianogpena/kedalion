@@ -1,4 +1,4 @@
-import { opsStrings as S } from "../../strings/ops";
+import { dashboardOpsStrings as S } from "@kedalion/strings";
 import type { SideCtx, SideRenderer } from "../../types";
 import { chip, clear, dot, errText, h, hint } from "./dom";
 import { restartPod } from "./pods-actions";

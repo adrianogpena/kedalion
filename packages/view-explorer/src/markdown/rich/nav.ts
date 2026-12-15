@@ -6,7 +6,7 @@ import { Decoration, DecorationSet, type EditorView } from "@milkdown/prose/view
 import { $prose } from "@milkdown/utils";
 import { CLICK_OFFSET, findAnchor, headingSlugs, type Heading } from "../../../../editor/src/markdown/toc";
 import { linkKind } from "../../../../editor/src/markdown/policy";
-import { markdownStrings as S } from "../../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 
 export interface DocHeading extends Heading {
   pos: number;

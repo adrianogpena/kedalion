@@ -1,7 +1,7 @@
 import type { AgentAccount, AgentsProject, BudgetPeriod, BudgetView } from "@kedalion/contract/agents";
 import { notify as realNotify, type Notify } from "../../../ui/src/core/services";
 import { call as realCall } from "../api";
-import { settingsStrings as S } from "../strings/settings";
+import { agentsSettingsStrings as S } from "@kedalion/strings";
 
 export interface BudgetsDeps {
   call: typeof realCall;

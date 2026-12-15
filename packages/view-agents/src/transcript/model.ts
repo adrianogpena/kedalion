@@ -1,5 +1,5 @@
 import type { TraceStep } from "@kedalion/contract/agents";
-import { transcriptStrings as S } from "../strings/transcript";
+import { agentsTranscriptStrings as S } from "@kedalion/strings";
 
 export type Mode = "full" | "compact";
 

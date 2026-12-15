@@ -3,7 +3,7 @@ import { type GitMarks, isIgnored } from "../model/git-marks";
 import { fileIcon, folderIcon, isGenerated } from "../model/icons";
 import { nodeId, type TreeRow } from "../model/tree";
 import type { FindResult } from "../model/find";
-import { treeStrings as S } from "../strings/tree";
+import { explorerTreeStrings as S } from "@kedalion/strings";
 
 export interface RowContext {
   rootName: string;

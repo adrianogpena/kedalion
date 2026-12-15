@@ -1,5 +1,5 @@
 import { subscribeSource } from "../../host/source";
-import { opsStrings as S } from "../../strings/ops";
+import { dashboardOpsStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelHandle, PanelRenderer, SourceState } from "../../types";
 import { button, clear, h, hint } from "../ops/dom";
 import type { TicketArg, TicketsData } from "../tickets/model";

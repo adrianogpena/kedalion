@@ -5,7 +5,7 @@ import { html } from "@kedalion/nocturne/escaping.js";
 import { effect } from "../../../ui/src/core/signal";
 import type { FileActions } from "../actions/files";
 import type { TreeDnd } from "../dnd/tree-dnd";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { explorerSidebarStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef } from "../types";
 import { createFrame } from "./frame";
 import { pickTree, secondTree, shownTrees, treesWithout } from "./model";

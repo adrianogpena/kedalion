@@ -1,7 +1,7 @@
 /** The split tree on nested `nc-split` elements. The pane elements are moved, never made again. */
 import "@kedalion/nocturne/split-panes.js";
 import { SPLIT_MIN_PX } from "../model/split";
-import { panesStrings as S } from "../strings/panes";
+import { explorerPanesStrings as S } from "@kedalion/strings";
 import type { SplitNode } from "../types";
 
 type SplitElement = HTMLElement & { set(sizes: number[]): void };

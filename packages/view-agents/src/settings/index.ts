@@ -1,7 +1,7 @@
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { setting } from "../../../ui/src/core/config";
 import { registerRowExtras } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { agentsSettingsStrings as S } from "@kedalion/strings";
 import { mountBudgets } from "./budgets";
 import { AGENTS_KEYS, AGENTS_PAGE, USAGE_KEYS, USAGE_PAGE, agentsExtras } from "./rows";
 import "../css/settings.css";

@@ -2,7 +2,7 @@
 import type { Project } from "@kedalion/contract/explorer";
 import { html } from "@kedalion/nocturne/escaping.js";
 import type { Ask } from "../../../ui/src/core/services";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { explorerSidebarStrings as S } from "@kedalion/strings";
 import type { Projects } from "../types";
 
 const MAX_NAME = 80;

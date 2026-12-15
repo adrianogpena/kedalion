@@ -5,10 +5,10 @@
 import { RpcError } from "../../../ui/src/core/rpc";
 import { effect } from "../../../ui/src/core/signal";
 import { type ConnectionStatus, createTerminal, type TerminalHandle, type TerminalSettings } from "../../../xterm/src";
-import { fill, terminalStrings } from "../../../xterm/src/strings";
+import { xtermTerminalStrings as terminalStrings, explorerTerminalTabStrings as S } from "@kedalion/strings";
+import { fill } from "../../../xterm/src/fill";
 import type { HostTabView, TabContext } from "../host/kinds";
 import { findTab, navigate } from "../model/layout";
-import { terminalTabStrings as S } from "../strings/terminal";
 import type { FileRef, Route, Workspace } from "../types";
 import { type Opened, type TerminalApi, terminalApi } from "./api";
 import { createFindBar } from "./find-bar";

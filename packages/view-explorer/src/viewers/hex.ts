@@ -1,7 +1,7 @@
 /** The first 64 KiB of a file as offset, 16 bytes in hex and their printable characters. */
 import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { viewerStrings as S } from "../strings/viewers";
+import { explorerViewerStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const HEX_LIMIT = 65536;

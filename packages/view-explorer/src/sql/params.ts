@@ -2,7 +2,7 @@
 import { openDialog } from "@kedalion/nocturne/dialog-and-stack.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import type { SqlParam } from "../../../lex/src/markers";
-import { stepsStrings as S } from "../strings/steps";
+import { explorerStepsStrings as S } from "@kedalion/strings";
 
 /** The values as typed, or undefined when cancelled. `signal` closes the dialog. */
 export async function askParams(doc: Document, params: readonly SqlParam[], initial: Record<number, string>, signal?: AbortSignal): Promise<Record<number, string> | undefined> {

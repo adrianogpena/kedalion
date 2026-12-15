@@ -4,7 +4,7 @@ import { route } from "../core/router";
 import { rpc, type RouteShape } from "../core/rpc";
 import { ask as realAsk, notify as realNotify, type Ask, type Notify } from "../core/services";
 import { icon } from "../settings/render";
-import { settingsDataStrings } from "../strings/settings-data";
+import { uiSettingsDataStrings as settingsDataStrings } from "@kedalion/strings";
 import { connectionCalls } from "./connections";
 import { messageOf } from "./info";
 

@@ -7,7 +7,7 @@ import { useDom } from "../../../ui/test/dom";
 import { CONNECTIONS_PAGE, registerDashboardSettings } from "../../src/ext/g10";
 import { AUTO_MOVE_KEY, dashboardExtras } from "../../src/settings/rows";
 import { validateConnection, emptyForm } from "../../src/settings/connections";
-import { settingsStrings as S } from "../../src/strings/settings";
+import { dashboardSettingsStrings as S } from "@kedalion/strings";
 
 useDom();
 

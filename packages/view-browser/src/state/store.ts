@@ -3,7 +3,7 @@ import type { BrowserTabInfo, ServerMsg } from "@kedalion/contract/browser-proto
 import { computed, signal, type Signal } from "../../../ui/src/core/signal";
 import { RpcError } from "../../../ui/src/core/rpc";
 import type { BrowserCall } from "../api";
-import { stateStrings } from "../strings/state";
+import { browserStateStrings as stateStrings } from "@kedalion/strings";
 import type { BrowserStream } from "./stream";
 
 export type DialogMsg = Extract<ServerMsg, { type: "dialog" }>;

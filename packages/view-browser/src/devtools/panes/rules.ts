@@ -2,7 +2,7 @@ import type { BrowserRule } from "@kedalion/contract/browser";
 import { RpcError } from "../../../../ui/src/core/rpc";
 import { effect } from "../../../../ui/src/core/signal";
 import "../../css/devtools-rules.css";
-import { rulesStrings as S } from "../../strings/devtools-rules";
+import { browserRulesStrings as S } from "@kedalion/strings";
 import type { MountPane } from "../types";
 
 const MAX_RULES = 50;

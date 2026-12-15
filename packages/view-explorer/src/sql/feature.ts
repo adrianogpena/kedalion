@@ -9,8 +9,7 @@ import { resolveMarkers, sqlMarkers, sqlParams } from "../../../lex/src/markers"
 import { splitStatements, statementAt } from "../../../lex/src/statements";
 import { go } from "../../../ui/src/core/router";
 import { baseName } from "../actions/paths";
-import { sqlStrings as S } from "../strings/sql";
-import { stepsStrings as T } from "../strings/steps";
+import { explorerSqlStrings as S, explorerStepsStrings as T } from "@kedalion/strings";
 import type { TextContext, TextFeature, TextFeatureHandle } from "../text/seams";
 import type { ExplorerState } from "../types";
 import { type SqlClient, sqlClient, type SqlConnection } from "./client";

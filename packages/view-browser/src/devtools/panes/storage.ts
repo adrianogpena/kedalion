@@ -3,7 +3,7 @@ import type { BrowserRoutes } from "@kedalion/contract/browser";
 import { RpcError } from "../../../../ui/src/core/rpc";
 import { ask } from "../../../../ui/src/core/services";
 import { createMenuHost, type MenuEntry } from "../../overlays/menu";
-import { storageStrings as S } from "../../strings/devtools-storage";
+import { browserStorageStrings as S } from "@kedalion/strings";
 import type { MountPane } from "../types";
 import { copyValue, iconButton, node, paintTable, reportFailure, textButton, watchPage } from "./cookies";
 import "../../css/devtools-storage.css";

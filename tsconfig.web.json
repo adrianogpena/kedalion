@@ -6,6 +6,7 @@
   },
   "include": [
     "app/web/src/**/*.ts",
+    "packages/strings/src/**/*.ts",
     "packages/ui/src/**/*.ts",
     "packages/editor/src/**/*.ts",
     "packages/xterm/src/**/*.ts",

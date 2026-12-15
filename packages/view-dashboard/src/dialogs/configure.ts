@@ -1,5 +1,5 @@
 import type { LayoutItem, PanelConfig, PanelKind } from "../types";
-import { dialogsStrings as S } from "../strings/dialogs";
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
 import { buildRow, validateField, visibleFields, type FormRow } from "./form";
 import { button, h, modal } from "./modal";
 

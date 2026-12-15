@@ -7,8 +7,7 @@ import { ask, notify } from "../../../ui/src/core/services";
 import { effect, signal, type Signal } from "../../../ui/src/core/signal";
 import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
-import { panesStrings as P } from "../strings/panes";
-import { treeStrings as S } from "../strings/tree";
+import { agentsPanesStrings as P, agentsTreeStrings as S } from "@kedalion/strings";
 import { buildRows, dropPatches, statusKey, statusLabel, statusTip, type StatusKey, type TreeProject, type TreeRow, type TreeSessionRow } from "./model";
 
 export interface TreeOptions {

@@ -1,5 +1,5 @@
 import { html, raw } from "@kedalion/nocturne/escaping.js";
-import { settingsStrings as S } from "../strings/settings";
+import { uiSettingsStrings as S } from "@kedalion/strings";
 import {
   draftOf,
   formatArgs,

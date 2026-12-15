@@ -1,6 +1,6 @@
 import type { AgentSessionView, AgentsTree, GitBadge } from "@kedalion/contract/agents";
 import type { PaneTarget } from "../ctx";
-import { panesStrings as S } from "../strings/panes";
+import { agentsPanesStrings as S } from "@kedalion/strings";
 
 export type SessionVariant = "live" | "follow" | "stopped";
 

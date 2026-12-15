@@ -17,8 +17,8 @@ import { registerAgentsView } from "../../../packages/view-agents/src/index";
 import { registerBrowserView } from "../../../packages/view-browser/src/index";
 import { registerDashboardView, registeredKinds } from "../../../packages/view-dashboard/src/index";
 import { registerExplorerView } from "../../../packages/view-explorer/src/index";
-import { kindTitle } from "../../../packages/view-dashboard/src/strings/host";
-import { appStrings } from "./strings";
+import { appStrings } from "@kedalion/strings";
+import { kindTitle } from "../../../packages/view-dashboard/src/kinds";
 import { flattenRailIcons } from "./views";
 
 const DEV_HOME = /[\\/]\.kedalion-dev$/;

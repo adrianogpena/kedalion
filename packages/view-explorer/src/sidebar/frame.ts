@@ -1,6 +1,6 @@
 /** The sidebar beside the tabs: side (`explorer.sidebarSide`), width (`sizes`) and the collapsed state. */
 import { SPLIT_MIN_PX } from "../model/split";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { explorerSidebarStrings as S } from "@kedalion/strings";
 import { type Pair, type SplitBox, splitBox } from "./split";
 
 const SIDEBAR_MIN_PX = 180;

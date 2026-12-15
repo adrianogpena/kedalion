@@ -6,7 +6,7 @@ import { baseName } from "../actions/paths";
 import { type Association, type FileKind, hasToggle, kindOf, previewFirst } from "../model/kinds";
 import type { TabView } from "../panes";
 import { fetchRaw } from "../state/raw";
-import { viewerStrings as S } from "../strings/viewers";
+import { explorerViewerStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Route, Tab } from "../types";
 import { fontViewer } from "./font";
 import { hexViewer } from "./hex";

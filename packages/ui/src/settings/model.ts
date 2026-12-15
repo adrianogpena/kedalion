@@ -1,5 +1,5 @@
 import type { SettingsField, SettingsSchema } from "../core/config";
-import { settingsStrings as S } from "../strings/settings";
+import { uiSettingsStrings as S } from "@kedalion/strings";
 import { pageOf, rowExtras, type Getter, type RowExtra, type RowKind } from "./row-extras";
 
 export type Rec = Record<string, unknown>;

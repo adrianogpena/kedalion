@@ -1,6 +1,6 @@
 import { html } from "@kedalion/nocturne/escaping.js";
 import { notify } from "../core/services";
-import { settingsPagesStrings as P } from "../strings/settings-pages";
+import { uiSettingsPagesStrings as P } from "@kedalion/strings";
 import { loadInfo, messageOf, openFolder, type AppInfo } from "./info";
 
 const A = P.about;

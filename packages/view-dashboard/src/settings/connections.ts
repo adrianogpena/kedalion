@@ -2,7 +2,7 @@ import { html, raw } from "@kedalion/nocturne/escaping.js";
 import type { ConnectionType, PublicConnection } from "@kedalion/contract/dashboard";
 import { ask, notify } from "../../../ui/src/core/services";
 import { api } from "../api";
-import { settingsStrings as S } from "../strings/settings";
+import { dashboardSettingsStrings as S } from "@kedalion/strings";
 
 export const MAX_CONNECTIONS = 50;
 export const DEFAULT_URL: Record<ConnectionType, string> = {

@@ -1,6 +1,6 @@
 /** Lint problems as the Problems list reads them. */
 import type { SqlLintSeverity, SqlProblem } from "../../../lex/src/lint";
-import { stepsStrings as S } from "../strings/steps";
+import { explorerStepsStrings as S } from "@kedalion/strings";
 
 /** Most severe first. */
 export const SEVERITIES: readonly SqlLintSeverity[] = ["error", "warning", "info"];

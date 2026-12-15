@@ -1,5 +1,6 @@
 import { el, icon } from "../../../ui/src/overlays/dom";
-import { PANEL_ICONS, hostStrings as S } from "../strings/host";
+import { dashboardHostStrings as S } from "@kedalion/strings";
+import { PANEL_ICONS } from "../kinds";
 
 function open(dlg: HTMLDialogElement): void {
   document.body.append(dlg);

@@ -4,7 +4,7 @@ import { registerSettingsPage } from "../core/registry";
 import { rpc, type RouteShape } from "../core/rpc";
 import { notify } from "../core/services";
 import { registerRowExtras, type CustomContext, type RowExtra } from "../settings/row-extras";
-import { settingsPagesStrings as P } from "../strings/settings-pages";
+import { uiSettingsPagesStrings as P } from "@kedalion/strings";
 import { mountAbout } from "./about";
 import { registerDataPages } from "./data";
 import { info, loadInfo, messageOf, openFolder } from "./info";

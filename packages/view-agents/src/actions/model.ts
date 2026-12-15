@@ -1,5 +1,5 @@
 import type { AgentSessionView, PrepareReply } from "@kedalion/contract/agents";
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
 
 export interface ActionMenuItem {
   id: string;

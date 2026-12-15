@@ -1,7 +1,9 @@
 import { el, icon, iconButton } from "../../../ui/src/overlays/dom";
 import { api } from "../api";
 import { panelRenderer } from "../registry";
-import { hostStrings as S, kindIcon, kindTitle } from "../strings/host";
+import { dashboardHostStrings as S } from "@kedalion/strings";
+import { kindIcon } from "../kinds";
+import { kindTitle } from "../kinds";
 import type { LayoutItem, MenuItem, PanelConfig, PanelCtx, PanelHandle, PanelKind, SourceState } from "../types";
 import type { Box } from "./grid";
 import { subscribeSource } from "./source";

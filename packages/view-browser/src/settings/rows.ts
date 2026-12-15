@@ -1,5 +1,5 @@
 import { approvalPrefix, type RowExtra } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { browserSettingsStrings as S } from "@kedalion/strings";
 import type { BrowserSettingsDeps } from "./deps";
 import { sameScopes, scopesControl, systemBrowserControl } from "./links";
 

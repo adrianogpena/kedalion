@@ -1,5 +1,5 @@
 import type { Action, ToastOptions } from "../core/services";
-import { overlaysStrings as S } from "../strings/overlays";
+import { uiOverlaysStrings as S } from "@kedalion/strings";
 import { el, hidePopover, icon, iconButton, showPopover } from "./dom";
 
 export const TOAST_MAX = 3;

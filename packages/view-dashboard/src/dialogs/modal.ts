@@ -1,4 +1,4 @@
-import { dialogsStrings as S } from "../strings/dialogs";
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
 
 export interface Modal {
   dlg: HTMLDialogElement;

@@ -1,7 +1,7 @@
 import { setting } from "../core/config";
 import { rpc, type RouteShape } from "../core/rpc";
 import { notify } from "../core/services";
-import { shellStrings as S } from "../strings/shell";
+import { uiShellStrings as S } from "@kedalion/strings";
 import { mountLinkMenu, type RoutableLink } from "./link-menu";
 
 export const SCOPE_ATTR = "data-link-scope";

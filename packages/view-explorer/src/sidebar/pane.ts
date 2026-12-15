@@ -7,7 +7,7 @@ import type { FileActions } from "../actions/files";
 import type { TreeDnd } from "../dnd/tree-dnd";
 import { MAX_FORCED_OPEN } from "../model/find";
 import { nodeId } from "../model/tree";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { explorerSidebarStrings as S } from "@kedalion/strings";
 import type { Tree } from "../tree/view";
 import type { ExplorerState } from "../types";
 import { icon } from "./picker";

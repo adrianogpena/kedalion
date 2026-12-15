@@ -1,5 +1,5 @@
 /** Inbound opens: "Open in Kedalion" and `kedalion://explorer?path=` (explorer.md L193). */
-import { hostStrings as S } from "../strings/host";
+import { explorerHostStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef } from "../types";
 
 const TICKETS_ROOT = "kedalion-tickets";

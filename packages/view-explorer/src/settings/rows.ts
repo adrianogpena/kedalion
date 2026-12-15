@@ -1,5 +1,5 @@
 import type { RowExtra } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { explorerSettingsStrings as S } from "@kedalion/strings";
 import { environmentControl, readingWidthControl, type ExplorerSettingsDeps } from "./controls";
 
 export const EXPLORER_PAGE = "explorer";

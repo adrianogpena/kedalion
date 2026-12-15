@@ -1,4 +1,4 @@
-import { ticketsStrings as S } from "../../strings/tickets";
+import { dashboardTicketsStrings as S } from "@kedalion/strings";
 import type { SideCtx, SideRenderer } from "../../types";
 import { editTicketDialog, linkPodsDialog, referenceSetting, removeDialog, type Act } from "./dialogs";
 import { ago, btn, chip, clear, errCode, errText, fold, h, loadFolds } from "./dom";

@@ -2,7 +2,7 @@ import type { AgentsTree } from "@kedalion/contract/agents";
 import { notify } from "../../../ui/src/core/services";
 import { signal, type Signal } from "../../../ui/src/core/signal";
 import type { AgentsCtx } from "../ctx";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { agentsSidebarStrings as S } from "@kedalion/strings";
 import { createSearch, type SearchController } from "./search";
 import { noFilters, type Filters } from "./filters";
 import { trackPrevious, type PreviousState } from "./navigation";

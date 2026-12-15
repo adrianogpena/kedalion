@@ -8,7 +8,7 @@ import { $prose, $view } from "@milkdown/utils";
 import { highlightLines, type Token } from "../../../../editor/src/highlight";
 import { LANGUAGE_IDS, type LanguageId, languageLabel, resolveLanguage } from "../../../../editor/src/languages";
 import { isDarkTheme, renderMermaid } from "../../../../editor/src/markdown/mermaid";
-import { markdownStrings as S } from "../../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 
 export const MAX_HIGHLIGHT = 20_000;
 export const MERMAID_SAMPLE = "graph TD; A-->B";

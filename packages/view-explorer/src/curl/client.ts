@@ -2,7 +2,7 @@
 import type { HttpRequestSpec } from "../../../lex/src/http/draft";
 import type { DiffableResponse } from "../../../lex/src/http/response-diff";
 import { rpc, RpcError, TOKEN_KEY, toError } from "../../../ui/src/core/rpc";
-import { coreStrings } from "../../../ui/src/strings/core";
+import { uiCoreStrings as coreStrings } from "@kedalion/strings";
 
 export interface CurlEnvVar {
   name: string;

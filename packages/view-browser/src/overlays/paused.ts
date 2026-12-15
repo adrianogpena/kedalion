@@ -1,6 +1,6 @@
 import { effect } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { overlaysStrings as S } from "../strings/overlays";
+import { browserOverlaysStrings as S } from "@kedalion/strings";
 
 /** The one-line bar over the page while the active tab is paused at a breakpoint. */
 export function mountPaused(ctx: BrowserCtx, host: HTMLElement): () => void {

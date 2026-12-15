@@ -1,7 +1,7 @@
 import type { AgentsTail, TraceStep } from "@kedalion/contract/agents";
 import { onTopic as socketOnTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx } from "../ctx";
-import { transcriptStrings as S } from "../strings/transcript";
+import { agentsTranscriptStrings as S } from "@kedalion/strings";
 import "../css/transcript.css";
 import { buildTurns, PAGE, setSessionMode, turnIndexOf, type Mode, type Turn } from "./model";
 import { buildTurn, type Built } from "./render";

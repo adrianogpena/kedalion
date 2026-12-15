@@ -2,7 +2,7 @@ import type { BrowserEmulation } from "@kedalion/contract/browser";
 import { RpcError } from "../../../../ui/src/core/rpc";
 import { effect } from "../../../../ui/src/core/signal";
 import "../../css/devtools-device.css";
-import { deviceStrings as S } from "../../strings/devtools-device";
+import { browserDeviceStrings as S } from "@kedalion/strings";
 import { DEVICE_PRESETS } from "../presets";
 import type { MountPane } from "../types";
 

@@ -4,7 +4,7 @@ import { RpcError } from "../../../../ui/src/core/rpc";
 import { signal, type Signal } from "../../../../ui/src/core/signal";
 import "../../css/devtools-network.css";
 import { createMenuHost } from "../../overlays/menu";
-import { networkStrings as S } from "../../strings/devtools-network";
+import { browserNetworkStrings as S } from "@kedalion/strings";
 import { copyText } from "../../toolbar/menu";
 import { countSinceMark, DEFAULT_PENDING_SECS, filterRows, formatSize, formatTime, isStuck, pendingAge, typeGroup, type NetMark } from "../netview";
 import type { DevtoolsCtx } from "../types";

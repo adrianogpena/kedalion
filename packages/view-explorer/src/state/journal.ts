@@ -1,7 +1,7 @@
 /** The recovery journal rows of the open buffers (explorer.md L343-351). */
 import type { JournalEntry } from "@kedalion/contract/explorer";
 import { utf8Size } from "../model/save-text";
-import { buffersStrings as S } from "../strings/buffers";
+import { explorerBuffersStrings as S } from "@kedalion/strings";
 import type { StateDeps } from "../types";
 
 const TICK_MS = 3000;

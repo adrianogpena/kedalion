@@ -3,7 +3,7 @@ import { views } from "../../../ui/src/core/registry";
 import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { ask } from "../../../ui/src/core/services";
 import type { CustomContext } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { browserSettingsStrings as S } from "@kedalion/strings";
 import type { BrowserSettingsDeps } from "./deps";
 
 type Scopes = Record<string, string>;

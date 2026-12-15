@@ -1,6 +1,6 @@
 import { effect } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { overlaysStrings as S } from "../strings/overlays";
+import { browserOverlaysStrings as S } from "@kedalion/strings";
 
 function text(cls: string, value: string): HTMLElement {
   const p = document.createElement("p");

@@ -3,7 +3,7 @@ import { config } from "../../src/core/config";
 import { go } from "../../src/core/router";
 import { provide } from "../../src/core/services";
 import { mountLinks } from "../../src/shell/links";
-import { shellStrings as S } from "../../src/strings/shell";
+import { uiShellStrings as S } from "@kedalion/strings";
 import { useDom } from "../dom";
 import { fakeFetch, json, restoreFetch, stubBrowser, waitFor, type Call } from "../core/fakes";
 

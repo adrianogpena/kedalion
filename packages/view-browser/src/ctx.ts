@@ -1,7 +1,7 @@
 import { RpcError } from "../../ui/src/core/rpc";
 import { notify as realNotify, type Notify } from "../../ui/src/core/services";
 import { call as realCall, type BrowserCall } from "./api";
-import { stateStrings } from "./strings/state";
+import { browserStateStrings as stateStrings } from "@kedalion/strings";
 import { createBrowserStore, type BrowserStore } from "./state/store";
 import { createStream, type BrowserStream } from "./state/stream";
 

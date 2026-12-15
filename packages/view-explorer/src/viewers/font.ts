@@ -1,6 +1,6 @@
 /** A font file: the alphabet and an editable sample text at several sizes. */
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { viewerStrings as S } from "../strings/viewers";
+import { explorerViewerStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const FONT_SIZES = [12, 16, 24, 36, 56];

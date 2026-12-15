@@ -2,7 +2,7 @@ import type { SubagentInfo, TraceFilesReply, TraceReply } from "@kedalion/contra
 import { openMenuAt } from "@kedalion/nocturne/popover-menu.js";
 import { onTopic as socketOnTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx, InsightTab } from "../ctx";
-import { trajectoryStrings as S } from "../strings/trajectory";
+import { agentsTrajectoryStrings as S } from "@kedalion/strings";
 import "../css/trajectory.css";
 import { button, h, icon, setKids } from "./dom";
 import { filesView, type FilesView } from "./files";

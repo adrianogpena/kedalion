@@ -8,7 +8,7 @@ import { mountPane, type PaneParts } from "../panes";
 import { mountSidebar, registerSidebarCommands } from "../sidebar";
 import { SIDEBAR_WIDTH, clampSidebar, type UiStateDeps } from "../sidebar/ui-state";
 import { createAgentsStore } from "../state/store";
-import { hostStrings as S } from "../strings/host";
+import { agentsHostStrings as S } from "@kedalion/strings";
 import { mountSkillsPage } from "../skills";
 import { mountUsageCard, mountUsageView, usageTab } from "../usage";
 import { activityTab } from "../activity";

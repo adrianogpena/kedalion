@@ -4,7 +4,7 @@ import { onTopic as socketOnTopic } from "../../../ui/src/core/socket";
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { ask as realAsk, notify as realNotify, type Ask, type Notify } from "../../../ui/src/core/services";
 import { call as realCall } from "../api";
-import { accountsStrings as S } from "../strings/accounts";
+import { agentsAccountsStrings as S } from "@kedalion/strings";
 import "../css/accounts.css";
 
 export const PAGE_ID = "agents.accounts";

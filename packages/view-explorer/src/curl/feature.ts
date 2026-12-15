@@ -8,7 +8,7 @@ import { parseCurl } from "../../../lex/src/http/parse-curl";
 import { saveSetting } from "../../../ui/src/core/config";
 import { go } from "../../../ui/src/core/router";
 import { effect } from "../../../ui/src/core/signal";
-import { curlStrings as S } from "../strings/curl";
+import { explorerCurlStrings as S } from "@kedalion/strings";
 import type { TextContext, TextFeature, TextFeatureHandle } from "../text/seams";
 import type { ExplorerState } from "../types";
 import { type CurlClient, curlClient, type CurlEnvironment, type CurlResponse } from "./client";

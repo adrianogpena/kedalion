@@ -1,5 +1,5 @@
 import { config } from "../../../../ui/src/core/config";
-import { ticketsStrings as S } from "../../strings/tickets";
+import { dashboardTicketsStrings as S } from "@kedalion/strings";
 import { btn, dialog, field, form, h } from "./dom";
 import { parseAliases, podId, type LinkPod, type Ticket } from "./model";
 

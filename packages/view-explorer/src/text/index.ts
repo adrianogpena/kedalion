@@ -13,7 +13,7 @@ import { type Association, languageFor } from "../model/kinds";
 import { utf8Size } from "../model/save-text";
 import type { TabView } from "../panes";
 import { splitBox, type Pair } from "../sidebar/split";
-import { textStrings as S } from "../strings/text";
+import { explorerTextStrings as S } from "@kedalion/strings";
 import type { BufferBanner, ExplorerState, FileRef, Route, Tab, TextBuffer } from "../types";
 import type { ExtensionContext, TextFeature, TextFeatureHandle, TextFile } from "./seams";
 import "./text.css";

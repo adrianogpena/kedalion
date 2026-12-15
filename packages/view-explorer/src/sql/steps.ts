@@ -3,7 +3,7 @@ import { html, render } from "@kedalion/nocturne/escaping.js";
 import { type SqlLintSeverity, type SqlProblem, sqlLint } from "../../../lex/src/lint";
 import { type SqlParam, sqlParams } from "../../../lex/src/markers";
 import { type SqlOutline, type SqlStep, sqlOutline } from "../../../lex/src/outline";
-import { stepsStrings as S } from "../strings/steps";
+import { explorerStepsStrings as S } from "@kedalion/strings";
 import { mountGraph, statementTitle } from "./graph";
 import { bySeverity, lineOf, lineStarts, problemMessage, SEVERITIES, TONES, worstSeverity } from "./problems";
 

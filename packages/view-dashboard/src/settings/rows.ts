@@ -1,6 +1,6 @@
 import { html, raw } from "@kedalion/nocturne/escaping.js";
 import type { CustomContext, RowExtra } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { dashboardSettingsStrings as S } from "@kedalion/strings";
 
 const RULES = ["openPr", "readyToMerge", "merged"] as const;
 export type AutoMoveRule = (typeof RULES)[number];

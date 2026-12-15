@@ -1,5 +1,5 @@
 import type { ErrorKind } from "@kedalion/contract";
-import { coreStrings } from "../strings/core";
+import { uiCoreStrings as coreStrings } from "@kedalion/strings";
 import { connection, sleep, timing } from "./internal";
 
 /** The part of a contract `RouteDef` the client types need; a real def satisfies it. */

@@ -1,6 +1,6 @@
 /** The outline rail: a tick per heading, following the scroll box (explorer.md, Markdown). */
 import { activeHeading, CLICK_OFFSET, type Heading, SPY_OFFSET, tickWidth } from "../../../editor/src/markdown/toc";
-import { markdownStrings as S } from "../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 
 export interface OutlineHeading extends Heading {
   el: HTMLElement;

@@ -1,5 +1,5 @@
 import type { PanelConfig } from "@kedalion/contract/dashboard";
-import { calendarMiscStrings as S } from "../../strings/calendar-misc";
+import { dashboardCalendarMiscStrings as S } from "@kedalion/strings";
 import type { PanelHandle, PanelRenderer } from "../../types";
 import { bool, num, str } from "../misc/cfg";
 import { button, h, hint } from "../misc/dom";

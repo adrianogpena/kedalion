@@ -1,4 +1,4 @@
-import { githubStrings as S } from "../../strings/github";
+import { dashboardGithubStrings as S } from "@kedalion/strings";
 import type { SideCtx, SideRenderer } from "../../types";
 import { ago, chip, clear, copyText, dot, errText, h, openUrl } from "./dom";
 import type { IssueSideArg, PrExtra, PrItem, PrSideArg } from "./model";
@@ -64,7 +64,7 @@ function rcTab(extra: PrExtra): HTMLElement[] {
     ? h(
         "table",
         { class: "gj-table" },
-        h("thead", {}, h("tr", {}, h("th", {}, S.side.module), h("th", {}, "Build"), h("th", {}, "Version"), h("th", {}, "Steps"), h("th", {}, S.side.warnings))),
+        h("thead", {}, h("tr", {}, h("th", {}, S.side.module), h("th", {}, S.side.build), h("th", {}, S.side.version), h("th", {}, S.side.steps), h("th", {}, S.side.warnings))),
         h(
           "tbody",
           {},

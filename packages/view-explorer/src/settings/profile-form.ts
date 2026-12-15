@@ -1,7 +1,7 @@
 /** The profile dialog's fields and their rules, the client copy of the `terminal.profiles` schema. */
 import { isShellId, type TerminalProfile } from "../../../contract/src/terminal-protocol";
 import { formatArgs, parseArgs } from "../../../ui/src/settings/model";
-import { terminalSettingsStrings as S } from "../strings/terminal-settings";
+import { explorerTerminalSettingsStrings as S } from "@kedalion/strings";
 
 export type ProfileForm = {
   id: string;

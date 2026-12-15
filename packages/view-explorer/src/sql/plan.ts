@@ -1,6 +1,6 @@
 /** An EXPLAIN PLAN as an indented tree, the costliest step marked (data-ui.md L14-31). */
 import { html } from "@kedalion/nocturne/escaping.js";
-import { stepsStrings as S } from "../strings/steps";
+import { explorerStepsStrings as S } from "@kedalion/strings";
 
 export interface PlanRow {
   id: number;

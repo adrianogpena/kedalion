@@ -2,7 +2,7 @@
 import { html } from "@kedalion/nocturne/escaping.js";
 import { renderTabs, wireTabs } from "@kedalion/nocturne/tab-strip.js";
 import type { GitTone } from "../model/git-marks";
-import { panesStrings as S } from "../strings/panes";
+import { explorerPanesStrings as S } from "@kedalion/strings";
 import type { Pane, Route } from "../types";
 import type { TabLabel } from "./titles";
 

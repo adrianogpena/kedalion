@@ -7,7 +7,7 @@ import { resolveLanguage } from "../../../editor/src/languages";
 import { baseName } from "../actions/paths";
 import { type Association, languageFor } from "../model/kinds";
 import type { TabView } from "../panes";
-import { diffStrings as S } from "../strings/diff";
+import { explorerDiffStrings as S } from "@kedalion/strings";
 import type { ExplorerState, Route, Tab } from "../types";
 import { type DiffBase, type DiffRoute, type DiffSides, loadSides } from "./load";
 import "./diff.css";

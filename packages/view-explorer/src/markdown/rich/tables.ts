@@ -9,7 +9,7 @@ import type { EditorView } from "@milkdown/prose/view";
 import { $prose } from "@milkdown/utils";
 import type { MenuEntry } from "../../actions/menu";
 import { openMenu } from "../../actions/menu-view";
-import { markdownStrings as S } from "../../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 
 export type TableAlign = "left" | "center" | "right";
 

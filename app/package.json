@@ -20,6 +20,7 @@
     "@kedalion/proc": "workspace:*",
     "@kedalion/sql": "workspace:*",
     "@kedalion/store": "workspace:*",
+    "@kedalion/strings": "workspace:*",
     "@kedalion/terminal": "workspace:*"
   }
 }

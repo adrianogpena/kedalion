@@ -2,7 +2,7 @@ import "@kedalion/nocturne/favorites-list.js";
 import "../css/toolbar.css";
 import { effect } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { toolbarStrings as S } from "../strings/toolbar";
+import { browserToolbarStrings as S } from "@kedalion/strings";
 import { buildMenu, copyText, showMenu } from "../toolbar/menu";
 
 export interface FavoritesOpts {

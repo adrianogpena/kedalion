@@ -3,7 +3,7 @@
  * handover to a file tab are in `state/buffers.ts` and `state/workspace.ts`.
  */
 import { navigate } from "../model/layout";
-import { untitledStrings as S } from "../strings/untitled";
+import { explorerUntitledStrings as S } from "@kedalion/strings";
 import { mountTextTab, type TextTabOptions, type TextTabView } from "../text";
 import type { ExplorerState, Route, StateDeps, Tab } from "../types";
 import { baseName } from "../actions/paths";

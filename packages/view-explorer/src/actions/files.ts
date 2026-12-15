@@ -6,7 +6,7 @@ import { notify, type Notify } from "../../../ui/src/core/services";
 import type { Association } from "../model/kinds";
 import { nodeId } from "../model/tree";
 import { createUndoStack, inverseOf, type UndoOp } from "../model/undo";
-import { actionStrings as S } from "../strings/actions";
+import { explorerActionStrings as S } from "@kedalion/strings";
 import { mountTree, type Tree, type TreeActions, type TreeNode } from "../tree/view";
 import type { ExplorerState, FileRef } from "../types";
 import { type MenuCommands, menuItems } from "./menu";

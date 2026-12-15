@@ -1,6 +1,6 @@
 import { ask as realAsk, type Ask } from "../../../ui/src/core/services";
 import type { BrowserCtx, ViewportHandle } from "../ctx";
-import { overlaysStrings as S } from "../strings/overlays";
+import { browserOverlaysStrings as S } from "@kedalion/strings";
 
 /** File chooser: the app file picker (one file); the path goes back, an empty list on cancel. */
 export function mountChooser(vp: ViewportHandle, ctx: BrowserCtx, ask: Pick<Ask, "file"> = realAsk): () => void {

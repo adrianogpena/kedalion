@@ -2,7 +2,7 @@
 import "./viewers.css";
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist/types/src/display/api";
-import { pdfStrings as S } from "../strings/pdf";
+import { explorerPdfStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const MIN_ZOOM = 0.1;

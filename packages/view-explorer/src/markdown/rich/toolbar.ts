@@ -5,7 +5,7 @@ import { redoDepth, undoDepth } from "@milkdown/prose/history";
 import type { EditorView } from "@milkdown/prose/view";
 import { callCommand } from "@milkdown/utils";
 import { openMenu } from "../../actions/menu-view";
-import { markdownStrings as S } from "../../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 import { formatState, type FormatState, splitOverflow } from "./format";
 
 export interface Toolbar {

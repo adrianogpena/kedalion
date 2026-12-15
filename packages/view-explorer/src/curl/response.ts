@@ -4,7 +4,7 @@ import { formatXml } from "../../../lex/src/http/format-xml";
 import { diffResponses } from "../../../lex/src/http/response-diff";
 import { renderMarkdown } from "../../../editor/src/markdown";
 import { createViewer } from "../../../editor/src/viewer";
-import { curlStrings as S } from "../strings/curl";
+import { explorerCurlStrings as S } from "@kedalion/strings";
 import type { ExplorerState } from "../types";
 import { jsonViewer } from "../viewers/json-view";
 import type { CurlResponse } from "./client";

@@ -3,7 +3,7 @@ import { registerView } from "../../ui/src/core/registry";
 import { mountBrowser } from "./host/view";
 import { registerBrowserSettings } from "./settings";
 import type { BrowserSettingsDeps } from "./settings/deps";
-import { hostStrings } from "./strings/host";
+import { browserHostStrings as hostStrings } from "@kedalion/strings";
 
 export { mountBrowser, type BrowserHostDeps } from "./host/view";
 export { registerBrowserCommands, type BrowserParts } from "./commands";

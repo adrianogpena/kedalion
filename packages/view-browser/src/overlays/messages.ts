@@ -1,5 +1,5 @@
 import type { BrowserCtx } from "../ctx";
-import { overlaysStrings as S } from "../strings/overlays";
+import { browserOverlaysStrings as S } from "@kedalion/strings";
 
 const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 

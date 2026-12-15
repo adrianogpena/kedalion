@@ -1,6 +1,6 @@
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { registerRowExtras } from "../../../ui/src/settings/row-extras";
-import { settingsStrings as S } from "../strings/settings";
+import { explorerSettingsStrings as S } from "@kedalion/strings";
 import type { ExplorerSettingsDeps } from "./controls";
 import { EDITOR_KEYS, EDITOR_PAGE, EXPLORER_KEYS, EXPLORER_PAGE, explorerExtras } from "./rows";
 

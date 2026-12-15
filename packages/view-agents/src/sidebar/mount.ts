@@ -4,7 +4,8 @@ import { setting } from "../../../ui/src/core/config";
 import { effect, signal } from "../../../ui/src/core/signal";
 import { onTopic } from "../../../ui/src/core/socket";
 import type { AgentsCtx } from "../ctx";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { agentsSidebarStrings as S } from "@kedalion/strings";
+
 import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
 import { multiSelect } from "./commands";
@@ -54,9 +55,9 @@ const BUCKET_LABEL: Record<Bucket, string> = {
 };
 const TIME_LABEL: Record<TimeMode, string> = { all: S.timeAll, today: S.timeToday, "3d": S.time3d, "7d": S.time7d };
 const SORTS: Array<[AgentsTree["sort"], string]> = [
-  ["manual", "Manual"],
-  ["recent", "Recent"],
-  ["actionable", "Actionable"],
+  ["manual", S.sortManual],
+  ["recent", S.sortRecent],
+  ["actionable", S.sortActionable],
 ];
 
 const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] => {
@@ -335,7 +336,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
     const tree = ctx.store.tree.get();
     openItems(cardMenuBtn, [
       ...SORTS.map(([v, label]) => ({ label, checked: tree?.sort === v, run: () => patch({ op: "sort", value: v }) })),
-      { label: tree?.view === "active" ? "Normal view" : "Active view", run: () => patch({ op: "view", value: tree?.view === "active" ? "normal" : "active" }) },
+      { label: tree?.view === "active" ? S.viewNormal : S.viewActive, run: () => patch({ op: "view", value: tree?.view === "active" ? "normal" : "active" }) },
     ]);
   });
   usageMenuBtn.addEventListener("click", () => {

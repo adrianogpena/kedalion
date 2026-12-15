@@ -1,7 +1,7 @@
 import type { AgentSessionView, PrepareReply } from "@kedalion/contract/agents";
 import { ask, notify } from "../../../ui/src/core/services";
 import type { AgentsCtx } from "../ctx";
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
 import {
   archiveMessage,
   deleteMessage,

@@ -2,7 +2,7 @@
 import { consoleLog } from "@kedalion/nocturne/devtools-console.js";
 import type { BrowserConsoleEntry, BrowserConsoleLevel } from "@kedalion/contract/browser";
 import { effect } from "../../../../ui/src/core/signal";
-import { consoleStrings as S } from "../../strings/devtools-console";
+import { browserConsoleStrings as S } from "@kedalion/strings";
 import { copyText } from "../../toolbar/menu";
 import { errorsSinceMark, requestsBefore, type NetMark } from "../netview";
 import type { MountPane } from "../types";

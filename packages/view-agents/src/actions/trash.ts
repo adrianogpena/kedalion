@@ -2,7 +2,7 @@ import type { TrashEntry } from "@kedalion/contract/agents";
 import { setting } from "../../../ui/src/core/config";
 import { ask, notify } from "../../../ui/src/core/services";
 import type { AgentsCtx } from "../ctx";
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
 import { ERROR_KEY } from "./session";
 import { restoreRefusal, trashAge } from "./model";
 

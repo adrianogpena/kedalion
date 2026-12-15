@@ -6,7 +6,7 @@ import type { Editor } from "../../../editor/src/editor";
 import type { RichEditor } from "../markdown";
 import type { TabView } from "../panes";
 import type { TextFeature } from "../text/seams";
-import { hostStrings as S } from "../strings/host";
+import { explorerHostStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Route, Tab } from "../types";
 
 /** A tab view as the host's commands see it. */

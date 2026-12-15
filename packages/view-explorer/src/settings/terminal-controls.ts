@@ -4,7 +4,7 @@ import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { ask } from "../../../ui/src/core/services";
 import { formatArgs } from "../../../ui/src/settings/model";
 import type { CustomContext } from "../../../ui/src/settings/row-extras";
-import { terminalSettingsStrings as S } from "../strings/terminal-settings";
+import { explorerTerminalSettingsStrings as S } from "@kedalion/strings";
 import { button, fillSelect, h, select } from "./dom";
 import { openProfileDialog, shellName } from "./profile-dialog";
 

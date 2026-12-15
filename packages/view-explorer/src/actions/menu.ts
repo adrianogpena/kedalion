@@ -1,7 +1,7 @@
 /** The context menu of the tree (explorer.md L151, L192, L290-295): which items, in which state. */
 import type { EditorInfo } from "@kedalion/contract/explorer";
 import { type Association, kindOf } from "../model/kinds";
-import { actionStrings } from "../strings/actions";
+import { explorerActionStrings as actionStrings } from "@kedalion/strings";
 import type { TreeNode } from "../tree/view";
 import type { FileRef } from "../types";
 import { baseName, type Os, parentOf } from "./paths";

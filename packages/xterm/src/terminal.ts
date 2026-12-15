@@ -16,7 +16,8 @@ import { PANE_COMMANDS, SHIFT_ENTER_SEQUENCE, buildKeyTable, terminalKeyAction, 
 import { createRunState, isOpenableLink, parseOsc133 } from "./osc";
 import { findPathLinks } from "./paths";
 import { createPasteHistory, pasteNeedsWarning, pasteSummary, placeholderAt, sanitizePaste, trimCopied } from "./paste";
-import { fill, terminalStrings as S } from "./strings";
+import { xtermTerminalStrings as S } from "@kedalion/strings";
+import { fill } from "./fill";
 import { createColorReader, findColors, readFontMono, xtermTheme } from "./theme";
 
 export type TerminalSettings = {

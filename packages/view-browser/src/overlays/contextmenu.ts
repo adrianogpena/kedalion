@@ -1,5 +1,5 @@
 import type { BrowserCtx, ViewportHandle } from "../ctx";
-import { overlaysStrings as S } from "../strings/overlays";
+import { browserOverlaysStrings as S } from "@kedalion/strings";
 import type { MenuHost } from "./menu";
 
 /** Right click on the page (the page did not call preventDefault): Cut, Copy, Paste, Select all. */

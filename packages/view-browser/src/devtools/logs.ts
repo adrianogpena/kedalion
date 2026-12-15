@@ -2,7 +2,7 @@ import type { BrowserConsoleEntry, BrowserNetworkEntry } from "@kedalion/contrac
 import { RpcError } from "../../../ui/src/core/rpc";
 import { computed, signal, type Signal } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { devtoolsStateStrings as S } from "../strings/devtools-state";
+import { browserDevtoolsStateStrings as S } from "@kedalion/strings";
 import type { LogBook } from "./types";
 
 // The server rings (packages/cdp/src/logs.ts), which web code cannot import.

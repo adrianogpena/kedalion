@@ -1,7 +1,7 @@
 import { setting } from "../../../../ui/src/core/config";
 import { ask } from "../../../../ui/src/core/services";
 import { loadUiState, saveUiState } from "../../../../ui/src/core/ui-state";
-import { calendarMiscStrings as S } from "../../strings/calendar-misc";
+import { dashboardCalendarMiscStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { str } from "./cfg";
 import { button, h, hint } from "./dom";

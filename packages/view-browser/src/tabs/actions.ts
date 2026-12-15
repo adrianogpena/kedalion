@@ -1,7 +1,7 @@
 import type { BrowserTabInfo } from "@kedalion/contract/browser-protocol";
 import { setting } from "../../../ui/src/core/config";
 import type { BrowserCtx } from "../ctx";
-import { tabsStrings as S } from "../strings/tabs";
+import { browserTabsStrings as S } from "@kedalion/strings";
 
 export interface TabActions {
   newTab(): Promise<void>;

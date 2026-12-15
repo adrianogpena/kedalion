@@ -3,7 +3,7 @@ import { setting } from "../core/config";
 import { route } from "../core/router";
 import { rpc, type RouteShape } from "../core/rpc";
 import { notify as realNotify, type Notify } from "../core/services";
-import { settingsDataStrings } from "../strings/settings-data";
+import { uiSettingsDataStrings as settingsDataStrings } from "@kedalion/strings";
 import { messageOf } from "./info";
 
 const S = settingsDataStrings.mcp;

@@ -1,7 +1,7 @@
 import type { AgentSessionView } from "@kedalion/contract/agents";
 import { setting } from "../../../ui/src/core/config";
 import type { AgentsCtx } from "../ctx";
-import { panesStrings as S } from "../strings/panes";
+import { agentsPanesStrings as S } from "@kedalion/strings";
 import { badge, button, h } from "./dom";
 import { gitText, statusLabel, statusTone } from "./model";
 import type { PaneParts } from "./types";

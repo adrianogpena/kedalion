@@ -2,7 +2,7 @@
 import type { SqliteContent } from "@kedalion/contract/explorer";
 import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { sqliteStrings as S } from "../strings/sqlite";
+import { explorerSqliteStrings as S } from "@kedalion/strings";
 import type { Viewer, ViewerHandle } from "./frame";
 
 /** The server's page size. */

@@ -3,7 +3,7 @@ import { setEmulation } from "@kedalion/nocturne/browser-viewport-frame.js";
 import { effect } from "../../../ui/src/core/signal";
 import { chordFromEvent, effectiveBindings } from "../../../ui/src/keys";
 import type { BrowserCtx, ViewportHandle } from "../ctx";
-import { viewportStrings as S } from "../strings/viewport";
+import { browserViewportStrings as S } from "@kedalion/strings";
 import { BUTTONS, heldButton, isAppChord, keyMessage, mods, toPagePoint, wheelMessage, type InputMsg } from "./input";
 
 export { isAppChord, keyMessage, toPagePoint, wheelMessage } from "./input";

@@ -1,6 +1,6 @@
 import { loadUiState, saveUiState } from "../../../ui/src/core/ui-state";
 import { sideRenderer } from "../registry";
-import { dialogsStrings as S } from "../strings/dialogs";
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
 import type { SideCtx, SideHost } from "../types";
 import { h } from "./modal";
 

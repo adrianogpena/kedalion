@@ -1,4 +1,4 @@
-import { jiraStrings as S } from "../../strings/jira";
+import { dashboardJiraStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelRenderer } from "../../types";
 import { cfgList, cfgStr, chip, h, hint, meta, mrow, rows } from "../github/dom";
 import { dataPanel } from "../github/panel";

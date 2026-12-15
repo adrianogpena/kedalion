@@ -4,7 +4,7 @@ import { RpcError } from "../../../ui/src/core/rpc";
 import { ask as realAsk, notify as realNotify, type Ask, type Notify } from "../../../ui/src/core/services";
 import { effect } from "../../../ui/src/core/signal";
 import { call as apiCall, type BrowserCall } from "../api";
-import { knowledgeStrings as S } from "../strings/knowledge";
+import { browserKnowledgeStrings as S } from "@kedalion/strings";
 import "../css/knowledge.css";
 
 const ERR_KEY = "browser.settings";

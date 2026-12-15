@@ -4,7 +4,7 @@ import { saveSetting, setting } from "../../../ui/src/core/config";
 import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { effect, type Signal } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { toolbarStrings as S } from "../strings/toolbar";
+import { browserToolbarStrings as S } from "@kedalion/strings";
 import { buildMenu, copyText, setItem, showMenu } from "./menu";
 import { FAVORITES_MAX, isHttp, isLearned, originOf, toggleSite } from "./sites";
 

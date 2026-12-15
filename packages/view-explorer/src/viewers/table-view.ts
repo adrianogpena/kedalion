@@ -3,7 +3,7 @@ import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import { type Association, effectiveName } from "../model/kinds";
 import { type Cell, type ColumnType, nextSort, parseTable, ROW_LIMIT, type Sort, type TableData, viewRows } from "../model/table";
-import { tableStrings as S } from "../strings/table";
+import { explorerTableStrings as S } from "@kedalion/strings";
 import type { Viewer, ViewerHandle } from "./frame";
 
 /** Typing pauses this long before the rows are filtered, so a large file keeps up with the keys. */

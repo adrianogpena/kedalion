@@ -2,7 +2,7 @@ import { registerCommand } from "../../../ui/src/core/registry";
 import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { TabActions } from "../tabs";
 import type { BrowserCtx } from "../ctx";
-import { hostStrings as S } from "../strings/host";
+import { browserHostStrings as S } from "@kedalion/strings";
 
 export interface BrowserParts {
   ctx: BrowserCtx;

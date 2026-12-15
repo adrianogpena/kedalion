@@ -5,7 +5,7 @@ import { rpc, RpcError, type RouteShape } from "../core/rpc";
 import { draftGuards, settingsPages, views, type SettingsPageDef } from "../core/registry";
 import { ask, notify } from "../core/services";
 import { onTopic, popout } from "../core/socket";
-import { settingsStrings as S } from "../strings/settings";
+import { uiSettingsStrings as S } from "@kedalion/strings";
 import {
   buildRows,
   coerce,

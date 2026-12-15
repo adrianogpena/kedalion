@@ -3,7 +3,7 @@ import type { JournalEntry, Project } from "@kedalion/contract/explorer";
 import { RpcError } from "../../../ui/src/core/rpc";
 import { languageFor } from "../model/kinds";
 import { addTab, closeTabs, MAX_DEPTH, MAX_PANES, newTab, singlePane } from "../model/layout";
-import { persistStrings as S } from "../strings/persist";
+import { explorerPersistStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Layout, Pane, Route, SplitNode, StateDeps, Tab, TextBuffer } from "../types";
 import { createBuffers } from "./buffers";
 import { createChanges } from "./changes";

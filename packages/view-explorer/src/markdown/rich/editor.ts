@@ -13,7 +13,7 @@ import { sanitizeHtml } from "../../../../editor/src/markdown";
 import { frontmatter, frontmatterEntries, frontmatterTable } from "../../../../editor/src/markdown/frontmatter";
 import { isDarkTheme } from "../../../../editor/src/markdown/mermaid";
 import { effect } from "../../../../ui/src/core/signal";
-import { markdownStrings as S } from "../../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 import { imageMark, loadImages } from "../images";
 import type { RichContext, RichEditor, RichHandle } from "..";
 import { codeBlockView, highlightPlugin, insertMermaid, mermaidKey, mermaidPlugin } from "./code";

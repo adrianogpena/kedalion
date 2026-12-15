@@ -7,7 +7,7 @@ import { type MarkdownTabView, mountMarkdownTab } from "../markdown";
 import { exportMarkdownHtml } from "../markdown/export-html";
 import { type Association, kindOf } from "../model/kinds";
 import { mountWelcome, type Recent } from "../nav";
-import { markdownStrings } from "../strings/markdown";
+import { explorerMarkdownStrings as markdownStrings } from "@kedalion/strings";
 import { mountTextTab, type TextTabOptions, type TextTabView } from "../text";
 import type { ExplorerState, Route, Tab } from "../types";
 import { mountUntitledTab } from "../untitled";

@@ -4,7 +4,8 @@ import { el, icon, iconButton } from "../../../ui/src/overlays/dom";
 import { api } from "../api";
 import { modal } from "../dialogs/modal";
 import { mountConnections } from "../settings/connections";
-import { hostStrings as S, kindTitle } from "../strings/host";
+import { dashboardHostStrings as S } from "@kedalion/strings";
+import { kindTitle } from "../kinds";
 import type { LayoutState, Preset } from "@kedalion/contract/dashboard";
 import type { DialogsApi, LayoutItem, PanelKind, SideHost } from "../types";
 import { COLS, MAX_ITEMS, MAX_LAYOUTS, MAX_PRESETS, nextLayoutId, place, type Box } from "./grid";
@@ -101,7 +102,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   const live = el("p", "nc-sr", { "aria-live": "polite" });
   scroll.append(grid, emptyEl, loadErr);
   main.append(banners, head, scroll);
-  const sideEl = el("aside", "nc-host-side", { "aria-label": "Side panel" });
+  const sideEl = el("aside", "nc-host-side", { "aria-label": S.sideLabel });
   sideEl.hidden = true;
   root.append(main, sideEl, live);
   host.append(top, root);

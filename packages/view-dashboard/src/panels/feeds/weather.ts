@@ -1,5 +1,5 @@
 import type { PanelConfig } from "@kedalion/contract/dashboard";
-import { feedsDailyStrings as S } from "../../strings/feeds-daily";
+import { dashboardFeedsDailyStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { cfgList, cfgNum, cfgStr, h, hint, isObj } from "./dom";
 

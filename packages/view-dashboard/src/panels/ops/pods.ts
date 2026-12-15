@@ -1,4 +1,4 @@
-import { opsStrings as S } from "../../strings/ops";
+import { dashboardOpsStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelHandle, PanelRenderer, SourceState } from "../../types";
 import { button, chip, clear, dot, h, hint } from "./dom";
 import { restartPod } from "./pods-actions";

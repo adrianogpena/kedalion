@@ -2,7 +2,7 @@
  * The life of the sessions of terminal tabs, over all tabs, mounted or not: a session no tab shows any more is
  * closed, and closing a tab with a running program asks.
  */
-import { terminalTabStrings as S } from "../strings/terminal";
+import { explorerTerminalTabStrings as S } from "@kedalion/strings";
 import type { ExplorerState, Route } from "../types";
 import { type TerminalApi, terminalApi } from "./api";
 

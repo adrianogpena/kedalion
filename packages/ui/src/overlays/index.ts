@@ -3,7 +3,7 @@ import { go } from "../core/router";
 import { rpc, type RouteShape } from "../core/rpc";
 import { provide, type Ask, type Notify } from "../core/services";
 import { connection, onTopic, pageId, popout } from "../core/socket";
-import { overlaysStrings as S } from "../strings/overlays";
+import { uiOverlaysStrings as S } from "@kedalion/strings";
 import { createConfirm, type Question } from "./confirm";
 import { el } from "./dom";
 import { openFileDialog } from "./filedialog";

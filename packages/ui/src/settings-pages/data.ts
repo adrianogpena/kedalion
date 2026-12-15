@@ -1,7 +1,7 @@
 import { html } from "@kedalion/nocturne/escaping.js";
 import { registerSettingsPage, settingsPages } from "../core/registry";
 import { registerRowExtras, type RowExtra } from "../settings/row-extras";
-import { settingsDataStrings as D } from "../strings/settings-data";
+import { uiSettingsDataStrings as D } from "@kedalion/strings";
 import { mountBackup } from "./backup";
 import { connectionCalls, mountConnections, type ConnectionCalls } from "./connections";
 import { environmentCalls, mountEnvironments, type EnvironmentCalls } from "./environments";

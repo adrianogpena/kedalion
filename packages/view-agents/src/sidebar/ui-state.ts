@@ -1,7 +1,7 @@
 import { loadUiState as coreLoad, saveUiState as corePut } from "../../../ui/src/core/ui-state";
 import { notify } from "../../../ui/src/core/services";
 import { defaultUiState, type AgentsCtx, type AgentsUiState } from "../ctx";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { agentsSidebarStrings as S } from "@kedalion/strings";
 
 export const UI_KEYS = {
   widths: "kedalion.agents.widths",

@@ -3,7 +3,7 @@ import { FIND_CHORDS, NEXT_CHORDS, PREV_CHORDS } from "../../../xterm/src/keys";
 import { type CreateTerminalOptions, PANE_COMMANDS } from "../../../xterm/src";
 import { effectiveBindings } from "../../../ui/src/keys/bindings";
 import { chordFromEvent } from "../../../ui/src/keys/chords";
-import { terminalTabStrings as S } from "../strings/terminal";
+import { explorerTerminalTabStrings as S } from "@kedalion/strings";
 
 const DEFAULTS: Record<string, readonly string[]> = {
   ...PANE_COMMANDS,

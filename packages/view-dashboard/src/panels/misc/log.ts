@@ -1,5 +1,5 @@
 import { onTopic } from "../../../../ui/src/core/socket";
-import { calendarMiscStrings as S } from "../../strings/calendar-misc";
+import { dashboardCalendarMiscStrings as S } from "@kedalion/strings";
 import type { PanelRenderer, SideRenderer } from "../../types";
 import { num } from "./cfg";
 import { h, hint, pad2 } from "./dom";

@@ -1,7 +1,7 @@
 /** Byte routes outside RPC: `GET /api/fs/raw`, `POST /api/fs/upload`. Reject with the ui `RpcError`. */
 import type { Written } from "@kedalion/contract/explorer";
 import { RpcError, TOKEN_KEY, toError } from "../../../ui/src/core/rpc";
-import { coreStrings } from "../../../ui/src/strings/core";
+import { uiCoreStrings as coreStrings } from "@kedalion/strings";
 import type { FileRef } from "../types";
 
 /** An abort rejects with the fetch error; a lost connection with a `network` RpcError. */

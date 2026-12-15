@@ -2,8 +2,7 @@
 import { baseName, parentOf } from "../actions/paths";
 import { fileIcon } from "../model/icons";
 import { distinguishingFolders } from "../model/layout";
-import { panesStrings as S } from "../strings/panes";
-import { workspaceStrings } from "../strings/workspace";
+import { explorerPanesStrings as S, explorerWorkspaceStrings as workspaceStrings } from "@kedalion/strings";
 import type { FileRef, Route, Tab } from "../types";
 
 export interface TabLabel {

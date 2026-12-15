@@ -4,7 +4,7 @@ import { filterChips } from "@kedalion/nocturne/chips.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import "@kedalion/nocturne/log-viewer.js";
 import { activeTab } from "../model/layout";
-import { logStrings as S } from "../strings/log";
+import { explorerLogStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const MAX_LINES = 200_000;

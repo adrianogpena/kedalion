@@ -3,7 +3,7 @@ import { initDock } from "@kedalion/nocturne/dock-panel.js";
 import { signal, type Signal } from "../../../ui/src/core/signal";
 import "../css/devtools-dock.css";
 import type { BrowserCtx } from "../ctx";
-import { dockStrings as S } from "../strings/devtools-dock";
+import { browserDockStrings as S } from "@kedalion/strings";
 import { createLogBook } from "./logs";
 import { mountConsole } from "./panes/console";
 import { mountCookies } from "./panes/cookies";

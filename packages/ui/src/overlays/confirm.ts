@@ -1,5 +1,5 @@
 import type { ConfirmOptions, ConfirmResult } from "../core/services";
-import { overlaysStrings as S } from "../strings/overlays";
+import { uiOverlaysStrings as S } from "@kedalion/strings";
 import { el, iconButton } from "./dom";
 
 export type Question = {

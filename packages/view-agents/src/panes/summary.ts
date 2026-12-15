@@ -1,6 +1,6 @@
 import type { AgentSessionView } from "@kedalion/contract/agents";
 import type { AgentsCtx } from "../ctx";
-import { panesStrings as S } from "../strings/panes";
+import { agentsPanesStrings as S } from "@kedalion/strings";
 import { button, emptyState, h } from "./dom";
 import { baseName, folderMembers, projectKeyOf, relTime, sessionsOfProject, statusLabel } from "./model";
 import type { Pane, PaneParts } from "./types";

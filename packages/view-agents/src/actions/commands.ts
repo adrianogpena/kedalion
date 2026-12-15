@@ -2,7 +2,7 @@ import { registerCommand } from "../../../ui/src/core/registry";
 import { notify } from "../../../ui/src/core/services";
 import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { AgentsCtx } from "../ctx";
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
 import { sessionActions } from "./session";
 
 /** The data-focus-scope the sidebar list must carry for the single-letter keys to fire. */

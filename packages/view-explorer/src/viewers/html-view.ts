@@ -4,7 +4,7 @@
  */
 import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { previewStrings } from "../strings/preview";
+import { explorerPreviewStrings as previewStrings } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 const S = previewStrings.html;

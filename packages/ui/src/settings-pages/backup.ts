@@ -3,7 +3,7 @@ import { route } from "../core/router";
 import { rpc, RpcError, type RouteShape } from "../core/rpc";
 import { ask as realAsk, notify as realNotify, type Ask, type Notify } from "../core/services";
 import { onAsk } from "../core/socket";
-import { settingsDataStrings as D } from "../strings/settings-data";
+import { uiSettingsDataStrings as D } from "@kedalion/strings";
 import { messageOf } from "./info";
 
 const S = D.backup;

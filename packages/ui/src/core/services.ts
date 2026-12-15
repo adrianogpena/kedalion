@@ -1,4 +1,4 @@
-import { coreStrings } from "../strings/core";
+import { uiCoreStrings as coreStrings } from "@kedalion/strings";
 
 export type Action = { label: string; run: () => void };
 /** `progress` needs a `key`: no timeout and a bar, moving while `total` is unknown. */

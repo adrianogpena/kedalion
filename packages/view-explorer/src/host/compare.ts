@@ -5,8 +5,7 @@ import { resolveLanguage } from "../../../editor/src/languages";
 import { baseName } from "../actions/paths";
 import { type Association, languageFor } from "../model/kinds";
 import { toEditor } from "../model/save-text";
-import { diffStrings } from "../strings/diff";
-import { hostStrings as S } from "../strings/host";
+import { explorerDiffStrings as diffStrings, explorerHostStrings as S } from "@kedalion/strings";
 import type { FileRef, StateDeps } from "../types";
 
 /** Returns the close. */

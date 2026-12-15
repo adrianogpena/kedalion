@@ -1,6 +1,6 @@
 /** The Add/Edit profile dialog. It lives on the document, so a redraw of the settings page leaves it open. */
 import { SHELL_NAMES, isShellId, type TerminalProfile } from "../../../contract/src/terminal-protocol";
-import { terminalSettingsStrings as S } from "../strings/terminal-settings";
+import { explorerTerminalSettingsStrings as S } from "@kedalion/strings";
 import { button, h, select } from "./dom";
 import { formOf, profileOf, type ProfileForm } from "./profile-form";
 

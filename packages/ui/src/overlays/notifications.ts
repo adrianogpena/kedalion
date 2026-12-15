@@ -1,4 +1,4 @@
-import { overlaysStrings as S } from "../strings/overlays";
+import { uiOverlaysStrings as S } from "@kedalion/strings";
 import { el, iconButton } from "./dom";
 
 export const PANEL_MAX = 20;

@@ -19,7 +19,7 @@ import { registerFeedsDailyPanels } from "./ext/g8";
 import { registerCalendarMiscPanels } from "./ext/g9";
 import { registerDashboardSettings } from "./ext/g10";
 import { mountDashboard } from "./ext/g3";
-import { settingsStrings } from "./strings/settings";
+import { dashboardSettingsStrings as settingsStrings } from "@kedalion/strings";
 
 export { api } from "./api";
 export { registerPanel, registerSide, panelRenderer, sideRenderer, registeredKinds } from "./registry";

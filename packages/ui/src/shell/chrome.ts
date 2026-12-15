@@ -4,7 +4,7 @@ import { notify } from "../core/services";
 import { connection, onTopic, popout as socketPopout } from "../core/socket";
 import { route } from "../core/router";
 import { views } from "../core/registry";
-import { shellStrings as S } from "../strings/shell";
+import { uiShellStrings as S } from "@kedalion/strings";
 
 export const BUSY_AFTER_MS = 1200;
 

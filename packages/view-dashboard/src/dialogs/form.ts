@@ -1,7 +1,7 @@
 import type { DashboardOption, PanelConfig, PanelField } from "@kedalion/contract/dashboard";
 import { ask, notify } from "../../../ui/src/core/services";
 import { api } from "../api";
-import { dialogsStrings as S } from "../strings/dialogs";
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
 import { button, h } from "./modal";
 
 export const fieldLabel = (f: PanelField): string => S.fieldLabels[f.key] ?? f.key;

@@ -2,7 +2,7 @@
 import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { copyText } from "@kedalion/nocturne/clipboard-copy.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { jsonStrings as S } from "../strings/json";
+import { explorerJsonStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 /** Children drawn at once; the rest come with "Show more". */

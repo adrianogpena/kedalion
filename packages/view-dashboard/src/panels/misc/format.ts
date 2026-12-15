@@ -1,3 +1,4 @@
+import { dashboardFormatStrings as S } from "@kedalion/strings";
 /** Pure JSON and XML tools of the formatters panel; errors carry the offset of the first problem. */
 
 export type FormatOp = "format" | "minify" | "validate" | "sort";
@@ -28,10 +29,10 @@ export function jsonError(text: string): FormatError | null {
     while (i < text.length && WS.test(text[i] as string)) i++;
   };
   const value = (depth: number): FormatError | null => {
-    if (depth > 200) return fail("Nesting is too deep");
+    if (depth > 200) return fail(S.nesting);
     ws();
     const c = text[i];
-    if (c === undefined) return fail("Unexpected end of input");
+    if (c === undefined) return fail(S.endOfInput);
     if (c === "{") {
       i++;
       ws();
@@ -41,11 +42,11 @@ export function jsonError(text: string): FormatError | null {
       }
       for (;;) {
         ws();
-        if (text[i] !== '"') return fail("Expected a string key");
+        if (text[i] !== '"') return fail(S.stringKey);
         const k = string();
         if (k) return k;
         ws();
-        if (text[i] !== ":") return fail("Expected ':'");
+        if (text[i] !== ":") return fail(S.colon);
         i++;
         const v = value(depth + 1);
         if (v) return v;
@@ -58,7 +59,7 @@ export function jsonError(text: string): FormatError | null {
           i++;
           return null;
         }
-        return fail(text[i] === undefined ? "Unexpected end of input" : "Expected ',' or '}'");
+        return fail(text[i] === undefined ? S.endOfInput : S.commaOrBrace);
       }
     }
     if (c === "[") {
@@ -80,7 +81,7 @@ export function jsonError(text: string): FormatError | null {
           i++;
           return null;
         }
-        return fail(text[i] === undefined ? "Unexpected end of input" : "Expected ',' or ']'");
+        return fail(text[i] === undefined ? S.endOfInput : S.commaOrBracket);
       }
     }
     if (c === '"') return string();
@@ -96,7 +97,7 @@ export function jsonError(text: string): FormatError | null {
       i += m[0].length;
       return null;
     }
-    return fail(`Unexpected '${c}'`);
+    return fail(S.unexpected(c));
   };
   const string = (): FormatError | null => {
     const start = i;
@@ -107,26 +108,26 @@ export function jsonError(text: string): FormatError | null {
         i++;
         return null;
       }
-      if (c === "\n" || c < " ") return fail("Control character in string");
+      if (c === "\n" || c < " ") return fail(S.control);
       if (c === "\\") {
         const n = text[i + 1];
         if (n === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) return fail("Bad unicode escape", i);
+          if (!/^[0-9a-fA-F]{4}$/.test(text.slice(i + 2, i + 6))) return fail(S.unicode, i);
           i += 6;
           continue;
         }
-        if (n === undefined || !'"\\/bfnrt'.includes(n)) return fail("Bad escape", i);
+        if (n === undefined || !'"\\/bfnrt'.includes(n)) return fail(S.escape, i);
         i += 2;
         continue;
       }
       i++;
     }
-    return fail("Unterminated string", start);
+    return fail(S.unterminated, start);
   };
   const err = value(0);
   if (err) return err;
   ws();
-  return i < text.length ? fail("Unexpected content after the value") : null;
+  return i < text.length ? fail(S.trailing) : null;
 }
 
 const sortKeys = (v: unknown): unknown =>
@@ -173,7 +174,7 @@ function parseXml(text: string): { ok: true; root: XNode[] } | { ok: false; erro
       const end = text.indexOf("<", i);
       const chunk = text.slice(i, end < 0 ? text.length : end);
       if (chunk.trim() !== "") {
-        if (stack.length === 0) return fail("Text outside the root element", i + chunk.length - chunk.trimStart().length);
+        if (stack.length === 0) return fail(S.textOutside, i + chunk.length - chunk.trimStart().length);
         kids.push({ t: "text", text: chunk });
       }
       i = end < 0 ? text.length : end;
@@ -187,15 +188,15 @@ function parseXml(text: string): { ok: true; root: XNode[] } | { ok: false; erro
     const sp = special.find(([open]) => text.startsWith(open, i));
     if (sp) {
       const end = text.indexOf(sp[1], i + sp[0].length);
-      if (end < 0) return fail(`Missing ${sp[1]}`, i);
-      if (sp[0] === "<![CDATA[" && stack.length === 0) return fail("CDATA outside the root element", i);
+      if (end < 0) return fail(S.missing(sp[1]), i);
+      if (sp[0] === "<![CDATA[" && stack.length === 0) return fail(S.cdataOutside, i);
       kids.push({ t: "raw", text: text.slice(i, end + sp[1].length) });
       i = end + sp[1].length;
       continue;
     }
     if (text.startsWith("<!", i)) {
       const end = text.indexOf(">", i);
-      if (end < 0) return fail("Missing '>'", i);
+      if (end < 0) return fail(S.missingGt, i);
       kids.push({ t: "raw", text: text.slice(i, end + 1) });
       i = end + 1;
       continue;
@@ -207,16 +208,16 @@ function parseXml(text: string): { ok: true; root: XNode[] } | { ok: false; erro
       if (quote) {
         if (c === quote) quote = "";
       } else if (c === '"' || c === "'") quote = c;
-      else if (c === "<") return fail("Unexpected '<' inside a tag", j);
+      else if (c === "<") return fail(S.ltInTag, j);
       j++;
     }
-    if (j >= text.length) return fail("Missing '>'", i);
+    if (j >= text.length) return fail(S.missingGt, i);
     const inner = text.slice(i + 1, j);
     if (inner.startsWith("/")) {
       const name = inner.slice(1).trim();
       const open = stack.pop();
-      if (!open) return fail(`Unexpected closing tag </${name}>`, i);
-      if (open.name !== name) return fail(`Expected </${open.name}> but found </${name}>`, i);
+      if (!open) return fail(S.closingTag(name), i);
+      if (open.name !== name) return fail(S.mismatch(open.name, name), i);
       kids = stack.length ? (stack[stack.length - 1] as (typeof stack)[number]).kids : root;
       i = j + 1;
       continue;
@@ -225,10 +226,10 @@ function parseXml(text: string): { ok: true; root: XNode[] } | { ok: false; erro
     const body = self ? inner.slice(0, -1) : inner;
     const m = /^[^\s]+/.exec(body);
     const name = m?.[0] ?? "";
-    if (!NAME.test(name)) return fail(`Bad tag name '${name}'`, i + 1);
+    if (!NAME.test(name)) return fail(S.badName(name), i + 1);
     const attrs = body.slice(name.length);
-    if (!ATTRS.test(attrs)) return fail(`Malformed attributes in <${name}>`, i + 1 + name.length);
-    if (stack.length === 0 && ++rootCount > 1) return fail("More than one root element", i);
+    if (!ATTRS.test(attrs)) return fail(S.badAttrs(name), i + 1 + name.length);
+    if (stack.length === 0 && ++rootCount > 1) return fail(S.manyRoots, i);
     const node: XNode = { t: "el", name, attrs: attrs.replace(/\s+$/, ""), kids: [], self };
     kids.push(node);
     if (!self) {
@@ -238,8 +239,8 @@ function parseXml(text: string): { ok: true; root: XNode[] } | { ok: false; erro
     i = j + 1;
   }
   const open = stack[stack.length - 1];
-  if (open) return fail(`Unclosed <${open.name}>`, open.at);
-  if (rootCount === 0) return fail("No root element", 0);
+  if (open) return fail(S.unclosed(open.name), open.at);
+  if (rootCount === 0) return fail(S.noRoot, 0);
   return { ok: true, root };
 }
 

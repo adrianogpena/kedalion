@@ -1,7 +1,7 @@
 import "./terminal.css";
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { approvalPrefix, registerRowExtras, type RowExtra } from "../../../ui/src/settings/row-extras";
-import { terminalSettingsStrings as S } from "../strings/terminal-settings";
+import { explorerTerminalSettingsStrings as S } from "@kedalion/strings";
 import { defaultProfileControl, profilesControl, shellPathsControl, type TerminalSettingsDeps } from "./terminal-controls";
 
 export type { TerminalSettingsDeps } from "./terminal-controls";

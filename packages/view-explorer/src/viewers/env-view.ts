@@ -1,7 +1,7 @@
 /** A `.env` draft as variables whose values stay masked until revealed (explorer.md, Viewers). */
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import { ENV_MASK, parseEnv } from "../model/env";
-import { previewStrings } from "../strings/preview";
+import { explorerPreviewStrings as previewStrings } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 const S = previewStrings.env;

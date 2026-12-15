@@ -5,7 +5,7 @@ import { rpc, type RouteShape } from "../core/rpc";
 import { notify } from "../core/services";
 import { signal } from "../core/signal";
 import { onTopic, pageId, popout as socketPopout } from "../core/socket";
-import { shellStrings as S } from "../strings/shell";
+import { uiShellStrings as S } from "@kedalion/strings";
 import { busyViews, mountAppearance, mountConnection, mountStatus, viewTitle } from "./chrome";
 import { SCOPE_ATTR, mountLinks } from "./links";
 

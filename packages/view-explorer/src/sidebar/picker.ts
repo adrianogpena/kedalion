@@ -3,7 +3,7 @@ import type { Project } from "@kedalion/contract/explorer";
 import { dragSort } from "@kedalion/nocturne/drag-sort.js";
 import { html } from "@kedalion/nocturne/escaping.js";
 import { openMenuAt } from "@kedalion/nocturne/popover-menu.js";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { explorerSidebarStrings as S } from "@kedalion/strings";
 
 export interface PickerActions {
   pick(id: string): void;

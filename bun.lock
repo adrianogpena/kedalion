@@ -29,6 +29,7 @@
         "@kedalion/proc": "workspace:*",
         "@kedalion/sql": "workspace:*",
         "@kedalion/store": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@kedalion/terminal": "workspace:*",
       },
     },
@@ -257,6 +258,9 @@
         "zod": "4.6.7",
       },
     },
+    "packages/strings": {
+      "name": "@kedalion/strings",
+    },
     "packages/terminal": {
       "name": "@kedalion/terminal",
       "dependencies": {
@@ -274,6 +278,7 @@
         "@kedalion/contract": "workspace:*",
         "@kedalion/lex": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
       },
       "devDependencies": {
         "happy-dom": "^20.0.0",
@@ -285,6 +290,7 @@
         "@kedalion/contract": "workspace:*",
         "@kedalion/editor": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@kedalion/ui": "workspace:*",
         "@kedalion/xterm": "workspace:*",
       },
@@ -297,6 +303,7 @@
       "dependencies": {
         "@kedalion/contract": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@kedalion/ui": "workspace:*",
       },
       "devDependencies": {
@@ -308,6 +315,7 @@
       "dependencies": {
         "@kedalion/contract": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@kedalion/ui": "workspace:*",
       },
       "devDependencies": {
@@ -325,6 +333,7 @@
         "@kedalion/contract": "workspace:*",
         "@kedalion/editor": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@kedalion/ui": "workspace:*",
         "@milkdown/core": "^7.22.3",
         "@milkdown/ctx": "^7.22.3",
@@ -344,6 +353,7 @@
       "dependencies": {
         "@kedalion/contract": "workspace:*",
         "@kedalion/nocturne": "workspace:*",
+        "@kedalion/strings": "workspace:*",
         "@xterm/addon-clipboard": "0.3.0-beta.313",
         "@xterm/addon-fit": "0.12.0-beta.311",
         "@xterm/addon-ligatures": "0.11.0-beta.310",
@@ -457,6 +467,8 @@
     "@kedalion/sql": ["@kedalion/sql@workspace:packages/sql"],
 
     "@kedalion/store": ["@kedalion/store@workspace:packages/store"],
+
+    "@kedalion/strings": ["@kedalion/strings@workspace:packages/strings"],
 
     "@kedalion/terminal": ["@kedalion/terminal@workspace:packages/terminal"],
 

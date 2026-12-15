@@ -3,7 +3,7 @@ import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
 import { type HarRow, parseHar } from "../model/har";
 import { splitBox } from "../sidebar/split";
-import { harStrings as S } from "../strings/har";
+import { explorerHarStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 import { mountTable } from "./table-view";
 

@@ -3,7 +3,8 @@ import { go } from "../../../ui/src/core/router";
 import { ask, notify } from "../../../ui/src/core/services";
 import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
-import { panesStrings as S } from "../strings/panes";
+import { agentsPanesStrings as S } from "@kedalion/strings";
+
 import "../css/panes.css";
 import { emptyState, h } from "./dom";
 import { paneKey, variantOf, type SessionVariant } from "./model";

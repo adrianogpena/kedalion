@@ -1,4 +1,4 @@
-import { jiraStrings as S } from "../../strings/jira";
+import { dashboardJiraStrings as S } from "@kedalion/strings";
 import type { SideRenderer } from "../../types";
 import { chip, clear, errText, h } from "../github/dom";
 import { fold, kv } from "../github/side";

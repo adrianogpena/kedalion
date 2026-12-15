@@ -4,7 +4,7 @@ import { go } from "../../../ui/src/core/router";
 import { notify } from "../../../ui/src/core/services";
 import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { AgentsCtx } from "../ctx";
-import { sidebarStrings as S } from "../strings/sidebar";
+import { agentsSidebarStrings as S } from "@kedalion/strings";
 import { noFilters } from "./filters";
 import { nextWaiting, startedCandidates, stepRow, stepStarted, toggleCheck, waitingCandidates } from "./navigation";
 import {

@@ -1,5 +1,5 @@
 import type { AgentAccount, AgentSessionView, AgentsProject, AgentsTree, AgentsTreePatch, AgentStatus } from "@kedalion/contract/agents";
-import { treeStrings as S } from "../strings/tree";
+import { agentsTreeStrings as S } from "@kedalion/strings";
 
 export type TreeProject = Pick<AgentsProject, "key" | "name" | "path">;
 

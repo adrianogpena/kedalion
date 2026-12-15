@@ -5,7 +5,7 @@ import { RpcError } from "../core/rpc";
 import { ask, notify } from "../core/services";
 import { chordFromEvent, normalizeBinding } from "../keys/chords";
 import { conflictsOf, effectiveBindings, MAX_BINDINGS, type EffectiveBinding } from "../keys/bindings";
-import { settingsPagesStrings as P } from "../strings/settings-pages";
+import { uiSettingsPagesStrings as P } from "@kedalion/strings";
 import { createRecorder, type Recorder } from "./recorder";
 
 const K = P.kb;

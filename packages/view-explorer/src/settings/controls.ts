@@ -1,6 +1,6 @@
 import type { CustomContext } from "../../../ui/src/settings/row-extras";
 import { curlClient } from "../curl/client";
-import { settingsStrings as S } from "../strings/settings";
+import { explorerSettingsStrings as S } from "@kedalion/strings";
 
 export interface ExplorerSettingsDeps {
   /** Environments for the `explorer.curlEnvironment` picker; default `data.environments.list`. */

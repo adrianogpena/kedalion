@@ -2,7 +2,7 @@ import { setting } from "../core/config";
 import { registerCommand, views } from "../core/registry";
 import { go, route } from "../core/router";
 import { popout } from "../core/socket";
-import { keysStrings as S } from "../strings/keys";
+import { uiKeysStrings as S } from "@kedalion/strings";
 import { createKeyEngine, type KeyEventData } from "./engine";
 import { effectiveBindings, type KeyCommand } from "./bindings";
 import { createPalette, loadPaletteState, type PaletteState } from "./palette";

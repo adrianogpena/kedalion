@@ -1,7 +1,8 @@
 import { rpc } from "../../../ui/src/core/rpc";
 import { notify } from "../../../ui/src/core/services";
 import { openTerminal } from "../api";
-import { panesStrings as S } from "../strings/panes";
+import { agentsPanesStrings as S } from "@kedalion/strings";
+
 import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
 import { button, h } from "./dom";

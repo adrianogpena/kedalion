@@ -1,6 +1,6 @@
 /** The menu of one tab (explorer.md L174). */
 import { BROWSER_TYPES, extensionOf, type MenuEntry } from "../actions/menu";
-import { panesStrings as S } from "../strings/panes";
+import { explorerPanesStrings as S } from "@kedalion/strings";
 import type { CloseMode, FileRef, Layout, Route } from "../types";
 
 export interface TabCommands {

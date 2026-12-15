@@ -8,6 +8,7 @@
   "dependencies": {
     "@kedalion/contract": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
+    "@kedalion/strings": "workspace:*",
     "@xterm/addon-clipboard": "0.3.0-beta.313",
     "@xterm/addon-fit": "0.12.0-beta.311",
     "@xterm/addon-ligatures": "0.11.0-beta.310",

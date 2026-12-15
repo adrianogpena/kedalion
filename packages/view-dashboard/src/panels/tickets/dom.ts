@@ -1,5 +1,5 @@
 import { loadUiState, saveUiState } from "../../../../ui/src/core/ui-state";
-import { ticketsStrings as S } from "../../strings/tickets";
+import { dashboardTicketsStrings as S } from "@kedalion/strings";
 
 type Kid = Node | string | false | null | undefined;
 

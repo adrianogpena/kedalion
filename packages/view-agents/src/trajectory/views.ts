@@ -1,5 +1,5 @@
 import type { SubagentInfo } from "@kedalion/contract/agents";
-import { trajectoryStrings as S } from "../strings/trajectory";
+import { agentsTrajectoryStrings as S } from "@kedalion/strings";
 import { box, button, h, icon, table } from "./dom";
 import { fmtDuration, fmtMoney, fmtTokens, promptsOf, statsOf, type Step } from "./model";
 

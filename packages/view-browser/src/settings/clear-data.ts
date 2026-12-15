@@ -1,7 +1,7 @@
 import { RpcError } from "../../../ui/src/core/rpc";
 import { notify, type Notify } from "../../../ui/src/core/services";
 import { call as apiCall, type BrowserCall } from "../api";
-import { settingsStrings as S } from "../strings/settings";
+import { browserSettingsStrings as S } from "@kedalion/strings";
 
 const ERR_KEY = "browser.settings";
 const REFUSALS = ["invalid", "forbidden", "notfound"];

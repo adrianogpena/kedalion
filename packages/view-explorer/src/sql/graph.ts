@@ -3,7 +3,7 @@ import { html } from "@kedalion/nocturne/escaping.js";
 import { type LayoutPoint, type LineageEdge, type LineageNode, layoutGraph, lineageGraph, lineageOf, sqlNameKey } from "../../../lex/src/lineage";
 import type { SqlProblem } from "../../../lex/src/lint";
 import type { SqlOutline, SqlStatementOutline, SqlStep } from "../../../lex/src/outline";
-import { stepsStrings as S } from "../strings/steps";
+import { explorerStepsStrings as S } from "@kedalion/strings";
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 3;

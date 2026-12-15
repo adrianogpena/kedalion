@@ -8,8 +8,7 @@ import { activeTab } from "../model/layout";
 import { type Association, kindOf, languageFor } from "../model/kinds";
 import type { Panes } from "../panes";
 import type { Sidebar } from "../sidebar";
-import { hostStrings as S } from "../strings/host";
-import { textStrings } from "../strings/text";
+import { explorerHostStrings as S, explorerTextStrings as textStrings } from "@kedalion/strings";
 import type { ExplorerState, Route } from "../types";
 import { currentRichEditor, type HostTabView } from "./kinds";
 

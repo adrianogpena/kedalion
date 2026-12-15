@@ -2,7 +2,7 @@
 import { html } from "@kedalion/nocturne/escaping.js";
 import type { TerminalHandle } from "../../../xterm/src";
 import { icon } from "../sidebar/picker";
-import { terminalTabStrings as S } from "../strings/terminal";
+import { explorerTerminalTabStrings as S } from "@kedalion/strings";
 
 export interface FindBar {
   open(): void;

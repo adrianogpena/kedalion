@@ -1,6 +1,6 @@
 import type { TraceStep } from "@kedalion/contract/agents";
 import { renderMarkdown } from "../../../editor/src/markdown";
-import { transcriptStrings as S } from "../strings/transcript";
+import { agentsTranscriptStrings as S } from "@kedalion/strings";
 import { countsText, fmtDur, fmtN, metaText, toolView, turnMeta, type Mode, type ToolView, type Turn } from "./model";
 
 type Attrs = Record<string, string>;

@@ -1,7 +1,7 @@
 /** Audio and video: native controls on a blob URL, no autoplay. */
 import { bannerHtml } from "@kedalion/nocturne/banner.js";
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { viewerStrings as S } from "../strings/viewers";
+import { explorerViewerStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const mediaViewer: Viewer = async (ctx) => {

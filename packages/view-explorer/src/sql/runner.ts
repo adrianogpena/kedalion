@@ -1,5 +1,5 @@
 /** Runs SQL on one connection and holds the result, the log and the transaction state. No DOM. */
-import { sqlStrings as S } from "../strings/sql";
+import { explorerSqlStrings as S } from "@kedalion/strings";
 import type { SqlClient, SqlColumn, SqlConnection, SqlLine, SqlStatus } from "./client";
 import type { SqlSettings } from "./format";
 

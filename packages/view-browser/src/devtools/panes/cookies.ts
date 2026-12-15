@@ -5,7 +5,7 @@ import { ask } from "../../../../ui/src/core/services";
 import { effect, type Signal } from "../../../../ui/src/core/signal";
 import type { BrowserCtx } from "../../ctx";
 import { createMenuHost } from "../../overlays/menu";
-import { cookiesStrings as S } from "../../strings/devtools-cookies";
+import { browserCookiesStrings as S } from "@kedalion/strings";
 import { copyText } from "../../toolbar/menu";
 import type { MountPane } from "../types";
 import "../../css/devtools-cookies.css";

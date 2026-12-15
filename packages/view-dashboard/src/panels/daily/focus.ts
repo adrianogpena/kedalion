@@ -1,4 +1,4 @@
-import { feedsDailyStrings as S } from "../../strings/feeds-daily";
+import { dashboardFeedsDailyStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { button, h, pad2 } from "../feeds/dom";
 import { DEFAULT_FOCUS, deps, type FocusState } from "./clock";

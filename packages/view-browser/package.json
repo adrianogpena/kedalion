@@ -9,6 +9,7 @@
   "dependencies": {
     "@kedalion/contract": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
+    "@kedalion/strings": "workspace:*",
     "@kedalion/ui": "workspace:*"
   },
   "devDependencies": {

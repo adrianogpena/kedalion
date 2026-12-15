@@ -6,7 +6,7 @@ import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { registerRowExtras } from "../../../ui/src/settings/row-extras";
 import { mountConnections } from "../settings/connections";
 import { dashboardExtras } from "../settings/rows";
-import { settingsStrings as S } from "../strings/settings";
+import { dashboardSettingsStrings as S } from "@kedalion/strings";
 
 export const DASHBOARD_PAGE = "dashboard";
 export const CONNECTIONS_PAGE = "dashboard.connections";

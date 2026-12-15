@@ -15,7 +15,7 @@ import {
   type XmlQueryStatement,
 } from "../../../lex/src/xmlQuery";
 import { effect, signal } from "../../../ui/src/core/signal";
-import { xmlStrings as S } from "../strings/xml";
+import { explorerXmlStrings as S } from "@kedalion/strings";
 import type { ExtensionContext, TextAction, TextFeature, TextFeatureHandle } from "../text/seams";
 import type { ExplorerState, TextBuffer } from "../types";
 

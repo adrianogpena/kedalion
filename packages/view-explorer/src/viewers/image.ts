@@ -1,6 +1,6 @@
 /** Image and SVG preview (explorer.md L230): fitted and never enlarged, click toggles fit and 100%, wheel and +/- zoom, 0 fits, drag pans. */
 import { html, render } from "@kedalion/nocturne/escaping.js";
-import { viewerStrings as S } from "../strings/viewers";
+import { explorerViewerStrings as S } from "@kedalion/strings";
 import type { Viewer } from "./frame";
 
 export const MIN_ZOOM = 0.05;

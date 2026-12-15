@@ -3,8 +3,7 @@ import { notify, type Notify } from "../../../ui/src/core/services";
 import type { FileActions } from "../actions/files";
 import { join, type Os, osOf } from "../actions/paths";
 import { uploadFile } from "../state/raw";
-import { actionStrings as A } from "../strings/actions";
-import { dndStrings as S } from "../strings/dnd";
+import { explorerActionStrings as A, explorerDndStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef } from "../types";
 import { type DroppedTree, freeName, walkEntry } from "./os-drop";
 

@@ -4,7 +4,7 @@ import { html } from "@kedalion/nocturne/escaping.js";
 import { baseName } from "../actions/paths";
 import type { Recent } from "../nav";
 import { shownTrees } from "../sidebar/model";
-import { searchStrings as S } from "../strings/search";
+import { explorerSearchStrings as S } from "@kedalion/strings";
 import type { ExplorerState } from "../types";
 import { type Candidate, candidateKey, rankFiles } from "./rank";
 import "./search.css";

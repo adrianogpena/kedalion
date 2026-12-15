@@ -2,7 +2,7 @@ import { renderTabs, wireTabs } from "@kedalion/nocturne/tab-strip.js";
 import "../css/tabs.css";
 import { effect } from "../../../ui/src/core/signal";
 import type { BrowserCtx } from "../ctx";
-import { tabsStrings as S } from "../strings/tabs";
+import { browserTabsStrings as S } from "@kedalion/strings";
 import { createMenuHost } from "../overlays/menu";
 import { tabActions } from "./actions";
 

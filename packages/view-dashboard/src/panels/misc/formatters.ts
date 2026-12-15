@@ -1,4 +1,4 @@
-import { calendarMiscStrings as S } from "../../strings/calendar-misc";
+import { dashboardCalendarMiscStrings as S } from "@kedalion/strings";
 import type { PanelRenderer } from "../../types";
 import { button, h } from "./dom";
 import { jsonTool, lineCol, xmlTool, type FormatOp, type FormatResult } from "./format";

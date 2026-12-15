@@ -1,7 +1,7 @@
 import type { PanelConfig, PanelKind, Preset } from "@kedalion/contract/dashboard";
 import { ask, notify } from "../../../ui/src/core/services";
 import { api } from "../api";
-import { dialogsStrings as S } from "../strings/dialogs";
+import { dashboardDialogsStrings as S } from "@kedalion/strings";
 import { kindDesc, kindTitle } from "./configure";
 import { button, h, modal } from "./modal";
 

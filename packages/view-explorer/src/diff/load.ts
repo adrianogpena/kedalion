@@ -2,7 +2,7 @@
 import type { ReadResult } from "../../../contract/src/explorer";
 import { RpcError } from "../../../ui/src/core/rpc";
 import { toEditor } from "../model/save-text";
-import { diffStrings as S } from "../strings/diff";
+import { explorerDiffStrings as S } from "@kedalion/strings";
 import type { FileRef, Route, StateDeps } from "../types";
 
 export type DiffRoute = Extract<Route, { kind: "diff" | "changes" }>;

@@ -5,7 +5,7 @@
 import { renderMarkdown } from "../../../editor/src/markdown";
 import { baseName } from "../actions/paths";
 import { fetchRaw } from "../state/raw";
-import { markdownStrings as S } from "../strings/markdown";
+import { explorerMarkdownStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef } from "../types";
 import { imageMark } from "./images";
 import { resolveProjectPath } from "./paths";

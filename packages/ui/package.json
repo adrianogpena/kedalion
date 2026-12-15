@@ -14,7 +14,8 @@
   "dependencies": {
     "@kedalion/contract": "workspace:*",
     "@kedalion/lex": "workspace:*",
-    "@kedalion/nocturne": "workspace:*"
+    "@kedalion/nocturne": "workspace:*",
+    "@kedalion/strings": "workspace:*"
   },
   "devDependencies": {
     "happy-dom": "^20.0.0"

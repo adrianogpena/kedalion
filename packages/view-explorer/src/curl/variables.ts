@@ -1,5 +1,5 @@
 /** `{{name}}` references against the active environment: defined or not, hover text, completion options (data.md, variables). */
-import { curlStrings as S } from "../strings/curl";
+import { explorerCurlStrings as S } from "@kedalion/strings";
 import type { CurlEnvVar } from "./client";
 
 export const BUILTINS = ["$uuid", "$timestamp", "$isoTimestamp", "$randomInt"];

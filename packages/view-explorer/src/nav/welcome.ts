@@ -6,7 +6,7 @@ import { baseName } from "../actions/paths";
 import { activate, addTab, closeTab, newTab } from "../model/layout";
 import { utf8Size } from "../model/save-text";
 import type { TabView } from "../panes";
-import { navStrings as S } from "../strings/nav";
+import { explorerNavStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef, Route } from "../types";
 import { rootName, TICKETS_ROOT } from "./path-bar";
 import type { Recent } from "./recent";

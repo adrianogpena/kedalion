@@ -3,7 +3,7 @@ import { registerView } from "../../ui/src/core/registry";
 import { registerAccountsSettings } from "./accounts";
 import { mountAgents } from "./host/view";
 import { registerAgentsSettings } from "./settings";
-import { hostStrings } from "./strings/host";
+import { agentsHostStrings as hostStrings } from "@kedalion/strings";
 
 export { mountAgents, type AgentsHostDeps } from "./host/view";
 export { registerAgentsSettings } from "./settings";

@@ -3,7 +3,8 @@ import { barChart } from "@kedalion/nocturne/bar-chart.js";
 import { limitMeters, periodBlocks } from "@kedalion/nocturne/usage-limit-card.js";
 import { effect, signal } from "../../../ui/src/core/signal";
 import type { AgentsCtx, InsightTab } from "../ctx";
-import { fmt, usageStrings as S } from "../strings/usage";
+import { agentsUsageStrings as S } from "@kedalion/strings";
+import { fmt } from "../fmt";
 import { hasPlan, isStale, liveLimit, modelLine, money, resetLabel, shortDuration, shownPercent } from "./format";
 
 const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text?: string): HTMLElementTagNameMap[K] => {
@@ -41,7 +42,7 @@ function limitsBlock(a: AccountUsage, now: number, withName: boolean): HTMLEleme
     return { label, pct: l ? shownPercent(l.percent) : null, resets: l && l.resetsAt !== null ? resetLabel(l.resetsAt, key) : "" };
   };
   limitMeters(box, {
-    windows: [win("fiveHour", "5 hours"), win("sevenDay", "Week")],
+    windows: [win("fiveHour", S.window5h), win("sevenDay", S.windowWeek)],
     stale: isStale(a.latest?.ageMs) ? shortDuration(a.latest?.ageMs ?? 0) : "",
     model: modelLine(a.latest?.model, a.latest?.effort) ?? "",
   });

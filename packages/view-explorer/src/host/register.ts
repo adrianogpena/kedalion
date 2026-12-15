@@ -7,7 +7,7 @@ import { go } from "../../../ui/src/core/router";
 import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { onTopic, popout } from "../../../ui/src/core/socket";
 import { registerExplorerSettings, registerTerminalSettings } from "../settings";
-import { hostStrings as S } from "../strings/host";
+import { explorerHostStrings as S } from "@kedalion/strings";
 import { registerExplorerAsks } from "./asks";
 import { createExplorer, type ExplorerHost, type ExplorerHostOptions } from "./view";
 

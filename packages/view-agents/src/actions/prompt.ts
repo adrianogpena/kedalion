@@ -1,4 +1,4 @@
-import { actionsStrings as S } from "../strings/actions";
+import { agentsActionsStrings as S } from "@kedalion/strings";
 
 /** A small text prompt (the shared confirm has no text field). Resolves with the text, or null when cancelled. */
 export function promptText(title: string, value = ""): Promise<string | null> {

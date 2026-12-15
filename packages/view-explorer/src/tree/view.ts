@@ -5,7 +5,7 @@ import { effect, signal, type Signal } from "../../../ui/src/core/signal";
 import { findInTree, type FindResult, MAX_FORCED_OPEN } from "../model/find";
 import { FileNesting, NESTING_DEFAULTS, type NestingPatterns } from "../model/nesting";
 import { buildRows, locate, nodeId, type TreeRow } from "../model/tree";
-import { treeStrings as S } from "../strings/tree";
+import { explorerTreeStrings as S } from "@kedalion/strings";
 import type { ExplorerState, FileRef } from "../types";
 import { createTreeData, type TreeData } from "./data";
 import { renderRow } from "./row";

@@ -1,5 +1,5 @@
 import { notify } from "../../../../ui/src/core/services";
-import { opsStrings as S } from "../../strings/ops";
+import { dashboardOpsStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelHandle, PanelRenderer, SourceState } from "../../types";
 import { button, clear, dot, errText, h, hint } from "./dom";
 import type { CtrSideArg } from "./ctr-side";

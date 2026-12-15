@@ -2,7 +2,8 @@ import type { AccountUsage, AgentSessionView, AgentsUsage, BudgetView } from "@k
 import { setting } from "../../../ui/src/core/config";
 import { effect, signal } from "../../../ui/src/core/signal";
 import type { AgentsCtx } from "../ctx";
-import { fmt, usageStrings as S } from "../strings/usage";
+import { agentsUsageStrings as S } from "@kedalion/strings";
+import { fmt } from "../fmt";
 import {
   asCache,
   budgetTone,
