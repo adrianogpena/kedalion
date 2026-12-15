@@ -290,6 +290,7 @@ export const routeIds = [
   "ui.state.get",
   "ui.state.put",
   "window.list",
+  "window.popIn",
   "window.popOut",
 ] as const;
 export const topicNames = [

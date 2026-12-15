@@ -22,3 +22,13 @@
     font-size: var(--t-lg);
   }
 }
+
+/* Top-right buttons float over the content (no top bar, no empty band); the shell sets --top-w to their width so the first row of each view leaves room. */
+.nc-main{position:relative;--top-w:0px}
+.nc-top{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:var(--z-sticky);min-height:0;padding:var(--sp-1) var(--sp-2);background:transparent;border:0;box-shadow:none;animation:none;flex-wrap:nowrap;width:max-content}
+.nc-top:empty{display:none}
+.nc-main .nc-shead,.nc-main .ag-head,.nc-main .ag-sumhead,.nc-main .br-strip,.nc-main .db-head,.nc-main .mk-head,.nc-main .ex-work .nc-tabstrip{padding-inline-end:calc(var(--top-w) + var(--sp-2))}
+.nc-main .ex-work .ex-pane .nc-tabstrip{padding-inline-end:calc(var(--top-w) - var(--sp-1))}
+.nc-main:has(.mk-head,.db-head) .nc-top{height:41px;padding-block:0;align-items:center}
+.nc-top-end > [aria-label$="settings" i]{order:9}
+.nc-shell[data-popout],:root[data-rail-side="end"] .nc-shell[data-popout]{grid-template-columns:minmax(0,1fr);grid-template-areas:"main"}

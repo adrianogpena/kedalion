@@ -128,7 +128,7 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     const id = shownId;
     if (!id) return;
     if (popout !== undefined) {
-      window.close();
+      void rpc("window.popIn", { view: popout }).catch(() => window.close());
       return;
     }
     if (!popped.get().has(id) && free().length <= 1) {
@@ -193,7 +193,26 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     else go(id);
   });
 
-  const toolObserver = new MutationObserver(() => injectTools());
+  const trackTop = (): void => {
+    const top = main.querySelector<HTMLElement>(".nc-top");
+    main.style.setProperty("--top-w", `${top?.offsetWidth ?? 0}px`);
+  };
+  const topResize = new ResizeObserver(trackTop);
+  let watchedTop: Element | null = null;
+  const watchTop = (): void => {
+    const top = main.querySelector(".nc-top");
+    if (top !== watchedTop) {
+      if (watchedTop) topResize.unobserve(watchedTop);
+      watchedTop = top;
+      if (top) topResize.observe(top);
+    }
+    trackTop();
+  };
+
+  const toolObserver = new MutationObserver(() => {
+    injectTools();
+    watchTop();
+  });
   toolObserver.observe(main, { childList: true, subtree: true });
 
   let unregister: (() => void)[] = [];
@@ -274,6 +293,7 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     for (const off of offs) off();
     for (const off of unregister) off();
     toolObserver.disconnect();
+    topResize.disconnect();
     unmountView?.();
     unmountView = undefined;
     shownId = undefined;

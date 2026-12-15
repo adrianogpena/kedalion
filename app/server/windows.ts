@@ -286,6 +286,12 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
       }
       return { id: openPopOut(view, title).id };
     },
+    async popIn(view) {
+      const e = popOutEntry(view);
+      if (!e) return;
+      await closeRequested(e);
+      if (e.closed) entries.get("main")?.handle.focus();
+    },
     list,
     restoreOpenSet() {
       if (!shell.supportsNativeWindow) return;

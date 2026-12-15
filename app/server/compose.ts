@@ -400,6 +400,10 @@ export function compose(opts: AppOptions): App {
         if (!host.windows) throw new AppError("internal", "notReady", "Windows are not ready.");
         return host.windows.popOut(view, title);
       },
+      popIn(view) {
+        if (!host.windows) throw new AppError("internal", "notReady", "Windows are not ready.");
+        return host.windows.popIn(view);
+      },
       list: () => host.windows?.list() ?? [],
     },
   });

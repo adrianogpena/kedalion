@@ -60,6 +60,7 @@ function setup(o: Options = {}) {
   const windows = {
     openMain() {},
     popOut: async () => ({ id: "x" }),
+    popIn: async () => {},
     list: () => [],
     restoreOpenSet() {},
     async closeAll() {

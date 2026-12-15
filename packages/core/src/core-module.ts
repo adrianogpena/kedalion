@@ -77,6 +77,11 @@ export const windowPopOutRoute = route({
   input: z.strictObject({ view: z.string().min(1).max(60), title: z.string().max(200).optional() }),
   output: z.strictObject({ supported: z.boolean(), id: z.string().optional() }),
 });
+export const windowPopInRoute = route({
+  id: "window.popIn",
+  input: z.strictObject({ view: z.string().min(1).max(60) }),
+  output: z.strictObject({ supported: z.boolean() }),
+});
 export const windowListRoute = route({
   id: "window.list",
   input: z.strictObject({}),
@@ -148,6 +153,7 @@ configReloadRoute,
   socketTicketRoute,
   appQuitRoute,
   windowPopOutRoute,
+  windowPopInRoute,
   windowListRoute,
   uiAnswerRoute,
   uiFocusRoute,
@@ -206,6 +212,7 @@ export interface CoreModuleDeps {
   /** Absent without a shell-host (`supported: false`). */
   windows?: {
     popOut(view: string, title?: string): Promise<{ id: string }>;
+    popIn(view: string): Promise<void>;
     list(): { id: string; view: string }[];
   };
 }
@@ -293,6 +300,14 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
       handler: async (i: { view: string; title?: string }) => {
         if (!deps.windows) return { supported: false };
         return { supported: true, id: (await deps.windows.popOut(i.view, i.title)).id };
+      },
+    },
+    {
+      def: windowPopInRoute,
+      handler: async (i: { view: string }) => {
+        if (!deps.windows) return { supported: false };
+        await deps.windows.popIn(i.view);
+        return { supported: true };
       },
     },
     {

@@ -103,6 +103,8 @@ export interface AppServer {
 export interface AppWindows {
   openMain(): void;
   popOut(view: string, title?: string): Promise<{ id: string }>;
+  /** Closes the view's pop-out like the user closing it (drafts settled) and returns the view to the main window. */
+  popIn(view: string): Promise<void>;
   list(): { id: string; view: string }[];
   /** Reopens the pop-outs whose `window_state.open` is 1. */
   restoreOpenSet(): void;
