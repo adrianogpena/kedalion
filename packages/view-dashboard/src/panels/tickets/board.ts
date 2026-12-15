@@ -1,7 +1,7 @@
 import { dashboardTicketsStrings as S } from "@kedalion/strings";
 import type { MenuItem, PanelCtx, PanelRenderer } from "../../types";
 import { aliasDialog, addTicketDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
-import { btn, chip, clear, fold, h, loadFolds } from "./dom";
+import { btn, chip, clear, fold, h, iconChip, loadFolds } from "./dom";
 import { byColumn, columnOf, effectiveAutoMove, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
 
 type Layout = "board" | "list" | "progress" | "lanes" | "compact";
@@ -14,7 +14,7 @@ export function stagesEl(l: Link): HTMLElement {
   const s = l.stages;
   return h(
     "span",
-    { class: "tk-stages", title: S.stagesTitle, "data-stages": "" },
+    { class: "nc-tstages", title: S.stagesTitle, "data-stages": "" },
     ...(["branch", "pr", "pods"] as const).map((k) => h("i", { "data-s": s[k] })),
     h("span", { class: "nc-sr" }, S.stagesLabel(s.branch, s.pr, s.pods)),
   );
@@ -43,16 +43,16 @@ export const panelRenderer: PanelRenderer = {
       const l = linkOf(d, t);
       const dr = d.drift?.[t.id];
       const jiraStatus = d.jira?.[t.key.toUpperCase()]?.status ?? "";
-      const key = h("button", { type: "button", class: "tk-key nc-btn", "data-variant": "quiet", "data-size": "sm" }, t.key);
+      const key = h("button", { type: "button", class: "nc-tcard-key" }, t.key);
       const head = h("header", {}, key);
       if (t.aliases.length) head.append(h("span", { class: "tk-faint", title: S.aliases(t.aliases.join(", ")) }, `+${t.aliases.length}`));
       if (recentlyAutoMoved(t)) head.append(chip(S.autoMoved, "info"));
       head.append(h("span", { class: "tk-end" }, stagesEl(l)));
-      const chips = h("div", { class: "tk-chips" });
+      const chips = h("div", { class: "nc-tcard-chips" });
       if (t.reference) chips.append(chip(`${referenceSetting().label} ${t.reference}`));
-      for (const p of l.prs) chips.append(h("span", { class: `nc-chip nc-tone-${prTone(p)}`, title: p.title, "data-pr": String(p.number) }, `#${p.number}`));
+      for (const p of l.prs) chips.append(iconChip("pr", `#${p.number}`, prTone(p), { title: p.title, "data-pr": String(p.number) }));
       const pods = l.autoPods.length + l.manualPods.length;
-      if (pods) chips.append(chip(`${pods} pods`, l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn"));
+      if (pods) chips.append(iconChip("box", String(pods), l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn", { title: `${pods} pods` }));
       if (!effectiveAutoMove(t, defaultAuto())) chips.append(chip(S.manual));
       if (dr && !dr.muted) {
         const mute = btn("", { "data-variant": "quiet", "data-icon": "", "aria-label": S.hideDrift, "data-mute": t.id }, (e) => {
@@ -62,17 +62,17 @@ export const panelRenderer: PanelRenderer = {
         mute.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-x"/></svg>';
         chips.append(h("span", { class: "nc-chip nc-tone-warn", title: S.jiraDriftTitle(jiraStatus), "data-drift": dr.direction }, S.jiraDrift(dr.direction, dr.expected), mute));
       }
-      const el = h("article", { class: "tk-card", draggable: "true", "data-ticket": t.id }, head, !compact && t.description && h("p", {}, t.description), chips);
+      const el = h("article", { class: "nc-tcard", draggable: "true", "data-ticket": t.id }, head, !compact && t.description && h("p", {}, t.description), chips);
       el.addEventListener("click", () => open(t));
       el.addEventListener("dragstart", (e) => {
         dragId = t.id;
-        el.setAttribute("data-drag", "source");
+        el.setAttribute("data-dragging", "");
         (e as DragEvent).dataTransfer?.setData("text/plain", t.id);
       });
       el.addEventListener("dragend", () => {
         dragId = "";
-        el.removeAttribute("data-drag");
-        for (const c of body.querySelectorAll("[data-drop]")) c.removeAttribute("data-drop");
+        el.removeAttribute("data-dragging");
+        for (const c of body.querySelectorAll("[data-over]")) c.removeAttribute("data-over");
       });
       return el;
     };
@@ -89,18 +89,18 @@ export const panelRenderer: PanelRenderer = {
 
     const boardView = (d: TicketsData): HTMLElement => {
       const groups = byColumn(d);
-      const root = h("div", { class: "tk-board" });
+      const root = h("div", { class: "nc-board" });
       for (const [col, list] of groups) {
-        const sec = h("section", { class: "tk-col", "data-col": col }, h("h4", { class: "nc-label" }, h("span", {}, col), h("span", { class: "nc-board-n" }, String(list.length))), ...list.map((t) => card(t)));
+        const sec = h("section", { class: "nc-board-col", "data-col": col }, h("h4", { class: "nc-label" }, h("span", {}, col), h("span", { class: "nc-board-n" }, String(list.length))), ...list.map((t) => card(t)));
         sec.addEventListener("dragover", (e) => {
           if (!dragId) return;
           e.preventDefault();
-          sec.setAttribute("data-drop", "");
+          sec.setAttribute("data-over", "");
         });
-        sec.addEventListener("dragleave", () => sec.removeAttribute("data-drop"));
+        sec.addEventListener("dragleave", () => sec.removeAttribute("data-over"));
         sec.addEventListener("drop", (e) => {
           e.preventDefault();
-          sec.removeAttribute("data-drop");
+          sec.removeAttribute("data-over");
           const id = dragId;
           if (!id) return;
           dragId = "";
@@ -129,7 +129,7 @@ export const panelRenderer: PanelRenderer = {
         {},
         ...sortedTickets(d.tickets).map((t) => {
           const i = d.statuses.indexOf(columnOf(t, d.statuses));
-          const row = h("div", { class: "tk-prog", "data-ticket": t.id }, h("b", { class: "tk-mono" }, t.key), h("div", { class: "tk-seg" }, ...d.statuses.map((c, j) => h("i", { title: c, ...(j <= i ? { "data-on": "" } : {}) }))), h("span", { class: "tk-faint" }, columnOf(t, d.statuses)));
+          const row = h("div", { class: "tk-prog", "data-ticket": t.id }, h("b", { class: "tk-mono" }, t.key), h("div", { class: "nc-tseg" }, ...d.statuses.map((c, j) => h("i", { title: c, ...(j <= i ? { "data-on": "" } : {}), ...(j === i ? { "data-cur": "" } : {}) }))), h("span", { class: "tk-faint" }, columnOf(t, d.statuses)));
           row.addEventListener("click", () => open(t));
           return row;
         }),
@@ -165,7 +165,7 @@ export const panelRenderer: PanelRenderer = {
           ),
         ),
       );
-      return h("div", { class: "tk-unl" }, fold("unlinked", S.unlinked(shown.length), folds, true, ...rows));
+      return h("div", { class: "nc-board-unl" }, fold("unlinked", S.unlinked(shown.length), folds, true, ...rows));
     };
 
     const render = (): void => {
@@ -177,7 +177,6 @@ export const panelRenderer: PanelRenderer = {
         h(
           "div",
           { class: "tk-bar" },
-          btn(S.add, { "data-add": "" }, () => addTicketDialog(act, refresh)),
           d.ignored?.length ? h("span", { class: "tk-end" }, btn(S.ignored(d.ignored.length), { "data-variant": "quiet", "data-ignored": "" }, () => ignoredDialog(d.ignored, act, refresh))) : false,
         ),
       );

@@ -12,6 +12,13 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
 
 export const chip = (text: string, tone = ""): HTMLElement => h("span", { class: tone ? `nc-chip nc-tone-${tone}` : "nc-chip" }, text);
 
+export function iconChip(icon: string, text: string, tone = "", attrs: Record<string, string> = {}): HTMLElement {
+  const el = h("span", { class: tone ? `nc-chip nc-tone-${tone}` : "nc-chip", ...attrs });
+  el.innerHTML = `<svg class="nc-icon" aria-hidden="true"><use href="#i-${icon}"/></svg>`;
+  el.append(text);
+  return el;
+}
+
 export const clear = (el: Element): void => {
   while (el.firstChild) el.removeChild(el.firstChild);
 };

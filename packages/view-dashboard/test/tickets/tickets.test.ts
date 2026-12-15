@@ -74,7 +74,7 @@ function mountBoard(data: unknown, config: Record<string, unknown> = {}) {
   return { body, acts, sides, handle };
 }
 
-const keys = (el: Element | null) => [...(el?.querySelectorAll(".tk-key") ?? [])].map((k) => k.textContent);
+const keys = (el: Element | null) => [...(el?.querySelectorAll(".nc-tcard-key") ?? [])].map((k) => k.textContent);
 
 test("board puts tickets in their columns, unknown status in the first", async () => {
   uiFake();

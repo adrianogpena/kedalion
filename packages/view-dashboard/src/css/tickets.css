@@ -7,28 +7,17 @@
 .tk-hint { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-4); }
 .tk-err { color: var(--crit); font-size: var(--t-xs); min-height: 1em; margin: 0; }
 .tk-note { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2) var(--sp-3); color: var(--warn); }
-.tk-board { display: flex; gap: var(--sp-2); padding: var(--sp-2); min-height: 100%; align-items: stretch; }
-.tk-col { flex: 1 0 12rem; display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; padding: var(--sp-1); border-radius: var(--r-2, 6px); }
-.tk-col[data-drop] { outline: 1px dashed var(--accent); }
-.tk-col h4 { display: flex; justify-content: space-between; margin: 0; }
-.tk-card { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); background: var(--s2); border-radius: var(--r-2, 6px); cursor: pointer; }
-.tk-card[data-drag="source"] { opacity: 0.5; }
-.tk-card header { display: flex; align-items: center; gap: var(--sp-2); }
-.tk-card p { margin: 0; overflow-wrap: anywhere; }
-.tk-key { font-weight: 600; font-family: var(--font-mono, monospace); }
 .tk-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; }
-.tk-stages { display: inline-flex; gap: 3px; }
-.tk-stages i { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-faint); }
-.tk-stages i[data-s="ok"] { background: var(--ok); }
-.tk-stages i[data-s="warn"], .tk-stages i[data-s="pending"] { background: var(--warn); }
-.tk-stages i[data-s="fail"] { background: var(--crit); }
-.tk-stages i[data-s="none"] { opacity: 0.35; }
-.tk-seg { display: inline-flex; gap: 2px; }
-.tk-seg i { width: 14px; height: 6px; background: var(--s3, var(--s2)); }
-.tk-seg i[data-on] { background: var(--accent); }
+.nc-board { height: auto; min-height: 0; grid-auto-columns: minmax(150px, 1fr); }
+.nc-board-col > h4 { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); }
+.nc-tcard { cursor: pointer; }
+.nc-tcard-key { color: var(--info); white-space: nowrap; }
+.nc-tcard-chips .nc-chip { align-items: center; gap: var(--sp-1); }
+.nc-tcard-chips .nc-icon { width: 11px; height: 11px; }
+.nc-tcard header .tk-end { display: inline-flex; }
+.nc-board-unl .tk-fold { border-top: 0; }
 .tk-prog { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); cursor: pointer; }
 .tk-lane { padding: var(--sp-1) var(--sp-3); }
-.tk-unl { padding: var(--sp-2) var(--sp-3); }
 .tk-unl-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; }
 .tk-side-sec { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); }
 .tk-tabs { display: flex; gap: var(--sp-1); padding-inline: var(--sp-3); }
