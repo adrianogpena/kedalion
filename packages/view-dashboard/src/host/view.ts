@@ -108,8 +108,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   const live = el("p", "nc-sr", { "aria-live": "polite" });
   scroll.append(grid, emptyEl, loadErr);
   main.append(banners, head, scroll);
-  const sideEl = el("aside", "nc-host-side", { "aria-label": S.sideLabel });
-  sideEl.hidden = true;
+  const sideEl = el("div", "db-sidehost-slot", { "aria-label": S.sideLabel });
   root.append(main, sideEl, live);
   host.append(top, root);
   let sideHost: SideHost | undefined;

@@ -20,11 +20,15 @@
 .db-kind:disabled{opacity:.5;cursor:not-allowed}
 .db-kind > div{display:grid;gap:2px;min-width:0}
 .db-kind small{color:var(--fg-faint);font-size:var(--t-xs)}
+.db-sidehost-slot{flex:none;inline-size:0;position:relative;z-index:var(--z-dock)}
 .db-sidehost{position:relative}
 .db-split{flex:none;width:6px;cursor:col-resize;background:linear-gradient(90deg,transparent 2px,var(--line) 2px 3px,transparent 3px)}
 .db-split:hover,.db-split:focus-visible{background:linear-gradient(90deg,transparent 1px,var(--line-strong) 1px 4px,transparent 4px)}
-.nc-host-side[hidden],.db-split[hidden]{display:none}
-.db-sidehost > .nc-host-side{position:absolute;inset-block:0;inset-inline-end:0;width:var(--side-w,575px);z-index:var(--z-dock);box-shadow:-8px 0 24px rgb(0 0 0 / .35)}
-.db-sidehost > .db-split{position:absolute;inset-block:0;inset-inline-end:calc(var(--side-w,575px) - 3px);z-index:calc(var(--z-dock) + 1)}
+.nc-host-side[hidden],.db-split[hidden],.db-scrim[hidden]{display:none}
+.db-sidehost > .db-scrim{position:absolute;inset-block:42px 0;inset-inline-end:0;inline-size:100vw;background:rgb(0 0 0 / .45);z-index:calc(var(--z-dock) - 1);animation:db-fade .15s ease-out}
+@keyframes db-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.db-sidehost > .db-scrim{animation:none}}
+.db-sidehost > .nc-host-side{position:absolute;inset-block:42px 0;inset-inline-end:0;inline-size:var(--side-w,575px);max-inline-size:70vw;z-index:var(--z-dock);box-shadow:-8px 0 24px rgb(0 0 0 / .35)}
+.db-sidehost > .db-split{position:absolute;inset-block:42px 0;inset-inline-end:calc(var(--side-w,575px) - 3px);z-index:calc(var(--z-dock) + 1)}
 @media (max-width:640px){.db-sidehost > .db-split{display:none}}
 .nc-host-side > header h3{white-space:nowrap}

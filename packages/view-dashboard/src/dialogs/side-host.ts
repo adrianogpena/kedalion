@@ -33,8 +33,10 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
   el.classList.add("db-sidehost");
   const split = h("div", "db-split", { role: "separator", "aria-orientation": "vertical", tabindex: "0", "aria-label": S.sideResize });
   const side = h("aside", "nc-host-side", { "data-side-host": "" });
-  split.hidden = side.hidden = true;
-  el.append(split, side);
+  const scrim = h("div", "db-scrim", { "data-side-scrim": "" });
+  split.hidden = side.hidden = scrim.hidden = true;
+  el.append(scrim, split, side);
+  scrim.addEventListener("pointerdown", () => close());
 
   let width = DEFAULT_SIDE_WIDTH;
   let stack: Entry[] = [];
@@ -94,7 +96,7 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
     head.append(title, x);
     const body = h("div", "nc-host-side-body");
     side.replaceChildren(head, body);
-    split.hidden = side.hidden = false;
+    split.hidden = side.hidden = scrim.hidden = false;
     const ctx: SideCtx = {
       config: e.ctx.config,
       act: e.ctx.act,
@@ -111,7 +113,7 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
   function hide(): void {
     unmount();
     side.replaceChildren();
-    split.hidden = side.hidden = true;
+    split.hidden = side.hidden = scrim.hidden = true;
     changed();
   }
 
@@ -195,6 +197,7 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
       document.removeEventListener("keydown", onKey);
       unmount();
       split.remove();
+      scrim.remove();
       side.remove();
       el.classList.remove("db-sidehost");
     },
