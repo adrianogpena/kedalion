@@ -25,6 +25,7 @@ Run at the repo root.
 | `bun scripts/gen-client.ts` | Regenerates `packages/core/src/generated/client.ts` (route, topic and tool lists) from the modules. |
 | `bun scripts/sync-nocturne.ts [--check]` | Regenerates `packages/nocturne/src` from the Nocturne package. See [docs/NOCTURNE.md](docs/NOCTURNE.md). |
 | `bun scripts/screenshot.ts --out <folder>` | One PNG per view and theme in headless Edge/Chrome, with its own temp home and port. Flags: `--views`, `--themes`, `--seed`, `--size`, `--wait`, `--eval`, `--no-build`, `--port`. Never run it without the owner's OK. |
+| `bun scripts/align-check.ts` | Alignment check of every view, theme, menu and Settings page in headless Edge/Chrome (own temp home and port): buttons, tabs, chips, badges and inputs centered in their row and in themselves, icon on the text's middle line, shared baseline, same edge down a list. Run it after adding or changing a button. Exit 1 on findings; intended ones go in `scripts/align/ignore.ts` with a reason, or `data-align-ignore` on the element. Flags: `--views`, `--themes`, `--seed`, `--no-states`, `--no-settings`, `--report-only`, `--json`, `--no-build`, `--port`. |
 
 Environment: `KEDALION_HOME` (data folder), `KEDALION_PORT`, `KEDALION_LIBRARY` (Nocturne source for the sync).
 
@@ -49,7 +50,7 @@ packages/
   strings/      one English literal file
   view-*/       one package per view: dashboard, agents, browser, explorer
   build/        the scripts behind bun start, dev, doctor, install-app, import
-scripts/        check.ts and checks/, gen-client, sync-nocturne, screenshot
+scripts/        check.ts and checks/, gen-client, sync-nocturne, screenshot, align-check (+ align/)
 ```
 
 Packages export TypeScript source; there is no package build step. Everything is private. The four `view-*` packages are leaves: only `app/` imports them.

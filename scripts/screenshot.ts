@@ -179,7 +179,7 @@ async function evaluate(cdp: Awaited<ReturnType<typeof devtools>>, expression: s
 }
 
 /** Reads the server's output until the startup line with the launch URL (`?c=<code>`). */
-async function launchCode(stdout: ReadableStream<Uint8Array>): Promise<string> {
+export async function launchCode(stdout: ReadableStream<Uint8Array>): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
   for await (const chunk of stdout) {
@@ -190,7 +190,7 @@ async function launchCode(stdout: ReadableStream<Uint8Array>): Promise<string> {
   throw new Error("The server printed no launch URL");
 }
 
-async function until<T>(what: string, ms: number, sleep: (ms: number) => Promise<unknown>, probe: () => Promise<T | undefined>): Promise<T> {
+export async function until<T>(what: string, ms: number, sleep: (ms: number) => Promise<unknown>, probe: () => Promise<T | undefined>): Promise<T> {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     const value = await probe();
@@ -201,7 +201,7 @@ async function until<T>(what: string, ms: number, sleep: (ms: number) => Promise
 }
 
 /** Minimal DevTools protocol client: commands and one-shot event waits. */
-async function devtools(wsUrl: string) {
+export async function devtools(wsUrl: string) {
   const ws = new WebSocket(wsUrl);
   await new Promise<void>((ok, fail) => {
     ws.onopen = () => ok();
