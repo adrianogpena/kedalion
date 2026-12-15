@@ -44,6 +44,13 @@ export const timesheetRenderer: PanelRenderer = {
     };
     const onBoard = (key: string) => board?.tickets.find((t) => t.key.toUpperCase() === key.toUpperCase() || t.aliases.some((a) => a.toUpperCase() === key.toUpperCase()));
 
+    const commitChip = (n: number, title?: string): HTMLElement => {
+      const el = h("span", { class: "nc-chip ops-commits", ...(title ? { title } : {}) });
+      el.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-branch"/></svg>';
+      el.append(String(n));
+      return el;
+    };
+
     const ticketCell = (key: string, commits: number, includeGit: boolean): HTMLElement => {
       const td = h("td", {});
       const ticket = key === NO_TICKET ? undefined : onBoard(key);
@@ -52,7 +59,7 @@ export const timesheetRenderer: PanelRenderer = {
         const open = () => ctx.openSide("ticket", { id: ticket.id, data: board! } satisfies TicketArg);
         td.append(button(key, { class: "ops-link", "data-act": "ts-open", "data-id": key, title: S.tsOpenTicket }, open));
       }
-      if (includeGit && commits > 0) td.append(" ", h("span", { class: "nc-chip ops-commits", title: S.tsCommits }, String(commits)));
+      if (includeGit && commits > 0) td.append(" ", commitChip(commits, S.tsCommits));
       td.addEventListener("contextmenu", (ev) => {
         if (key === NO_TICKET) return;
         ev.preventDefault();
@@ -93,7 +100,7 @@ export const timesheetRenderer: PanelRenderer = {
             attrs.style = `--h:${Math.min(1, c.hours / 8)}`;
           }
           const td = h("td", attrs, fmtH(c.hours));
-          if (includeGit && c.commits > 0 && c.hours === 0) td.append(h("span", { class: "nc-chip ops-commits" }, String(c.commits)));
+          if (includeGit && c.commits > 0 && c.hours === 0) td.append(commitChip(c.commits));
           tr.append(td);
         });
         tr.append(h("td", { class: "n" }, h("b", {}, fmtH(r.total))));
