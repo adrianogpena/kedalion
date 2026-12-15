@@ -23,6 +23,30 @@ export function scanHeadings(doc: Node): DocHeading[] {
   return found.map((h, i) => ({ ...h, slug: slugs[i]! }));
 }
 
+/** Heading ids from `headingSlugs` (a repeat gets `-1`), in place of Milkdown's `-#2`. */
+export const headingIdSync = $prose(() => {
+  const fix = (state: EditorState) => {
+    let tr = state.tr;
+    let changed = false;
+    for (const h of scanHeadings(state.doc)) {
+      const node = state.doc.nodeAt(h.pos);
+      if (!node || node.attrs.id === h.slug) continue;
+      tr = tr.setNodeMarkup(h.pos, undefined, { ...node.attrs, id: h.slug });
+      changed = true;
+    }
+    return changed ? tr.setMeta("addToHistory", false) : null;
+  };
+  return new Plugin({
+    key: new PluginKey("kedalion.headingIds"),
+    appendTransaction: (_trs, _old, state) => fix(state),
+    view(view) {
+      const tr = fix(view.state);
+      if (tr) view.dispatch(tr);
+      return {};
+    },
+  });
+});
+
 export function revealHeading(view: EditorView, pos: number): void {
   view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos + 1))));
   const el = view.nodeDOM(pos) as HTMLElement | null;

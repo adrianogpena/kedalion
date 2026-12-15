@@ -3,7 +3,7 @@ import "@milkdown/prose/view/style/prosemirror.css";
 import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, parserCtx, rootCtx, serializerCtx } from "@milkdown/core";
 import type { Ctx } from "@milkdown/ctx";
 import { history } from "@milkdown/plugin-history";
-import { commonmark, htmlSchema, imageSchema } from "@milkdown/preset-commonmark";
+import { commonmark, htmlSchema, imageSchema, syncHeadingIdPlugin } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
 import type { Node } from "@milkdown/prose/model";
 import { Plugin, PluginKey } from "@milkdown/prose/state";
@@ -19,7 +19,7 @@ import type { RichContext, RichEditor, RichHandle } from "..";
 import { codeBlockView, highlightPlugin, insertMermaid, mermaidKey, mermaidPlugin } from "./code";
 import { formatCommand, listEnterKeymap, taskClick } from "./format";
 import { EXTERNAL_META, isUserEdit, richValue, splitFrontmatter } from "./frontmatter";
-import { insertLink, navPlugin, relativeLinkPath, scanHeadings } from "./nav";
+import { headingIdSync, insertLink, navPlugin, relativeLinkPath, scanHeadings } from "./nav";
 import { createPopups, findPlugin, type Popups } from "./popups";
 import { cellKeys, tableCommand } from "./tables";
 import { createToolbar, type Toolbar } from "./toolbar";
@@ -178,7 +178,8 @@ export const richEditor: RichEditor = (context: RichContext): RichHandle => {
       ctx.set(defaultValueCtx, sync.body);
       ctx.update(editorViewOptionsCtx, (prev) => ({ ...prev, editable: () => !readOnly }));
     })
-    .use(commonmark)
+    .use(commonmark.filter((plugin) => plugin !== syncHeadingIdPlugin))
+    .use(headingIdSync)
     .use(gfm)
     .use(history)
     .use(nodeViews(context))
