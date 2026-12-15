@@ -16,6 +16,7 @@ import {
   monthMatrix,
   parseDated,
   splitWeeks,
+  weekdayOf,
   sprintInfo,
   sprintName,
   sprintWorkingDays,
@@ -198,29 +199,25 @@ export function renderSprint(cfg: PanelConfig, today: string, configure: () => v
   if (!sp) return hint(S.sprintNotStarted);
   const name = sprintName(str(cfg, "namePattern", "Sprint {n}"), sp.number);
   const cutLabel = str(cfg, "cutoffLabel") || S.cutoffDefault;
-  if (str(cfg, "layout", "row") === "weeks") return sprintWeeks(sp, name, cutLabel, today);
-  const tile = (label: string, value: string): HTMLElement => h("div", { class: "cm-tile" }, h("small", {}, label), h("b", {}, value));
-  return h(
-    "div",
-    { class: "cm-tiles" },
-    tile(S.sprintTile, name),
-    tile(S.dayTile, `${sp.day}/${sp.length}`),
-    tile(S.endsTile, short(sp.end)),
-    tile(S.daysLeftTile, String(sp.daysLeft)),
-    sp.cutoff ? tile(cutLabel, short(sp.cutoff)) : null,
-  );
+  return sprintDays(sp, name, cutLabel, today, str(cfg, "layout", "row") === "weeks");
 }
 
-function sprintWeeks(sp: SprintInfo, name: string, cutLabel: string, today: string): HTMLElement {
-  const weeks = splitWeeks(sprintWorkingDays(sp));
-  const root = h("div", { class: "cm-sec" }, h("b", {}, name));
-  weeks.forEach((w, i) => {
-    const done = w.filter((k) => k <= today).length;
-    const bar = h("i", {});
-    bar.style.setProperty("--p", `${Math.round((done / w.length) * 100)}%`);
-    root.append(h("div", { class: "cm-bar", "data-cols": "week" }, h("span", {}, S.weekN(i + 1)), bar, h("span", { class: "cm-faint" }, short(w[0] ?? sp.start))));
-  });
-  if (sp.cutoff) root.append(h("small", { class: "cm-faint" }, `${cutLabel}: ${short(sp.cutoff)}`));
+function sprintDays(sp: SprintInfo, name: string, cutLabel: string, today: string, weeks: boolean): HTMLElement {
+  const days = sprintWorkingDays(sp);
+  const rows = weeks ? splitWeeks(days) : [days];
+  const columns = weeks ? 5 : Math.max(1, days.length);
+  const root = h("div", { class: "cm-sprint" }, h("div", { class: "cm-sprint-head" }, h("b", {}, name), h("span", { class: "cm-faint" }, S.sprintLeft(sp.daysLeft))));
+  for (const row of rows) {
+    const list = h("ol", { class: "cm-sprint-days" });
+    list.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    for (const key of row) {
+      const li = h("li", { class: "cm-sprint-day", "data-today": key === today, "data-past": key < today, "data-cutoff": sp.cutoff === key }, h("span", { class: "cm-sprint-wd" }, S.weekdaysSun[weekdayOf(key)] ?? ""), h("span", { class: "cm-sprint-num" }, String(Number(key.slice(8)))));
+      if (sp.cutoff === key) li.setAttribute("title", cutLabel);
+      if (weeks) li.style.gridColumn = String(weekdayOf(key));
+      list.append(li);
+    }
+    root.append(list);
+  }
   return root;
 }
 

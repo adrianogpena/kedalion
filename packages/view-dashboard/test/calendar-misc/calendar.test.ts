@@ -52,11 +52,12 @@ describe("calendar", () => {
 });
 
 describe("sprint, countdowns, clock", () => {
-  test("sprint tiles", () => {
+  test("sprint days", () => {
     const el = renderSprint({ sprintStart: "2026-11-30", sprintLengthDays: 14, cutoffDays: 2, cutoffLabel: "Code freeze", namePattern: "Sprint {n}", layout: "row" }, "2026-12-10", () => {});
     expect(el.textContent).toContain("Sprint 1");
-    expect(el.textContent).toContain("11/14");
-    expect(el.textContent).toContain("Code freeze");
+    expect(el.textContent).toContain("2 days left");
+    expect(el.querySelectorAll(".cm-sprint-day").length).toBe(10);
+    expect(el.querySelector('[data-cutoff]')?.getAttribute("title")).toBe("Code freeze");
     expect(sprintInfo({ sprintStart: "2026-11-30", sprintLengthDays: 14, cutoffDays: 2 }, "2026-12-10")?.cutoff).toBe("2026-12-10");
   });
 

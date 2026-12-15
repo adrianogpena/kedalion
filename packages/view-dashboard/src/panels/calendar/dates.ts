@@ -91,8 +91,7 @@ export function sprintInfo(config: SprintConfig, today: string): SprintInfo | nu
   const back = Math.floor(config.cutoffDays);
   const working = workingDays(start, length);
   const cutoff = back > 0 ? (working[working.length - back] ?? null) : null;
-  const lastWorking = working[working.length - 1];
-  return { number: index + 1, start, end, day: offset - index * length + 1, length, cutoff, daysLeft: Math.max(0, daysBetween(today, lastWorking ?? end)) };
+  return { number: index + 1, start, end, day: offset - index * length + 1, length, cutoff, daysLeft: working.filter((k) => k >= today).length };
 }
 
 export const inSprint = (info: SprintInfo | null, key: string): boolean => info !== null && key >= info.start && key <= info.end;
