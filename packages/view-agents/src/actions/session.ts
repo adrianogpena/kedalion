@@ -18,12 +18,14 @@ import {
   type ActionResult,
   type RowTarget,
 } from "./model";
-import { promptText } from "./prompt";
+import { pickChoice, promptText, type Choice } from "./prompt";
 
 export const ERROR_KEY = "agents.action";
+const NEW_FOLDER = "\u0000new";
 
 export interface SessionActionDeps {
   promptText?: (title: string, value?: string) => Promise<string | null>;
+  pickChoice?: (title: string, choices: Choice[], current?: number) => Promise<string | null>;
   clipboard?: (text: string) => Promise<void> | void;
 }
 
@@ -40,6 +42,7 @@ const statusWord = (s: AgentSessionView): string => (s.status === "needs-you" ? 
 
 export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): SessionActions {
   const prompt = deps.promptText ?? promptText;
+  const pick = deps.pickChoice ?? pickChoice;
   const clip = deps.clipboard ?? ((t: string) => navigator.clipboard?.writeText(t));
   const sessions = (): AgentSessionView[] => ctx.store.sessions.get();
   const byId = (id: string): AgentSessionView | undefined => sessions().find((s) => s.id === id);
@@ -249,6 +252,50 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
     return r.ok || r.error === "noop" ? { ok: true } : fail(S.actionFailed);
   }
 
+  /** Creates a folder from a prompt; `notice` shows the "created" hint. Returns the new folder id, or null. */
+  async function createFolder(notice: boolean): Promise<string | null> {
+    const text = await prompt(S.newFolderTitle, "");
+    if (text === null || !text.trim()) return null;
+    const before = new Set((ctx.store.tree.get()?.folders ?? []).map((f) => f.id));
+    const r = await ctx.store.patchTree({ op: "folderCreate", name: text.trim() });
+    if (!r.ok) return null;
+    const made = r.tree?.folders.find((f) => !before.has(f.id));
+    if (notice) notify.notice(S.folderCreated(made?.name ?? text.trim()));
+    return made?.id ?? "";
+  }
+
+  async function moveProject(ids: string[]): Promise<ActionResult> {
+    let node: string | undefined;
+    const t = ids[0] === undefined ? undefined : parseRowId(ids[0]);
+    if (t?.kind === "project") node = t.node;
+    else {
+      const f = ctx.focus.get();
+      if (f?.kind === "project") node = f.key;
+      else {
+        const s = t?.kind === "session" ? byId(t.id) : f?.kind === "session" ? byId(f.id) : undefined;
+        node = s?.project ?? undefined;
+      }
+    }
+    if (!node) return refuse(S.selectToMove);
+    const projectNode = node;
+    const folders = ctx.store.tree.get()?.folders ?? [];
+    const pkey = projectNode.split("\u0000")[0] ?? projectNode;
+    const at = folders.findIndex((f) => f.items.includes(pkey));
+    const choices: Choice[] = [{ value: "", label: S.moveTop }, ...folders.map((f) => ({ value: f.id, label: f.name })), { value: NEW_FOLDER, label: S.moveNewFolder }];
+    const v = await pick(S.moveTitle, choices, at < 0 ? 0 : at + 1);
+    if (v === null) return silent();
+    let folder: string = v;
+    if (v === NEW_FOLDER) {
+      const id = await createFolder(false);
+      if (!id) return silent();
+      folder = id;
+    }
+    const res = await tree({ op: "moveToFolder", keys: [projectNode], ...(folder ? { folder } : {}) });
+    if (!res.ok) return res;
+    const name = folder ? (ctx.store.tree.get()?.folders.find((f) => f.id === folder)?.name ?? "") : "";
+    return done(folder ? S.movedTo(name) : S.movedTop);
+  }
+
   async function batchSessions(ids: string[]): Promise<AgentSessionView[]> {
     const seen = new Set<string>();
     const out: AgentSessionView[] = [];
@@ -341,15 +388,18 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       const target = ids[0] === undefined ? undefined : parseRowId(ids[0]);
       if (action === "newSession") return await newSession(ids);
       if (action === "newFolder") {
-        const text = await prompt(S.newFolderTitle, "");
-        return text === null || !text.trim() ? silent() : await tree({ op: "folderCreate", name: text.trim() });
+        return (await createFolder(true)) === null ? silent() : { ok: true };
       }
+      if (action === "pickFolder") return await moveProject(ids);
       if (action === "removeProject") return target?.kind === "project" ? await removeProject(target) : refuse(S.selectProject);
       if (action === "moveToFolder") {
         if (target?.kind !== "project") return refuse(S.selectProject);
-        return await tree({ op: "moveToFolder", keys: [target.node], ...(arg ? { folder: arg } : {}) });
+        const res = await tree({ op: "moveToFolder", keys: [target.node], ...(arg ? { folder: arg } : {}) });
+        if (!res.ok) return res;
+        const name = arg ? (ctx.store.tree.get()?.folders.find((f) => f.id === arg)?.name ?? "") : "";
+        return done(arg ? S.movedTo(name) : S.movedTop);
       }
-      if (action === "renameFolder" || action === "deleteFolder") {
+      if (action === "renameFolder" || action === "deleteFolder" || (action === "rename" && target?.kind === "folder")) {
         if (target?.kind !== "folder") return refuse(S.selectSession);
         if (action === "deleteFolder") return await tree({ op: "folderDelete", id: target.id });
         const name = ctx.store.tree.get()?.folders.find((f) => f.id === target.id)?.name ?? "";
@@ -409,8 +459,9 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       return [
         item("newSession", S.menuNewSession),
         item("newFolder", S.menuNewFolder, { hint: "G" }),
+        item("pickFolder", S.menuPickFolder, { hint: "Shift+M" }),
         ...folders.map((f) => item("moveToFolder", S.menuMoveTo(f.name), {}, f.id)),
-        ...(folders.some((f) => f.items.includes(first.node)) ? [item("moveToFolder", S.menuNoFolder, {}, "")] : []),
+        ...(folders.some((f) => f.items.includes(first.node.split("\u0000")[0] ?? first.node)) ? [item("moveToFolder", S.menuNoFolder, {}, "")] : []),
         item("removeProject", S.menuRemoveProject, { danger: true }),
       ];
     }

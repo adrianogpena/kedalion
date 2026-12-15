@@ -19,6 +19,58 @@ describe("new folder", () => {
   });
 });
 
+describe("folder rename key", () => {
+  test("rename on a folder row renames the folder", async () => {
+    const h = harness([], {}, { folders: [{ id: "f1", name: "Work", items: [] }] } as never);
+    const res = await sessionActions(h.ctx, { promptText: async () => "Play" }).run("rename", ["folder:f1"]);
+    expect(res.ok).toBe(true);
+    expect(h.patches).toEqual([{ op: "folderRename", id: "f1", name: "Play" }]);
+  });
+});
+
+describe("move picker", () => {
+  const folderTree = (items: string[]) => ({ folders: [{ id: "f1", name: "Work", items }] }) as never;
+
+  test("moves the project into the picked folder", async () => {
+    const h = harness([], {}, folderTree([]));
+    const res = await sessionActions(h.ctx, { pickChoice: async () => "f1" }).run("pickFolder", ["project:p1"]);
+    expect(res.ok).toBe(true);
+    expect(h.patches).toEqual([{ op: "moveToFolder", keys: ["p1"], folder: "f1" }]);
+  });
+
+  test("top level moves the project out", async () => {
+    const h = harness([], {}, folderTree(["p1"]));
+    await sessionActions(h.ctx, { pickChoice: async () => "" }).run("pickFolder", ["project:p1"]);
+    expect(h.patches).toEqual([{ op: "moveToFolder", keys: ["p1"] }]);
+  });
+
+  test("the cursor starts on the current folder, also for a node with an account", async () => {
+    const h = harness([], {}, folderTree(["p1"]));
+    let at = -1;
+    await sessionActions(h.ctx, { pickChoice: async (_t, _c, cur) => ((at = cur ?? -1), null) }).run("pickFolder", ["project:p1\u0000acc"]);
+    expect(at).toBe(1);
+  });
+
+  test("a cancelled picker moves nothing", async () => {
+    const h = harness([], {}, folderTree([]));
+    await sessionActions(h.ctx, { pickChoice: async () => null }).run("pickFolder", ["project:p1"]);
+    expect(h.patches).toEqual([]);
+  });
+
+  test("a session row resolves to its project", async () => {
+    const h = harness([session({ id: "a", project: "p9" })], {}, folderTree([]));
+    await sessionActions(h.ctx, { pickChoice: async () => "f1" }).run("pickFolder", ["a"]);
+    expect(h.patches).toEqual([{ op: "moveToFolder", keys: ["p9"], folder: "f1" }]);
+  });
+
+  test("nothing selected is refused", async () => {
+    const h = harness([], {}, folderTree([]));
+    const res = await sessionActions(h.ctx, { pickChoice: async () => "f1" }).run("pickFolder", []);
+    expect(res.ok).toBe(false);
+    expect(h.patches).toEqual([]);
+  });
+});
+
 describe("menuFor per status", () => {
   test("a stopped session offers start and delete, not stop", () => {
     const h = harness([session({ id: "a", status: "stopped" })]);
@@ -75,7 +127,7 @@ describe("menuFor per status", () => {
   test("project row offers new session and remove", () => {
     const h = harness([]);
     const ids = sessionActions(h.ctx).menuFor(["project:p1"]).map((m) => m.id);
-    expect(ids).toEqual(["newSession", "newFolder", "removeProject"]);
+    expect(ids).toEqual(["newSession", "newFolder", "pickFolder", "removeProject"]);
   });
 });
 

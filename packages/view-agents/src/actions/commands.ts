@@ -61,6 +61,17 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
     run: () => actions.run("newFolder", []),
   };
   off.push(registerCommand(newFolder));
+  const moveToFolder: KeyCommand = {
+    id: "agents.moveToFolder",
+    title: S.cmdMoveToFolder,
+    scope: "agents",
+    keys: ["Shift+M"],
+    focus: LIST_FOCUS,
+    run: () => actions.run("pickFolder", focusedIds(ctx)),
+  };
+  off.push(
+    registerCommand(moveToFolder),
+  );
   off.push(
     registerCommand({
       id: "agents.trash",

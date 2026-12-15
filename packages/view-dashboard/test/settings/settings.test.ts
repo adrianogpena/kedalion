@@ -164,6 +164,7 @@ test("a failed test shows the error message", async () => {
   await waitFor(() => host.querySelector('[data-act="test"]') !== null);
   host.querySelector<HTMLElement>('[data-act="test"]')!.click();
   await waitFor(() => host.querySelector("[data-test-result]")!.textContent === "The service rejected the token.");
+  expect(host.querySelector(".ds-conn-line")!.textContent).toContain("test failed");
   off();
 });
 

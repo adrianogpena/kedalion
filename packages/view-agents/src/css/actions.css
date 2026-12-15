@@ -3,6 +3,10 @@
 .ag-prompt{position:fixed;inset:0;display:grid;place-items:center;background:var(--veil-select);z-index:60}
 .ag-prompt form{display:grid;gap:var(--sp-3);min-inline-size:320px;padding:var(--sp-4);background:var(--s1);border:1px solid var(--s2);border-radius:8px}
 .ag-prompt label{display:grid;gap:var(--sp-1)}
+.ag-prompt>div{display:grid;gap:var(--sp-3);min-inline-size:320px;padding:var(--sp-4);background:var(--s1);border:1px solid var(--s2);border-radius:8px}
+.ag-pick{display:grid;gap:2px;outline:none}
+.ag-pick-row{padding:var(--sp-2) var(--sp-3);border-radius:6px;cursor:pointer}
+.ag-pick-row[aria-selected="true"]{background:var(--s2)}
 .ag-prompt-row{display:flex;justify-content:flex-end;gap:var(--sp-2)}
 .ag-trash{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);min-block-size:0;overflow:auto}
 .ag-trash-head{display:flex;align-items:center;gap:var(--sp-3)}

@@ -202,6 +202,7 @@ ${field(S.fieldToken, html`<span class="ds-secret"><input class="nc-input" id="d
       const out = host.querySelector(`[data-test-result="${arg}"]`);
       if (out) out.textContent = S.testing;
       const text = await runTest(arg);
+      draw();
       const again = host.querySelector(`[data-test-result="${arg}"]`);
       if (again) again.textContent = text;
     } else if (name === "form-test" && form) {
