@@ -1,6 +1,6 @@
 import { dashboardJiraStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelRenderer } from "../../types";
-import { cfgList, cfgStr, chip, h, hint, meta, mrow, rows } from "../github/dom";
+import { ago, cfgList, cfgStr, chip, h, hint, meta, mrow, rows } from "../github/dom";
 import { dataPanel } from "../github/panel";
 
 export interface JiraIssue {
@@ -45,9 +45,9 @@ function issueRow(i: JiraIssue, ctx: PanelCtx, cols: string[]): HTMLElement {
   const has = (c: string) => cols.includes(c);
   return mrow({
     name: i.summary,
-    lead: h("span", { class: "gj-mono gj-muted" }, i.key),
+    lead: h("span", { class: "gj-mono gj-key" }, i.key),
     attrs: { "data-jira": i.key },
-    meta: meta(has("type") && i.type, has("assignee") && (i.assignee || S.unassigned), has("reporter") && !!i.reporter && S.by(i.reporter), has("updated") && i.updated, has("due") && !!i.due && S.due(i.due), has("sprint") && !!i.sprint && i.sprint),
+    meta: meta(has("type") && i.type, has("assignee") && (i.assignee || S.unassigned), has("reporter") && !!i.reporter && S.by(i.reporter), has("updated") && ago(i.updated), has("due") && !!i.due && S.due(i.due), has("sprint") && !!i.sprint && i.sprint),
     trail: [has("priority") && !!i.priority && priorityChip(i), has("status") && statusChip(i)],
     onClick: () => open(ctx, i.key),
   });
@@ -81,7 +81,7 @@ export const jiraIssuesRenderer: PanelRenderer = dataPanel("jira-issues", (body,
       board(
         (["todo", "doing", "done"] as const).map((k) => ({
           title: L[k],
-          cards: items.filter((i) => lane(i) === k).map((i) => card(i, ctx, cols.includes("priority") && priorityChip(i), [cols.includes("assignee") && !!i.assignee && i.assignee, cols.includes("updated") && i.updated])),
+          cards: items.filter((i) => lane(i) === k).map((i) => card(i, ctx, cols.includes("priority") && priorityChip(i), [cols.includes("assignee") && !!i.assignee && i.assignee, cols.includes("updated") && ago(i.updated)])),
         })),
       ),
     );

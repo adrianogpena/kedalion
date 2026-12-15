@@ -38,3 +38,5 @@
 .gj-bar { display: grid; grid-template-columns: 8rem 1fr auto; align-items: center; gap: var(--sp-2); }
 .gj-bar i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p), var(--s3, var(--s2)) var(--p)); }
 .gj-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj-key { color: var(--info); min-width: 10ch; flex: none; white-space: nowrap; }
+.gj-thr { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; flex: none; }

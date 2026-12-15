@@ -1,5 +1,6 @@
 import { dashboardGithubStrings as S } from "@kedalion/strings";
 import type { PanelCtx, PanelRenderer } from "../../types";
+import { icon } from "../../../../ui/src/overlays/dom";
 import { ago, cfgList, cfgStr, chip, dot, h, hint, meta, mrow, rows } from "./dom";
 import type { IssueItem, PrItem } from "./model";
 import { dataPanel } from "./panel";
@@ -49,7 +50,7 @@ function prRow(p: PrItem, ctx: PanelCtx): HTMLElement {
     has("repo") && `${p.repo}#${p.number}`,
     has("author") && p.author,
     has("branch") && h("span", { class: "gj-mono" }, p.branch),
-    has("ticket") && !!p.ticket && `${p.linked ? "⚓ " : ""}${p.ticket}`,
+    has("ticket") && !!p.ticket && h("span", {}, p.linked && icon("link"), ` ${p.ticket}`),
     has("size") && S.size(p.additions, p.deletions, p.files),
     has("created") && S.opened(ago(p.createdAt)),
     has("updated") && ago(p.updatedAt),
@@ -65,7 +66,7 @@ function prRow(p: PrItem, ctx: PanelCtx): HTMLElement {
       has("review") && reviewChip(p),
       has("checks") && prChip(p),
       has("checks") && p.checks.total > 0 && h("span", { class: "gj-faint gj-num", title: S.checksTitle }, `${p.checks.passed}/${p.checks.total}`),
-      p.threads > 0 && h("span", { class: "gj-faint", title: S.threadsTitle }, `⌖${p.threads}`),
+      p.threads > 0 && h("span", { class: "gj-faint gj-thr", title: S.threadsTitle }, icon("code"), String(p.threads)),
     ],
     onClick: () => ctx.openSide("pr", { item: p }),
   });
