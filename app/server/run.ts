@@ -199,6 +199,10 @@ export async function run(opts: AppOptions, shell: ShellHost, extras: RunExtras 
       }
       windows.openMain();
       windows.restoreOpenSet();
+      if (flags.dev === true) {
+        const reusable = app.auth.reusableCode();
+        print(reusable === undefined ? server.launchUrl() : `${app.origin()}/?c=${reusable}`);
+      }
     },
     askCrashLoop: (ctx) => restore.askCrashLoop(ctx),
     modules: app.registry.modules,

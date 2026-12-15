@@ -76,6 +76,8 @@ export interface Auth {
   readonly token: string;
   checkToken(header: string | null): boolean;
   issueCode(): string;
+  /** Dev only: the first code, which never expires and can be redeemed repeatedly; undefined otherwise. */
+  reusableCode(): string | undefined;
   exchangeCode(code: string): string | undefined;
   issueTicket(): string;
   peekTicket(ticket: string | null): boolean;
@@ -125,6 +127,7 @@ export function createAuth(opts: AuthOptions = {}): Auth {
       add(codes, code, CODE_TTL_MS);
       return code;
     },
+    reusableCode: () => (opts.dev ? firstCode : undefined),
     exchangeCode: (code) => (take(codes, code, true) ? token : undefined),
     issueTicket() {
       const t = random(16);
