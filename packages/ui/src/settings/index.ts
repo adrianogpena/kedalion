@@ -62,7 +62,7 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
   let customCleanups: (() => void)[] = [];
   let dead = false;
 
-  const rows = (): Row[] => buildRows(schema.get());
+  const rows = (): Row[] => buildRows(schema.get()).filter((r) => !onlyView || pageDefs().some((d) => d.id === r.page));
   const rowById = (id: string | undefined): Row | undefined => rows().find((r) => r.id === id);
   const state = (): RenderState => ({
     get: (k) => setting(k),
@@ -72,7 +72,12 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
     approvals,
     running,
   });
-  const pageDefs = (): SettingsPageDef[] => settingsPages.get();
+  const ownPage = (d: SettingsPageDef): boolean => {
+    if (!onlyView || popout === undefined) return true;
+    const top = d.parent ?? d.id;
+    return (top === "terminal" ? "explorer" : top) === popout;
+  };
+  const pageDefs = (): SettingsPageDef[] => settingsPages.get().filter(ownPage);
   const known = (id: string | null | undefined): id is string => !!id && pageDefs().some((p) => p.id === id);
   const titleOf = (id: string): string => pageDefs().find((p) => p.id === id)?.title ?? id;
   const topPages = (): SettingsPageDef[] => pageDefs().filter((p) => !p.parent);
