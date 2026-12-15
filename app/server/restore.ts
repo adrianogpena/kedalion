@@ -37,6 +37,21 @@ export function createRestore(app: App): RestoreExt {
     }
   };
 
+  /** lifecycle.md "Start clean": saved browser tabs, step rows and notification baselines go; launches are already ended, the journal stays. */
+  function startClean(): void {
+    for (const sql of [
+      "delete from runtime_state where key = 'browser.tabs'",
+      "delete from runtime_state where key like 'collector.baseline.%'",
+      "delete from browser_step",
+    ]) {
+      try {
+        app.db().run(sql);
+      } catch (e) {
+        log.warn(`start clean: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+
   async function runVaultQuestion(): Promise<void> {
     const dir = join(app.home, "restore.vault");
     const file = join(dir, "vault.kdvault");
@@ -108,6 +123,7 @@ export function createRestore(app: App): RestoreExt {
       });
       if (r.reason === "noWindow" || !r.ok) return;
       const clean = r.choice === "alt";
+      if (clean) startClean();
       answer(clean ? "clean" : "restore");
       setState(app, "unclean_count", "0");
       if (clean) {

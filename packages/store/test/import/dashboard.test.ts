@@ -7,6 +7,7 @@ import { fakeVault, importDb, tempHome, type FakeVault, type TempHome } from "./
 const DDL = `
 CREATE TABLE dashboard_layout (id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL DEFAULT '', PRIMARY KEY (id, kind));
 CREATE TABLE dashboard_connection (id TEXT NOT NULL PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, base_url TEXT NOT NULL DEFAULT '', user TEXT, token_ref TEXT);
+CREATE TABLE ui_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE daily (kind TEXT NOT NULL, id TEXT NOT NULL, position INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL DEFAULT '', text TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kind, id));
 CREATE TABLE meeting (position INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL DEFAULT '', spoken_day TEXT NOT NULL DEFAULT '');
 CREATE TABLE note_template (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0);
@@ -156,6 +157,8 @@ describe("dashboard import", () => {
     expect(l2[2].config).toEqual({ ticketPattern: "ABC-\\d+" });
     expect(vault.items.get("dashboardPanels:l2:fx:apiKey")).toBe("k-123");
     expect(vault.items.get("dashboardPresets:p1:apiKey")).toBe("p-key");
+    const ledger = rows("SELECT value FROM ui_state WHERE key = 'kedalion.dashboard.secretRefs'")[0] as { value: string };
+    expect(JSON.parse(ledger.value)).toEqual({ refs: ["dashboardPanels:l2:fx:apiKey", "dashboardPresets:p1:apiKey"] });
     expect((config.dashboard as { spellcheck: { server: string } }).spellcheck.server).toBe("http://spell.test");
     expect(drops.map((d) => d.path).sort()).toEqual(["settings.json:dashboardLayouts.l1.a", "settings.json:dashboardPresets.p2"]);
     expect(JSON.stringify(drops)).not.toContain("k-123");

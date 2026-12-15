@@ -58,6 +58,17 @@ export function markImport(db: Db, opts: { from?: string; final?: boolean; force
   return { ok: true };
 }
 
+const IDS_KEY = "import.ids";
+
+function loadIds(db: Db): Map<string, Map<string, string>> {
+  try {
+    const stored = JSON.parse(readKey(db, IDS_KEY) ?? "[]") as [string, [string, string][]][];
+    return new Map(stored.map(([kind, pairs]) => [kind, new Map(pairs)]));
+  } catch {
+    return new Map();
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Reads a file until size and mtime are the same before and after; undefined when missing. */
@@ -111,7 +122,8 @@ export async function runPendingImport(opts: ImportOptions): Promise<{ ran: true
   for (const ref of old.unreadable) drop(`secrets.json:${ref}`, "could not be decrypted");
   report.unreadableSecrets = old.unreadable.length;
 
-  const idMap = new Map<string, Map<string, string>>();
+  // Kept in app_state: a later run that skips an unchanged source still has to rewrite references to its records.
+  const idMap = loadIds(db);
   const ctx: ImportContext = {
     db,
     home,
@@ -145,6 +157,9 @@ export async function runPendingImport(opts: ImportOptions): Promise<{ ran: true
   const sources: ImportSource[] = opts.sources ?? importSources();
   const rowSql = "insert or replace into import_run (source, hash, at, counts) values (?, ?, ?, ?)";
   const deferred: { source: string; hash: string; counts: Counts }[] = [];
+  const saveIds = () => {
+    if (idMap.size) db.run(UPSERT, [IDS_KEY, JSON.stringify([...idMap].map(([kind, m]) => [kind, [...m]]))]);
+  };
 
   for (const source of sources) {
     try {
@@ -169,11 +184,15 @@ export async function runPendingImport(opts: ImportOptions): Promise<{ ran: true
       const write = await source.prepare(json, ctx);
       let counts: Counts;
       if (source.config) {
-        counts = db.transaction(() => write());
+        counts = db.transaction(() => {
+          saveIds();
+          return write();
+        });
         deferred.push({ source: source.id, hash, counts });
       } else {
         counts = db.transaction(() => {
           const c = write();
+          saveIds();
           db.run(rowSql, [source.id, hash, now(), JSON.stringify(c)]);
           return c;
         });

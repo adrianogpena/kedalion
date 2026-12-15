@@ -190,6 +190,26 @@ const UPSERT =
   "INSERT INTO dashboard_layout (id, kind, name, position, active, body) VALUES (?, ?, ?, ?, ?, ?) " +
   "ON CONFLICT(id, kind) DO UPDATE SET name = excluded.name, position = excluded.position, active = excluded.active, body = excluded.body";
 
+// The Dashboard's ledger of panel secrets (dashboard/src/layouts/store.ts): the vault cannot list its keys, so a ref missing here is never removed.
+const SECRET_REFS_KEY = "kedalion.dashboard.secretRefs";
+
+function rememberRefs(ctx: ImportContext, bodies: string): void {
+  const found = [...bodies.matchAll(/"\$vault":"(dashboard(?:Panels|Presets):[^"]+)"/g)].map((m) => m[1]!);
+  if (!found.length) return;
+  const row = ctx.db.get<{ value: string }>("SELECT value FROM ui_state WHERE key = ?", [SECRET_REFS_KEY]);
+  let known: string[] = [];
+  try {
+    const refs = (JSON.parse(row?.value ?? "{}") as { refs?: unknown }).refs;
+    if (Array.isArray(refs)) known = refs.filter((r): r is string => typeof r === "string");
+  } catch {
+    // an unreadable ledger is rewritten
+  }
+  ctx.db.run("INSERT INTO ui_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [
+    SECRET_REFS_KEY,
+    JSON.stringify({ refs: [...new Set([...known, ...found])] }),
+  ]);
+}
+
 export function layoutsSource(): ImportSource {
   return {
     id: "settings.json#layouts",
@@ -210,6 +230,7 @@ export function layoutsSource(): ImportSource {
           ctx.db.run(UPSERT, [preset.id, "preset", preset.name, position, 0, JSON.stringify(preset.body)]);
           written++;
         });
+        rememberRefs(ctx, JSON.stringify([l.layouts, p.presets]));
         return { read: l.read + p.read, written, skipped: l.skipped + p.skipped };
       };
     },

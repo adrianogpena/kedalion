@@ -101,6 +101,16 @@ describe("askCrashLoop", () => {
     expect(toasts).toEqual([STARTED_CLEAN_TEXT]);
   });
 
+  test("Start clean drops browser tabs, step rows and baselines, keeps the journal", async () => {
+    const { restore, ctx, db } = setup({ answers: [{ ok: true, choice: "alt" }], journal: true });
+    db.exec("create table browser_step (id integer primary key)");
+    db.run("insert into browser_step values (1)");
+    db.run("insert into runtime_state values ('browser.tabs', '{}', 1), ('collector.baseline.x', '{}', 1)");
+    await restore.askCrashLoop(ctx("ask"));
+    expect(db.all("select key from runtime_state")).toEqual([{ key: "explorer.journal.a" }]);
+    expect(db.get<{ n: number }>("select count(*) as n from browser_step")?.n).toBe(0);
+  });
+
   test("Start clean without journal rows: no toast", async () => {
     const { restore, ctx, toasts } = setup({ answers: [{ ok: true, choice: "alt" }] });
     await restore.askCrashLoop(ctx("ask"));

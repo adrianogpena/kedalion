@@ -75,6 +75,36 @@ describe("runPendingImport", () => {
     expect(outRows()).toBe(1);
   });
 
+  test("ids of a skipped source are still known on a later run", async () => {
+    t.write("a.json", { x: 1 });
+    t.write("b.json", { x: 1 });
+    const seen: (string | undefined)[] = [];
+    const sources: ImportSource[] = [
+      {
+        id: "a",
+        file: "a.json",
+        prepare: (_json, ctx) => {
+          ctx.ids.set("connection", "old", "new");
+          return () => ({ read: 1, written: 1, skipped: 0 });
+        },
+      },
+      {
+        id: "b",
+        file: "b.json",
+        prepare: (_json, ctx) => () => {
+          seen.push(ctx.ids.get("connection", "old"));
+          return { read: 1, written: 1, skipped: 0 };
+        },
+      },
+    ];
+    markPending(db);
+    await runPendingImport(importOptions(db, t.home, sources));
+    t.write("b.json", { x: 2 });
+    markImport(db, {});
+    await runPendingImport(importOptions(db, t.home, sources));
+    expect(seen).toEqual(["new", "new"]);
+  });
+
   test("changed hash re-imports", async () => {
     t.write("a.json", { x: 1 });
     const writes: string[] = [];
