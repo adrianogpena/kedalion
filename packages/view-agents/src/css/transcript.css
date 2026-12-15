@@ -1,5 +1,7 @@
 @layer nc.components {
-  .ag-transcript { height: 100%; overflow: auto; padding-inline: max(var(--sp-4), calc((100% - 80ch) / 2)); }
+  .ag-transcript { height: 100%; overflow: auto; grid-template-columns: minmax(0, 1fr); padding-inline: max(var(--sp-4), calc((100% - 100ch) / 2 - 5ch - var(--sp-3))) max(var(--sp-4), calc((100% - 100ch) / 2)); }
+  .ag-transcript .nc-turn, .ag-transcript .ag-tool-body, .ag-transcript .nc-turn-row { grid-template-columns: minmax(0, 1fr); }
+  .ag-transcript .nc-turn-row { grid-template-columns: 5ch minmax(0, 1fr); }
   .ag-transcript .ag-empty { margin: 0; color: var(--fg-faint); font-size: var(--t-sm); }
   .ag-transcript .nc-turn-tools li > .ag-tool { margin-inline-start: 0; border: 0; }
   .ag-transcript .nc-turn-tools li > .ag-tool > summary { padding-inline: 0; }

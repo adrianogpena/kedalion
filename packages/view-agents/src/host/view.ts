@@ -3,7 +3,8 @@ import { effect } from "../../../ui/src/core/signal";
 import { notify } from "../../../ui/src/core/services";
 import { connection } from "../../../ui/src/core/socket";
 import { mountBatchBar, mountTrash, openRowMenu, registerActionCommands, sessionActions, type PreparedLaunch } from "../actions";
-import { createCtx, type AgentsCtx } from "../ctx";
+import { loadUiState, saveUiState } from "../../../ui/src/core/ui-state";
+import { createCtx, type AgentsCtx, type PaneTarget } from "../ctx";
 import { mountInsight } from "../insight";
 import { mountPane, type PaneParts } from "../panes";
 import { mountSidebar, registerSidebarCommands } from "../sidebar";
@@ -24,6 +25,16 @@ export interface AgentsHostDeps {
 }
 
 const KEY_STEP = 16;
+const FOCUS_KEY = "kedalion.agents.focus";
+
+/** The stored pane target (session, project or folder) back as a `PaneTarget`; anything else is ignored. */
+function parseFocus(raw: unknown): PaneTarget | null {
+  const r = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  if (r.kind === "session" && typeof r.id === "string" && r.id) return { kind: "session", id: r.id };
+  if (r.kind === "project" && typeof r.key === "string" && r.key) return { kind: "project", key: r.key };
+  if (r.kind === "folder" && typeof r.id === "string" && r.id) return { kind: "folder", id: r.id };
+  return null;
+}
 
 /** Keeps the launch a `prepare` / `session.restart` reply returned, per session id, until the pane takes it. */
 function withPrepared(ctx: AgentsCtx): { ctx: AgentsCtx; take(id: string): PreparedLaunch | undefined } {
@@ -172,6 +183,21 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     takePrepared: (id) => held.take(id),
   };
   offs.push(mountPane(main, ctx, parts));
+
+  const focusStore: UiStateDeps = deps.uiState ?? { get: (k) => loadUiState(k), put: (k, v) => saveUiState(k, v) };
+  let alive = true;
+  offs.push(() => void (alive = false));
+  void Promise.resolve(focusStore.get(FOCUS_KEY))
+    .then((raw) => {
+      const t = parseFocus(raw);
+      if (alive && t && ctx.focus.get() === null) ctx.open(t);
+    })
+    .catch(() => {});
+  offs.push(
+    ctx.focus.subscribe((t) => {
+      if (t && (t.kind === "session" || t.kind === "project" || t.kind === "folder")) focusStore.put(FOCUS_KEY, t);
+    }),
+  );
 
   offs.push(registerSidebarCommands(ctx), registerActionCommands(ctx));
 

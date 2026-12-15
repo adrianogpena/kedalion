@@ -34,8 +34,12 @@
   border-block-end: 1px solid var(--line);
 }
 .ag-sinfo {
-  margin: var(--sp-4) var(--sp-4) 0;
+  margin: 48px var(--sp-4) 0;
   flex: none;
+}
+.ag-sinfo-acts {
+  display: flex;
+  gap: var(--sp-2);
 }
 .ag-grow {
   flex: 1;

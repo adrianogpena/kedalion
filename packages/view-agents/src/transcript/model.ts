@@ -246,5 +246,5 @@ export function turnIndexOf(turns: readonly Turn[], at: { toolUseId?: string; ts
 const modes = new Map<string, Mode>();
 
 /** Per-session view choice, kept in memory only (never stored); a session never opened is Full. */
-export const sessionMode = (id: string): Mode => modes.get(id) ?? "compact";
+export const sessionMode = (id: string): Mode => modes.get(id) ?? "full";
 export const setSessionMode = (id: string, mode: Mode): void => void modes.set(id, mode);

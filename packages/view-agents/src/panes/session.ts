@@ -231,8 +231,11 @@ export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
     copy.append(icon("copy"));
     copy.addEventListener("click", () => run(parts, id, "copyId"));
     row.append(h("span", undefined, undefined, S.sessionWord), h("code", undefined, undefined, s.id), copy);
-    const start = h("div");
-    start.append(button({ label: S.start, icon: "play", variant: "primary", title: S.startTitle, act: "start", onClick: () => run(parts, id, "start") }));
+    const start = h("div", "ag-sinfo-acts");
+    start.append(
+      button({ label: S.start, icon: "play", variant: "primary", title: S.startTitle, act: "start", onClick: () => run(parts, id, "start") }),
+      button({ label: S.trajectory, title: S.trajectoryTitle, act: "trajectory", onClick: () => ctx.open({ kind: "insight", tab: "trajectory", sessionId: id }) }),
+    );
     info.append(headRow, meta, row, start);
   };
   paint();

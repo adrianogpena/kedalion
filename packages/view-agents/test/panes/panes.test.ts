@@ -175,7 +175,7 @@ describe("mountPane", () => {
     expect(t.ran).toEqual(["start:abc-123", "copyId:abc-123"]);
     await tick();
     expect(t.calls.filter((c) => c.name === "trace")).toEqual([{ name: "trace", input: { sessionId: "abc-123" } }]);
-    expect(t.el.querySelector(".ag-transcript")!.getAttribute("data-mode")).toBe("compact");
+    expect(t.el.querySelector(".ag-transcript")!.getAttribute("data-mode")).toBe("full");
     t.dispose();
   });
 
