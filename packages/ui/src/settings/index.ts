@@ -190,8 +190,8 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
 
   async function closeSettings(): Promise<void> {
     if (!(await confirmLeave())) return;
-    if (onlyView) {
-      globalThis.close?.();
+    if (onlyView && popout !== undefined) {
+      go(popout);
       return;
     }
     go(lastView || views.get()[0]?.id || "");
