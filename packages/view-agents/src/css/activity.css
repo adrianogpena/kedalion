@@ -13,3 +13,10 @@
 .ac-areabar i { display: block; height: 6px; border-radius: 3px; background: var(--nc-accent, currentColor); }
 .ac-last { list-style: none; margin: 0; padding: 0; }
 .nc-activity-feed li { cursor: pointer; }
+.nc-activity-station[data-area]:not([data-now],[data-err]) .nc-activity-node { stroke: color-mix(in oklch, var(--ac) 60%, var(--line-strong)); }
+.nc-activity-station[data-area]:not([data-now]) { color: var(--ac); }
+.nc-activity-pulse[data-area]:not([data-err]) { stroke: var(--ac); }
+.nc-activity-feed li[data-area] .nc-dot { --tone: var(--ac); }
+.nc-activity-feed li[data-area] .nc-activity-tool { color: var(--ac); }
+.nc-activity-feed li[data-area="you"] .nc-activity-tool { color: var(--fg); }
+.nc-activity-feed .nc-dot { flex: none; margin: 0; }

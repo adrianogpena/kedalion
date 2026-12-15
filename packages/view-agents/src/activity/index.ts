@@ -66,9 +66,7 @@ export function mountActivity(el: HTMLElement, opts: ActivityOptions): ActivityH
   chip.dataset.variant = "quiet";
   chip.title = S.errorsTip;
   chip.hidden = true;
-  const badge = h("span", "nc-badge");
-  badge.dataset.variant = "quiet";
-  bar.append(chip, badge);
+  bar.append(chip);
   const state = h("div", "ac-state");
   state.hidden = true;
   const wrap = h("div", "nc-activity ac-wrap");
@@ -187,9 +185,6 @@ export function mountActivity(el: HTMLElement, opts: ActivityOptions): ActivityH
     if (!sessionId) view = "none";
     else if (sess?.lifecycle === "starting") view = "unavailable";
     else if (view === "none" || view === "unavailable") view = "loading";
-    const st = isLive() ? "running" : (sess?.status ?? "stopped");
-    badge.textContent = STATUS[st] ?? String(st);
-    badge.dataset.variant = st === "running" ? "live" : "quiet";
     bar.hidden = view !== "data" && view !== "empty";
     showState(view);
     wrap.hidden = view !== "data" || compare !== null;
