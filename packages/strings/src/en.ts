@@ -2179,6 +2179,7 @@ export const dashboardGithubStrings = {
 // ---- packages/view-dashboard/src/strings/host.ts
 export const dashboardHostStrings = {
   sideLabel: "Side panel",
+  sidePanel: "Side panel",
   layoutsLabel: "Layouts",
   defaultLayoutName: "Default",
   newLayout: "New layout",

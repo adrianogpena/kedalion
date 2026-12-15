@@ -84,6 +84,10 @@ export interface SideHost {
   open(type: string, arg: unknown, ctx: Omit<SideCtx, "setTitle" | "close">): void;
   close(): void;
   destroy(): void;
+  toggle(): void;
+  isOpen(): boolean;
+  /** Calls `cb` with the new state whenever the panel opens or closes. */
+  onChange(cb: (open: boolean) => void): void;
 }
 
 export type { LayoutItem, PanelConfig, PanelKind };

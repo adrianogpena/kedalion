@@ -77,19 +77,25 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   const tabs = el("div", "mk-tabs", { role: "tablist", "aria-label": S.layoutsLabel });
   const newBtn = iconButton("plus", S.newLayout);
   const layoutBtn = iconButton("more", S.layoutMenu);
-  const addBtn = el("button", "nc-btn", { type: "button", "data-variant": "primary", "data-act": "add-panel" }, S.addPanel);
+  const addBtn = el("button", "nc-btn", { type: "button", "data-variant": "primary", "data-act": "add-panel" });
+  addBtn.append(icon("plus"), S.addPanel);
   const countEl = el("span", "db-count");
   head.append(tabs, newBtn, layoutBtn, countEl);
   // The view's top bar: the shell adds pop-out and settings to `.nc-top-end`.
   const top = el("header", "nc-top");
   const topEnd = el("div", "nc-top-end");
-  const connBtn = el("button", "nc-btn", { type: "button", "data-act": "connections" }, S.connections);
+  const sideBtn = iconButton("sidebar", S.sidePanel);
+  sideBtn.setAttribute("aria-pressed", "false");
+  sideBtn.title = `${S.sidePanel} (Ctrl+Alt+P)`;
+  sideBtn.addEventListener("click", () => sideHost?.toggle());
+  const connBtn = el("button", "nc-btn", { type: "button", "data-act": "connections", "data-size": "sm", "data-variant": "quiet" });
+  connBtn.append(icon("link"), S.connections);
   connBtn.addEventListener("click", () => {
     let off: (() => void) | undefined;
     const dialog = modal({ title: S.connections, wide: true, onClose: () => off?.() });
     off = mountConnections(dialog.body);
   });
-  topEnd.append(connBtn, addBtn);
+  topEnd.append(connBtn, sideBtn, addBtn);
   top.append(topEnd);
   const scroll = el("div", "db-scroll");
   const grid = el("div", "db-grid nc-arrange-grid");
@@ -112,6 +118,14 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   } catch {
     sideHost = undefined;
   }
+  sideHost?.onChange((open) => sideBtn.setAttribute("aria-pressed", String(open)));
+  const onSideKey = (e: KeyboardEvent): void => {
+    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      sideHost?.toggle();
+    }
+  };
+  document.addEventListener("keydown", onSideKey);
 
   const notice = (t: string): void => notify.notice(t);
   const say = (t: string): void => {
@@ -665,6 +679,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   return () => {
     dead = true;
     document.removeEventListener("keydown", onUndoKey);
+    document.removeEventListener("keydown", onSideKey);
     closeMenu();
     io?.disconnect();
     ro?.disconnect();

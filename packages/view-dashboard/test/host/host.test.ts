@@ -31,7 +31,7 @@ let ioCallback: ((entries: unknown[]) => void) | undefined;
 const dialogs: DialogsApi = {
   configure: async () => ({ x: "set" }),
   addPanel: async () => ({ kind: demo, config: { k: 2 } }),
-  mountSideHost: () => ({ open: (type, arg) => void sideCalls.push({ type, arg }), close: () => {}, destroy: () => {} }),
+  mountSideHost: () => ({ open: (type, arg) => void sideCalls.push({ type, arg }), close: () => {}, destroy: () => {}, toggle: () => {}, isOpen: () => false, onChange: () => {} }),
 };
 
 const last = () => FakeWebSocket.instances[FakeWebSocket.instances.length - 1]!;

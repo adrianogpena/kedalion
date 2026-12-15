@@ -41,6 +41,8 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
   let last: Entry[] = [];
   let mounted: { destroy(): void } | undefined;
   let gone = false;
+  const listeners: Array<(open: boolean) => void> = [];
+  const changed = (): void => listeners.forEach((cb) => cb(!side.hidden));
   const apply = (): void => void el.style.setProperty("--side-w", `${width}px`);
   apply();
 
@@ -103,12 +105,14 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
       close,
     };
     mounted = r.mount(body, e.arg, ctx);
+    changed();
   };
 
   function hide(): void {
     unmount();
     side.replaceChildren();
     split.hidden = side.hidden = true;
+    changed();
   }
 
   function close(): void {
@@ -184,6 +188,7 @@ export function mountSideHost(el: HTMLElement): SideHostExt {
       render();
     },
     isOpen: () => !side.hidden,
+    onChange: (cb) => void listeners.push(cb),
     width: () => width,
     destroy() {
       gone = true;
