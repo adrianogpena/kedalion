@@ -26,8 +26,8 @@ const DEV_HOME = /[\\/]\.kedalion-dev$/;
 async function isDevHome(): Promise<boolean> {
   try {
     const info = await rpc("info", {});
-    const dir = (info as { dataDir?: unknown } | null)?.dataDir;
-    return typeof dir === "string" && DEV_HOME.test(dir);
+    const { dataDir: dir, dev } = (info ?? {}) as { dataDir?: unknown; dev?: unknown };
+    return dev === true || (typeof dir === "string" && DEV_HOME.test(dir));
   } catch {
     return false;
   }

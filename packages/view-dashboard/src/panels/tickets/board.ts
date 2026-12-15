@@ -1,15 +1,12 @@
 import { ticketsStrings as S } from "../../strings/tickets";
 import type { MenuItem, PanelCtx, PanelRenderer } from "../../types";
-import { aliasDialog, addTicketDialog, ignoredDialog, trackDialog } from "./dialogs";
+import { aliasDialog, addTicketDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
 import { btn, chip, clear, fold, h, loadFolds } from "./dom";
 import { byColumn, columnOf, effectiveAutoMove, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
 
 type Layout = "board" | "list" | "progress" | "lanes" | "compact";
 
 const LAYOUTS: readonly string[] = ["board", "list", "progress", "lanes", "compact"];
-
-/** The reference setting is not on the client: a board whose tickets carry references has the field. */
-const hasReference = (d: TicketsData): boolean => d.tickets.some((t) => !!t.reference);
 
 const linkOf =(d: TicketsData, t: Ticket): Link => d.links?.[t.id] ?? EMPTY_LINK;
 
@@ -52,7 +49,7 @@ export const panelRenderer: PanelRenderer = {
       if (recentlyAutoMoved(t)) head.append(chip(S.autoMoved, "info"));
       head.append(h("span", { class: "tk-end" }, stagesEl(l)));
       const chips = h("div", { class: "tk-chips" });
-      if (t.reference) chips.append(chip(`${S.refLabel} ${t.reference}`));
+      if (t.reference) chips.append(chip(`${referenceSetting().label} ${t.reference}`));
       for (const p of l.prs) chips.append(h("span", { class: "nc-chip", "data-tone": prTone(p), title: p.title, "data-pr": String(p.number) }, `#${p.number}`));
       const pods = l.autoPods.length + l.manualPods.length;
       if (pods) chips.append(chip(`${pods} pods`, l.stages.pods === "ok" ? "ok" : l.stages.pods === "fail" ? "crit" : "warn"));
@@ -180,7 +177,7 @@ export const panelRenderer: PanelRenderer = {
         h(
           "div",
           { class: "tk-bar" },
-          btn(S.add, { "data-add": "" }, () => addTicketDialog(act, hasReference(d), refresh)),
+          btn(S.add, { "data-add": "" }, () => addTicketDialog(act, refresh)),
           d.ignored?.length ? h("span", { class: "tk-end" }, btn(S.ignored(d.ignored.length), { "data-variant": "quiet", "data-ignored": "" }, () => ignoredDialog(d.ignored, act, refresh))) : false,
         ),
       );
@@ -210,7 +207,7 @@ export const panelRenderer: PanelRenderer = {
       menu(): MenuItem[] {
         const d = data;
         return [
-          { id: "tk-add", label: S.add, run: () => addTicketDialog(act, d ? hasReference(d) : false, refresh) },
+          { id: "tk-add", label: S.add, run: () => addTicketDialog(act, refresh) },
           { id: "tk-track", label: S.trackTitle, run: () => trackDialog(act, refresh) },
           ...(d?.ignored?.length ? [{ id: "tk-ignored", label: S.ignored(d.ignored.length), run: () => ignoredDialog(d.ignored, act, refresh) }] : []),
           { id: "tk-auto-on", label: S.autoMoveOn, run: () => void act("set-auto-move-all", { value: true }).then(refresh).catch(() => {}) },

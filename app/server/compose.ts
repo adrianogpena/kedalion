@@ -372,7 +372,12 @@ export function compose(opts: AppOptions): App {
       dataDir: home,
       startedAt,
       port,
+      dev: flags.dev === true,
     }),
+    openFolder(what) {
+      const { argv, verbatim } = openArgv(what === "logs" ? join(home, "logs") : home);
+      launchDetached(argv, verbatim);
+    },
     openConfigFile() {
       const file = join(home, "config.json");
       try {

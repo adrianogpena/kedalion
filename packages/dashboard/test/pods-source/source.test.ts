@@ -198,29 +198,10 @@ describe("pods source", () => {
     await expect(src.actions!.detail!({ context: "dev", namespace: "apps", pod: "Bad Name" }, cfg, ctx)).rejects.toMatchObject({ message: "Invalid pod name." });
   });
 
-  test("restart refused by the confirm runs nothing", async () => {
+  test("restart deletes the pod without asking again", async () => {
     const f = fakes(() => ({}));
     const src = createPodSource(f.deps);
     const ctx = createTestSourceCtx();
-    const asked: { message: string; danger?: boolean }[] = [];
-    (ctx.mctx as { confirm: unknown }).confirm = {
-      ask: async (q: { message: string; danger?: boolean }) => {
-        asked.push(q);
-        return { ok: false };
-      },
-    };
-    const r = await src.actions!.restart!({ context: "dev", namespace: "apps", pod: "api-1" }, config("dev apps api"), ctx);
-    expect(r).toEqual({ ok: false });
-    expect(asked[0]?.message).toBe("Delete pod api-1 in dev/apps? Its controller creates a new one; a pod without a controller is gone.");
-    expect(asked[0]?.danger).toBe(true);
-    expect(f.kubectlCalls).toEqual([]);
-  });
-
-  test("restart confirmed deletes the pod", async () => {
-    const f = fakes(() => ({}));
-    const src = createPodSource(f.deps);
-    const ctx = createTestSourceCtx();
-    (ctx.mctx as { confirm: unknown }).confirm = { ask: async () => ({ ok: true }) };
     const r = await src.actions!.restart!({ context: "dev", namespace: "apps", pod: "api-1" }, config("dev apps api"), ctx);
     expect(r).toEqual({ ok: true });
     expect(f.kubectlCalls).toEqual([["delete", "pod", "api-1"]]);
@@ -233,7 +214,6 @@ describe("pods source", () => {
     };
     const src = createPodSource(f.deps);
     const ctx = createTestSourceCtx();
-    (ctx.mctx as { confirm: unknown }).confirm = { ask: async () => ({ ok: true }) };
     await expect(src.actions!.restart!({ context: "dev", namespace: "apps", pod: "api-1" }, config("dev apps api"), ctx)).rejects.toMatchObject({ message: "kubectl failed.", detail: "denied" });
   });
 

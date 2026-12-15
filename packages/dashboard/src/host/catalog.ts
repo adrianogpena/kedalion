@@ -7,7 +7,7 @@ import { buildCtx, dropTokenOnAuth } from "./ctx";
 import { cleanSourceConfig } from "./sources";
 
 const kindsInput = z.strictObject({});
-const optionsInput = z.strictObject({ id: z.string(), config: z.unknown().optional() });
+const optionsInput = z.strictObject({ id: z.string(), config: z.unknown().optional(), payload: z.unknown().optional() });
 const optionOutput = z.strictObject({ options: z.array(z.strictObject({ value: z.string(), label: z.string() })) });
 
 /** Every option id used by a field of the catalog. */
@@ -58,7 +58,7 @@ export function catalogRoutes(kinds: () => PanelKind[], sources: readonly Dashbo
         if (!source || !action) throw dashboardInvalid(`unknown option source: ${i.id}`);
         const r = rt();
         const { ctx, bases } = buildCtx(r, c.signal);
-        const value = await dropTokenOnAuth(r, bases, () => action(undefined, cleanSourceConfig(source, i.config), ctx));
+        const value = await dropTokenOnAuth(r, bases, () => action(i.payload, cleanSourceConfig(source, i.config), ctx));
         return { options: normaliseOptions(value) };
       },
     },

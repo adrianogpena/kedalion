@@ -12,6 +12,7 @@ export const hostStrings = {
   cancel: "Cancel",
   save: "Save",
   addPanel: "Add panel",
+  connections: "Connections",
   layoutFull: "This layout is full (50 panels).",
   panelCount: (n: number) => `${n} of 50 panels`,
   editWide: " · editing is available at the wide layout",

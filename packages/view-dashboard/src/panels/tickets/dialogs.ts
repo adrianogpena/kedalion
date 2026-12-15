@@ -1,3 +1,4 @@
+import { config } from "../../../../ui/src/core/config";
 import { ticketsStrings as S } from "../../strings/tickets";
 import { btn, dialog, field, form, h } from "./dom";
 import { parseAliases, podId, type LinkPod, type Ticket } from "./model";
@@ -6,13 +7,20 @@ export type Act = (action: string, payload?: unknown, source?: string) => Promis
 
 const input = (id: string, attrs: Record<string, string> = {}): HTMLInputElement => h("input", { class: "nc-input", id, autocomplete: "off", ...attrs });
 
+/** `dashboard.tickets.referencePattern` / `referenceLabel` as the settings have them: no pattern hides the field. */
+export function referenceSetting(): { on: boolean; label: string } {
+  const t = (config.get() as { dashboard?: { tickets?: { referencePattern?: unknown; referenceLabel?: unknown } } }).dashboard?.tickets;
+  return { on: !!t?.referencePattern, label: String(t?.referenceLabel || S.refLabel) };
+}
+
 /** Add by key; the board's server errors stay inside the dialog. */
-export function addTicketDialog(act: Act, hasReference: boolean, done: () => void): void {
+export function addTicketDialog(act: Act, done: () => void): void {
+  const { on: hasReference, label: referenceLabel } = referenceSetting();
   const key = input("tk-key", { placeholder: "PRJ-1234" });
   const desc = input("tk-d", { maxlength: "5000" });
   const ref = input("tk-ref", { placeholder: S.referencePlaceholder });
   const fields = [field("tk-key", S.keyLabel, key, S.keyHint), field("tk-d", S.descriptionLabel, desc)];
-  if (hasReference) fields.push(field("tk-ref", S.referenceLabel, ref));
+  if (hasReference) fields.push(field("tk-ref", referenceLabel, ref));
   form(S.addTitle, S.add, fields, async () => {
     await act("add", { key: key.value.trim(), description: desc.value.trim(), ...(hasReference ? { reference: ref.value.trim() } : {}) });
     done();

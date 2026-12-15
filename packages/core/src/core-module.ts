@@ -35,6 +35,7 @@ export const configPatchRoute = route({
   output: z.strictObject({ config: record }),
 });
 export const configOpenFileRoute = route({ id: "config.openFile", input: z.strictObject({}), output: z.strictObject({ ok: z.literal(true) }) });
+export const appOpenFolderRoute = route({ id: "app.openFolder", input: z.strictObject({ what: z.enum(["logs", "data"]) }), output: z.strictObject({ ok: z.literal(true) }) });
 export const configReloadRoute = route({
   id: "config.reload",
   input: z.strictObject({}),
@@ -140,7 +141,8 @@ export const coreRouteDefs = [
   configGetRoute,
   configPatchRoute,
   configOpenFileRoute,
-  configReloadRoute,
+  appOpenFolderRoute,
+configReloadRoute,
   configApprovalsRoute,
   configSchemaRoute,
   socketTicketRoute,
@@ -186,6 +188,8 @@ export interface CoreModuleDeps {
   approvals: Approvals;
   info(): Record<string, unknown>;
   openConfigFile(): void | Promise<void>;
+  /** Opens the log or data folder in the OS file manager. */
+  openFolder?(what: "logs" | "data"): void | Promise<void>;
   quitGuards(): QuitGuard[];
   /** Ends the process; called 200 ms after a confirmed quit. */
   exit(): void;
@@ -232,6 +236,14 @@ export function createCoreRoutes(getDeps: () => CoreModuleDeps): RouteImpl[] {
       def: configOpenFileRoute,
       handler: async () => {
         await deps.openConfigFile();
+        return ok();
+      },
+    },
+    {
+      def: appOpenFolderRoute,
+      handler: async (i: { what: "logs" | "data" }) => {
+        if (!deps.openFolder) throw new AppError("internal", "notReady", "Folders cannot be opened here.");
+        await deps.openFolder(i.what);
         return ok();
       },
     },

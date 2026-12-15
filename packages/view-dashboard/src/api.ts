@@ -21,9 +21,9 @@ const call = async <T>(id: string, input: unknown): Promise<T> => (await rpc(id,
 export const api = {
   /** `dashboard.kinds` (g2). */
   kinds: async (): Promise<PanelKind[]> => (await call<KindsReply>("dashboard.kinds", {})).kinds,
-  /** `dashboard.options` `{id, config?}` (g2): picker entries of a `PanelField.options` id. */
-  options: async (id: string, config?: PanelConfig): Promise<DashboardOption[]> =>
-    (await call<{ options: DashboardOption[] }>("dashboard.options", { id, config })).options,
+  /** `dashboard.options` `{id, config?, payload?}` (g2): picker entries of a `PanelField.options` id. */
+  options: async (id: string, config?: PanelConfig, payload?: unknown): Promise<DashboardOption[]> =>
+    (await call<{ options: DashboardOption[] }>("dashboard.options", { id, config, payload })).options,
 
   layouts: {
     get: (): Promise<{ state: LayoutState; unreadable: boolean }> => call("dashboard.layouts.get", {}),

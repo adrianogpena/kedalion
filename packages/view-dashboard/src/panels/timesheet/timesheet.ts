@@ -1,6 +1,8 @@
+import { subscribeSource } from "../../host/source";
 import { opsStrings as S } from "../../strings/ops";
 import type { PanelCtx, PanelHandle, PanelRenderer, SourceState } from "../../types";
 import { button, clear, h, hint } from "../ops/dom";
+import type { TicketArg, TicketsData } from "../tickets/model";
 
 export interface TimesheetPanelData {
   state: "ok" | "indexing" | "down";
@@ -30,12 +32,25 @@ export const timesheetRenderer: PanelRenderer = {
       void (globalThis.navigator?.clipboard?.writeText(key) ?? Promise.resolve()).catch(() => {});
     };
 
+    // The Tickets board: only its keys (and aliases) are links, and the side panel takes the board data.
+    let board: TicketsData | undefined;
+    let offBoard: (() => void) | undefined;
+    const followBoard = () => {
+      offBoard ??= subscribeSource("tickets", {}, (d) => {
+        if (!d) return;
+        board = d as TicketsData;
+        render();
+      });
+    };
+    const onBoard = (key: string) => board?.tickets.find((t) => t.key.toUpperCase() === key.toUpperCase() || t.aliases.some((a) => a.toUpperCase() === key.toUpperCase()));
+
     const ticketCell = (key: string, commits: number, includeGit: boolean): HTMLElement => {
       const td = h("td", {});
-      if (key === NO_TICKET) td.append(key);
+      const ticket = key === NO_TICKET ? undefined : onBoard(key);
+      if (!ticket) td.append(key);
       else {
-        const a = button(key, { class: "ops-link", "data-act": "ts-open", "data-id": key, title: S.tsOpenTicket }, () => ctx.openSide("ticket", { key }));
-        td.append(a);
+        const open = () => ctx.openSide("ticket", { id: ticket.id, data: board! } satisfies TicketArg);
+        td.append(button(key, { class: "ops-link", "data-act": "ts-open", "data-id": key, title: S.tsOpenTicket }, open));
       }
       if (includeGit && commits > 0) td.append(" ", h("span", { class: "nc-chip ops-commits", title: S.tsCommits }, String(commits)));
       td.addEventListener("contextmenu", (ev) => {
@@ -53,6 +68,7 @@ export const timesheetRenderer: PanelRenderer = {
         return;
       }
       if (!data) return;
+      if (data.rows.some((r) => r.ticket !== NO_TICKET)) followBoard();
       if (data.state === "indexing" && !data.rows.length) {
         body.append(hint(S.tsIndexing, S.tsIndexingHint, h("span", { class: "nc-spin" })));
         return;
@@ -101,6 +117,7 @@ export const timesheetRenderer: PanelRenderer = {
         render();
       },
       destroy() {
+        offBoard?.();
         clear(body);
       },
     };

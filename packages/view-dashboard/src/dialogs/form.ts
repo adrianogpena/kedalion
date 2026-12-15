@@ -91,7 +91,8 @@ export function buildRow(f: PanelField, ctx: FormCtx): FormRow {
   const hintEl = (): HTMLElement | undefined => (hint ? h("small", "", {}, hint) : undefined);
   const fetchOptions = async (): Promise<DashboardOption[]> => {
     try {
-      return await api.options(f.options!, ctx.values);
+      // `weather-places` searches what is typed; the other sources ignore the payload.
+      return await api.options(f.options!, ctx.values, { query: String(value ?? "") });
     } catch {
       return [];
     }
@@ -167,6 +168,13 @@ export function buildRow(f: PanelField, ctx: FormCtx): FormRow {
           const opts = await fetchOptions();
           dl.replaceChildren(...opts.map((o) => h("option", "", { value: o.value, label: o.label })));
         };
+        if (f.options === "weather-places") {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          input.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => void loadOptions?.(), 300);
+          });
+        }
       }
     }
   } else if (f.type === "number" || f.type === "enum") {

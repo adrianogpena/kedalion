@@ -44,6 +44,7 @@ export const routeIds = [
   "agents.tree.get",
   "agents.tree.patch",
   "agents.unread",
+  "app.openFolder",
   "app.quit",
   "backup.exportVault",
   "backup.list",

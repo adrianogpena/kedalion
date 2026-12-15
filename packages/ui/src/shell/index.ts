@@ -114,6 +114,10 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     const r = route.get().view;
     if (popout === undefined && id !== undefined && !OVERLAYS.has(r) && r !== id) go(id);
     showView(id);
+    // A bare `#/settings` or `#/keys` opens the overlay once: the hash goes back to the shown view, so a reload does not reopen it.
+    if (popout === undefined && id !== undefined && /^#\/(settings|keys)(\?|$)/.test(location.hash)) {
+      history.replaceState(null, "", `#/${encodeURIComponent(id)}`);
+    }
   }
 
   async function popOutView(view: string): Promise<void> {

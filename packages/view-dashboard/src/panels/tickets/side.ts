@@ -1,6 +1,6 @@
 import { ticketsStrings as S } from "../../strings/tickets";
 import type { SideCtx, SideRenderer } from "../../types";
-import { editTicketDialog, linkPodsDialog, removeDialog, type Act } from "./dialogs";
+import { editTicketDialog, linkPodsDialog, referenceSetting, removeDialog, type Act } from "./dialogs";
 import { ago, btn, chip, clear, errCode, errText, fold, h, loadFolds } from "./dom";
 import { columnOf, EMPTY_LINK, podId, prTone, type LinkPod, type Ticket, type TicketArg } from "./model";
 
@@ -179,7 +179,7 @@ export const sideRenderer: SideRenderer = {
         h(
           "div",
           { class: "tk-side-sec" },
-          h("div", { class: "tk-chips" }, chip(columnOf(tk, data.statuses)), dr && !dr.muted && chip(S.driftFlag(dr.direction, dr.expected), "warn"), tk.reference && chip(`${S.refLabel} ${tk.reference}`)),
+          h("div", { class: "tk-chips" }, chip(columnOf(tk, data.statuses)), dr && !dr.muted && chip(S.driftFlag(dr.direction, dr.expected), "warn"), tk.reference && chip(`${referenceSetting().label} ${tk.reference}`)),
           h("b", {}, `${tk.key} ${tk.description}`.trim()),
           h("div", { class: "tk-pairs" }, pair(S.status, jira?.status ?? S.noJira), jira?.priority ? pair(S.priority, jira.priority) : "", jira?.assignee ? pair(S.assignee, jira.assignee) : "", pair(S.column, sel), pair(S.autoMoveSetting, auto)),
           h("div", { class: "tk-pair" }, h("span", { class: "tk-faint" }, S.description), tk.description || S.noDescription),

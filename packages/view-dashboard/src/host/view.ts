@@ -2,6 +2,8 @@ import { go } from "../../../ui/src/core/router";
 import { ask, notify } from "../../../ui/src/core/services";
 import { el, icon, iconButton } from "../../../ui/src/overlays/dom";
 import { api } from "../api";
+import { modal } from "../dialogs/modal";
+import { mountConnections } from "../settings/connections";
 import { hostStrings as S, kindTitle } from "../strings/host";
 import type { LayoutState, Preset } from "@kedalion/contract/dashboard";
 import type { DialogsApi, LayoutItem, PanelKind, SideHost } from "../types";
@@ -80,7 +82,13 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   // The view's top bar: the shell adds pop-out and settings to `.nc-top-end`.
   const top = el("header", "nc-top");
   const topEnd = el("div", "nc-top-end");
-  topEnd.append(addBtn);
+  const connBtn = el("button", "nc-btn", { type: "button", "data-act": "connections" }, S.connections);
+  connBtn.addEventListener("click", () => {
+    let off: (() => void) | undefined;
+    const dialog = modal({ title: S.connections, wide: true, onClose: () => off?.() });
+    off = mountConnections(dialog.body);
+  });
+  topEnd.append(connBtn, addBtn);
   top.append(topEnd);
   const scroll = el("div", "db-scroll");
   const grid = el("div", "db-grid nc-arrange-grid");
@@ -115,12 +123,32 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
     const snapshot = structuredClone(model.state);
     chain = chain.then(async () => {
       try {
-        await api.layouts.save(snapshot);
+        adoptRefs(snapshot, await api.layouts.save(snapshot));
       } catch (e) {
         notice(S.saveFailed(messageOf(e)));
       }
     });
     return chain;
+  }
+
+  /**
+   * A save copies the secrets of a duplicated, moved or preset panel to the panel's own vault ref. Takes those refs
+   * over, so a later save does not copy the source's secret over the panel's again. A value changed meanwhile stays.
+   */
+  function adoptRefs(sent: LayoutState, stored: LayoutState | undefined): void {
+    if (!model) return;
+    const refOf = (v: unknown): string => (v && typeof v === "object" && "$vault" in v ? String(v.$vault) : "");
+    const itemIn = (s: LayoutState, layoutId: string, itemId: string) => s.layouts.find((l) => l.id === layoutId)?.items.find((i) => i.id === itemId);
+    for (const l of stored?.layouts ?? []) {
+      for (const it of l.items) {
+        const before = itemIn(sent, l.id, it.id)?.config;
+        const live = itemIn(model.state, l.id, it.id)?.config;
+        if (!before || !live) continue;
+        for (const [key, value] of Object.entries(it.config ?? {})) {
+          if (refOf(value) && refOf(live[key]) && refOf(live[key]) === refOf(before[key])) live[key] = value;
+        }
+      }
+    }
   }
 
   function commit(): void {

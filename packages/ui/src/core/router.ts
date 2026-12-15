@@ -9,6 +9,10 @@ function parse(hash: string): Route {
   const params = new URLSearchParams(q >= 0 ? rest.slice(q + 1) : "");
   const path = (q >= 0 ? rest.slice(0, q) : rest).split("/").filter(Boolean).map(decodeURIComponent);
   if (path[0] === "popout" && path[1]) return { view: path[1], params };
+  if (path[0] === "keys") {
+    params.set("page", "keybindings");
+    return { view: "settings", params };
+  }
   if (path[0] === "settings") {
     if (path[1]) params.set("page", path[1]);
     return { view: "settings", params };

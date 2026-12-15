@@ -291,13 +291,6 @@ export function createPodSource(deps?: Partial<PodSourceDeps>): DashboardSource<
       },
       async restart(payload, config, ctx) {
         const { cluster, pod } = pick(config, payload);
-        const answer = await ctx.mctx.confirm.ask({
-          title: "Restart pod",
-          message: `Delete pod ${pod} in ${cluster.context}/${cluster.namespace}? Its controller creates a new one; a pod without a controller is gone.`,
-          ok: "Delete",
-          danger: true,
-        });
-        if (!answer.ok) return { ok: false };
         await guard(() => kubectl(["delete", "pod", pod], { context: cluster.context, namespace: cluster.namespace, signal: ctx.signal, timeout: TIMEOUT_MS }), ctx.signal);
         return { ok: true };
       },

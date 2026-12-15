@@ -84,7 +84,9 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     } else if (q.input) {
       const field = el("div", "nc-field");
       const inputId = `ov-i-${item.id}`;
-      input = q.input.multiline ? el("textarea", "nc-input", { rows: "6" }) : el("input", "nc-input", { type: "text" });
+      // A multi-line field is a preview (paste): 8-20 rows by its text, no wrap.
+      const rows = Math.min(20, Math.max(8, (q.input.value ?? "").split("\n").length));
+      input = q.input.multiline ? el("textarea", "nc-input", { rows: String(rows), wrap: "off" }) : el("input", "nc-input", { type: "text" });
       input.id = inputId;
       input.setAttribute("autocomplete", "off");
       input.value = q.input.value ?? "";
