@@ -32,3 +32,13 @@
 .nc-main:has(.mk-head,.db-head) .nc-top{height:41px;padding-block:0;align-items:center}
 .nc-top-end > [aria-label$="settings" i]{order:9}
 .nc-shell[data-popout],:root[data-rail-side="end"] .nc-shell[data-popout]{grid-template-columns:minmax(0,1fr);grid-template-areas:"main"}
+
+/* Slim chrome: 44px header band and a 60px icon rail with 48px items (the mock's data-chrome="slim"). */
+:root{--header-h:44px}
+:root[data-rail="mini"]{--rail-w:60px}
+.nc-rail-head{padding:0}
+.nc-rail-head .nc-brand{border-bottom:0}
+:root[data-rail="mini"] .nc-rail .nc-nav-list a{min-height:48px;height:48px}
+:root[data-rail="mini"] .nc-rail .nc-nav-list a .nc-icon{width:24px;height:24px}
+:root[data-rail="mini"] .nc-rail .nc-brand-mark{width:34px;height:34px}
+:root[data-rail="mini"] .nc-rail .nc-nav-list{gap:var(--sp-1)}

@@ -413,6 +413,8 @@ export const uiShellStrings = {
   linkCopied: "Address copied",
   linkCopyFailed: "Could not copy the address.",
   railLabel: "Views",
+  brandHome: "Kedalion, home",
+  brandTagline: "Local workbench",
 } as const;
 
 // ---- packages/view-agents/src/strings/accounts.ts
@@ -677,6 +679,9 @@ export const agentsActivityStrings = {
 export const agentsHostStrings = {
   viewTitle: "Agents",
   sash: "Resize the sessions sidebar",
+  newSession: "New session",
+  newSessionTitle: "New session (N)",
+  selectProject: "Select a project first.",
 } as const;
 
 // ---- packages/view-agents/src/strings/panes.ts

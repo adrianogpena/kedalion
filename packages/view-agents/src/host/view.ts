@@ -1,5 +1,6 @@
 import type { PrepareReply } from "@kedalion/contract/agents";
 import { effect } from "../../../ui/src/core/signal";
+import { notify } from "../../../ui/src/core/services";
 import { connection } from "../../../ui/src/core/socket";
 import { mountBatchBar, mountTrash, openRowMenu, registerActionCommands, sessionActions, type PreparedLaunch } from "../actions";
 import { createCtx, type AgentsCtx } from "../ctx";
@@ -133,6 +134,19 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
   const topEnd = document.createElement("div");
   topEnd.className = "nc-top-end";
   top.append(topEnd);
+  const newBtn = document.createElement("button");
+  newBtn.type = "button";
+  newBtn.className = "nc-btn ag-top-new";
+  newBtn.setAttribute("data-variant", "primary");
+  newBtn.title = S.newSessionTitle;
+  newBtn.innerHTML = `<svg class="nc-icon" aria-hidden="true"><use href="#i-plus"/></svg>${S.newSession}`;
+  newBtn.addEventListener("click", () => {
+    const f = ctx.focus.get();
+    const id = f?.kind === "session" ? f.id : f?.kind === "project" ? `project:${f.key}` : f?.kind === "folder" ? `folder:${f.id}` : undefined;
+    if (id === undefined) notify.notice(S.selectProject);
+    else void actions.run("newSession", [id]);
+  });
+  topEnd.append(newBtn);
   el.append(top, root);
 
   const offs: Array<() => void> = [];
@@ -143,6 +157,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
       batchBar: (box) => mountBatchBar(box, ctx),
       rowMenu: (ids, at) => void openRowMenu(ctx, ids, at),
       usageCard: (box) => mountUsageCard(box, ctx),
+      stripHost: topEnd,
       ...(deps.uiState ? { uiState: deps.uiState } : {}),
     }),
   );

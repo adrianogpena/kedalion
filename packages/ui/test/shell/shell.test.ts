@@ -118,7 +118,7 @@ describe("views", () => {
     addView("a", "Alpha");
     addView("b", "Beta");
     await start();
-    const items = [...root.querySelectorAll(".nc-rail a")];
+    const items = [...root.querySelectorAll(".nc-rail .nc-nav a")];
     expect(items.map((a) => a.querySelector(".nc-rail-label")!.textContent)).toEqual(["Alpha", "Beta"]);
     expect(root.querySelector(".nc-rail [data-badge], .nc-rail .nc-dot")).toBeNull();
   });
