@@ -392,6 +392,10 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
         return;
       }
       st.anchor = id;
+      setTimeout(() => {
+        if (listHost.contains(document.activeElement)) return;
+        rowElements(st).find((r) => r.dataset.key === `s:${id}`)?.focus({ preventScroll: true });
+      }, 0);
     },
     true,
   );

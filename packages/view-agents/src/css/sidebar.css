@@ -13,3 +13,5 @@
 .ag-sidebar .ag-sb-strip{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);color:var(--fg-faint);font-size:var(--t-sm)}
 .ag-sidebar .ag-sb-dnd{margin-inline-start:auto}
 .nc-top-end .ag-sb-strip-top{display:contents}
+.ag-sidebar, .ag-sidebar *{scrollbar-width:none}
+.ag-sidebar::-webkit-scrollbar, .ag-sidebar *::-webkit-scrollbar{display:none}

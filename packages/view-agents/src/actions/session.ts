@@ -77,6 +77,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
 
   function afterPrepare(r: PrepareReply | { ok: false; error: string; message?: string; cwd?: string }): ActionResult {
     if (r.ok === true) {
+      ctx.selection.set([r.sessionId]);
       ctx.open({ kind: "session", id: r.sessionId });
       return { ok: true, prepared: r };
     }
@@ -100,6 +101,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
     const b = blocked(s);
     if (b) return b;
     if (s.live) {
+      ctx.selection.set([s.id]);
       ctx.open({ kind: "session", id: s.id });
       return { ok: true };
     }

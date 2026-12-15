@@ -111,6 +111,7 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
       open,
       view: "interactive",
       settings: {},
+      autoFocus: false,
       onExit: (code) => {
         ended = true;
         exitCode = code;

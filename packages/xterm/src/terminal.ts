@@ -59,6 +59,8 @@ export type CreateTerminalOptions = {
   confirm?(opts: ConfirmOptions): Promise<ConfirmResult>;
   createSocket?(url: string): SocketLike;
   baseUrl?: string;
+  /** False: the terminal does not take keyboard focus when it connects (default true). */
+  autoFocus?: boolean;
 };
 
 export type FindHit = { index: number; count: number };
@@ -300,7 +302,7 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
         }
         fit();
         if (term.cols !== hello.cols || term.rows !== hello.rows) sendSize();
-        term.focus();
+        if (o.autoFocus !== false) term.focus();
         sendVisible();
       },
       onExit: (code) => o.onExit?.(code),

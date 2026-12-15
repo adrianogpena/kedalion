@@ -13,6 +13,7 @@ export interface TerminalOptionsLike {
   open(): Promise<{ session: string; ticket: string }>;
   view: "interactive" | "preview";
   settings: Record<string, unknown>;
+  autoFocus?: boolean;
   onExit?(code: number | null): void;
 }
 
