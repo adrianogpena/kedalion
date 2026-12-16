@@ -76,11 +76,11 @@ afterAll(() => {
 });
 
 test("lists every command and filters", async () => {
-  expect(host.querySelectorAll(".nc-kb-row").length).toBe(3);
+  expect(host.querySelectorAll("[data-cmd]").length).toBe(3);
   const f = q<HTMLInputElement>("#sp-kb-q");
   f.value = "three";
   f.dispatchEvent(new Event("input", { bubbles: true }));
-  expect(host.querySelectorAll(".nc-kb-row").length).toBe(1);
+  expect(host.querySelectorAll("[data-cmd]").length).toBe(1);
   f.value = "zzz";
   f.dispatchEvent(new Event("input", { bubbles: true }));
   expect(host.textContent).toContain("No matching command.");

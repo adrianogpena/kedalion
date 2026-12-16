@@ -1,5 +1,5 @@
 import { config } from "../core/config";
-import { commands, type CommandDef } from "../core/registry";
+import { commands, declaredCommands, type CommandDef } from "../core/registry";
 import { computed, type Signal } from "../core/signal";
 import { normalizeBinding } from "./chords";
 
@@ -40,29 +40,43 @@ function parseList(list: unknown): string[][] {
 }
 
 function userMap(): Record<string, unknown> {
-  const k = config.get().keybindings;
+  const k = config.get()?.keybindings;
   return typeof k === "object" && k !== null && !Array.isArray(k) ? (k as Record<string, unknown>) : {};
 }
 
+function bindingOf(c: CommandDef, user: Record<string, unknown>): EffectiveBinding {
+  const cmd = c as KeyCommand;
+  const overridden = Object.prototype.hasOwnProperty.call(user, c.id) && Array.isArray(user[c.id]);
+  return {
+    id: c.id,
+    title: c.title,
+    scope: c.scope,
+    focus: cmd.focus,
+    bindings: parseList(overridden ? user[c.id] : c.keys ?? []),
+    overridden,
+    cmd,
+  };
+}
+
 let derived: Signal<EffectiveBinding[]> | undefined;
+let catalog: Signal<EffectiveBinding[]> | undefined;
+
+/** Registered commands plus those declared by views that are not mounted yet (for the Keybindings page and conflict checks). */
+export function catalogBindings(): Signal<EffectiveBinding[]> {
+  catalog ??= computed(() => {
+    const user = userMap();
+    const live = commands.get();
+    const ids = new Set(live.map((c) => c.id));
+    return [...live, ...declaredCommands.get().filter((c) => !ids.has(c.id))].map((c) => bindingOf(c, user));
+  });
+  return catalog;
+}
 
 /** Every registered command with its bindings: a `keybindings` entry replaces the defaults, `[]` unbinds, a missing id keeps them. */
 export function effectiveBindings(): Signal<EffectiveBinding[]> {
   derived ??= computed(() => {
     const user = userMap();
-    return commands.get().map((c): EffectiveBinding => {
-      const cmd = c as KeyCommand;
-      const overridden = Object.prototype.hasOwnProperty.call(user, c.id) && Array.isArray(user[c.id]);
-      return {
-        id: c.id,
-        title: c.title,
-        scope: c.scope,
-        focus: cmd.focus,
-        bindings: parseList(overridden ? user[c.id] : c.keys ?? []),
-        overridden,
-        cmd,
-      };
-    });
+    return commands.get().map((c) => bindingOf(c, user));
   });
   return derived;
 }
@@ -89,7 +103,7 @@ export function conflictsOf(
   if (!norm) return [];
   const mine = norm.split(" ");
   const out: EffectiveBinding[] = [];
-  for (const o of effectiveBindings().get()) {
+  for (const o of catalogBindings().get()) {
     if (o.id === opts.selfId) continue;
     if (!overlaps(o.scope, scope)) continue;
     if ((o.focus ?? "") !== (opts.focus ?? "")) continue;

@@ -2,13 +2,14 @@
  * Registers the view `explorer`. A pop-out holds the whole view, so one Explorer exists at a time: while
  * it is popped out the main page drops its own, and makes a fresh one from the stored state on return.
  */
-import { registerView } from "../../../ui/src/core/registry";
+import { declareCommands, registerView } from "../../../ui/src/core/registry";
 import { go } from "../../../ui/src/core/router";
 import { rpc, type RouteShape } from "../../../ui/src/core/rpc";
 import { onTopic, popout } from "../../../ui/src/core/socket";
 import { registerExplorerSettings, registerTerminalSettings } from "../settings";
 import { explorerHostStrings as S } from "@kedalion/strings";
 import { registerExplorerAsks } from "./asks";
+import { registerExplorerCommands } from "./commands";
 import { createExplorer, type ExplorerHost, type ExplorerHostOptions } from "./view";
 
 /** Returns the unregister. */
@@ -27,6 +28,7 @@ export function registerExplorerView(options: ExplorerHostOptions = {}): () => v
   };
 
   const offs = [
+    declareCommands(() => registerExplorerCommands(() => undefined)),
     registerExplorerSettings(),
     registerTerminalSettings(),
     registerExplorerAsks(() => explorer?.state),

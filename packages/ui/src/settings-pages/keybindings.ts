@@ -4,7 +4,7 @@ import { views } from "../core/registry";
 import { RpcError } from "../core/rpc";
 import { ask, notify } from "../core/services";
 import { chordFromEvent, normalizeBinding } from "../keys/chords";
-import { conflictsOf, effectiveBindings, MAX_BINDINGS, type EffectiveBinding } from "../keys/bindings";
+import { catalogBindings, conflictsOf, MAX_BINDINGS, type EffectiveBinding } from "../keys/bindings";
 import { uiSettingsPagesStrings as P } from "@kedalion/strings";
 import { createRecorder, type Recorder } from "./recorder";
 
@@ -14,6 +14,8 @@ type El = HTMLElement;
 type Editing = { id: string; index: number; rec: Recorder; existing: boolean };
 
 const icon = (name: string) => raw(`<svg class="nc-icon" aria-hidden="true"><use href="#i-${name}"/></svg>`);
+
+const KEYBOARD_ICON = `<svg class="nc-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1zM4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M4.5 9.5h7"/></svg>`;
 
 function scopeLabel(scope: string): string {
   if (scope === "global") return K.scopeGlobal;
@@ -50,16 +52,29 @@ function conflictsOfRow(e: EffectiveBinding): EffectiveBinding | undefined {
 /** The Keybindings editor: every declared command by scope, a filter, a recorder and per-row reset. */
 export function mountKeybindings(host: HTMLElement): () => void {
   let query = "";
+  let keyFilter: string | undefined;
   let editing: Editing | undefined;
   let dead = false;
 
-  host.innerHTML = String(html`<section class="sp-kb" aria-label="${K.title}"><h3 class="nc-label">${K.title}</h3>
-    <div class="sp-bar"><span class="nc-input-wrap" data-start>${icon("search")}<input class="nc-input" id="sp-kb-q" type="search" autocomplete="off" placeholder="${K.filterPlaceholder}" aria-label="${K.filterLabel}"></span><button class="nc-btn" data-size="sm" type="button" data-act="kb-resetall">${K.resetAll}</button></div>
-    <div class="nc-kb-list" id="sp-kb-list" role="list"></div><div id="sp-kb-rec"></div></section>`);
+  host.innerHTML = String(html`<section class="sp-kb" aria-label="${K.title}">
+    <div class="sp-bar"><span class="nc-input-wrap" data-start>${icon("search")}<input class="nc-input" id="sp-kb-q" type="search" autocomplete="off" placeholder="${K.filterPlaceholder}" aria-label="${K.filterLabel}"></span><button class="nc-btn" data-icon data-size="sm" type="button" data-act="kb-capture" title="${K.filterByKeysTitle}" aria-label="${K.filterByKeys}">${raw(KEYBOARD_ICON)}</button><button class="nc-btn" data-icon data-variant="quiet" data-size="sm" type="button" data-act="kb-clearkey" aria-label="${K.filterByKeysClear}" hidden>${icon("x")}</button><button class="nc-btn" data-size="sm" type="button" data-act="kb-resetall">${K.resetAll}</button></div>
+    <div class="sp-kb-list" id="sp-kb-list" role="list"></div><div id="sp-kb-rec"></div></section>`);
   const q = <T extends El>(sel: string): T => host.querySelector(sel) as T;
   const listEl = q("#sp-kb-list");
   const recEl = q("#sp-kb-rec");
   const qInput = q<HTMLInputElement>("#sp-kb-q");
+  const captureBtn = q<HTMLButtonElement>('[data-act="kb-capture"]');
+  const clearKeyBtn = q<HTMLButtonElement>('[data-act="kb-clearkey"]');
+  let capturing = false;
+  function setCapture(on: boolean): void {
+    capturing = on;
+    captureBtn.innerHTML = on ? K.filterByKeysActive : keyFilter !== undefined ? `${KEYBOARD_ICON}${String(html`${showChord(keyFilter)}`)}` : KEYBOARD_ICON;
+    captureBtn.setAttribute("aria-label", on ? K.filterByKeysActive : keyFilter !== undefined ? K.filterByKeysSet(showChord(keyFilter)) : K.filterByKeys);
+    captureBtn.toggleAttribute("data-active", on);
+    captureBtn.toggleAttribute("data-icon", !on && keyFilter === undefined);
+    captureBtn.toggleAttribute("data-set", !on && keyFilter !== undefined);
+    clearKeyBtn.hidden = keyFilter === undefined;
+  }
   const resetAllBtn = q<HTMLButtonElement>('[data-act="kb-resetall"]');
 
   function rowHtml(e: EffectiveBinding) {
@@ -68,17 +83,18 @@ export function mountKeybindings(host: HTMLElement): () => void {
       (b, i) =>
         html`<button class="nc-chord" type="button" data-act="kb-edit" data-id="${e.id}" data-i="${i}" aria-label="${K.rebind(showChord(b.join(" ")), e.title)}">${showChord(b.join(" "))}</button>`,
     );
-    return html`<div class="nc-kb-row" role="listitem" data-cmd="${e.id}" ${conf ? raw("data-conflict") : ""}><span>${e.title}</span>
-      <span class="nc-kb-keys">${chords.length ? chords : html`<span class="sp-faint">${K.unbound}</span>`}${e.bindings.length < MAX_BINDINGS ? html`<button class="nc-chord" type="button" data-act="kb-edit" data-id="${e.id}" data-i="${e.bindings.length}" aria-label="${K.add(e.title)}">+</button>` : ""}</span>
-      ${e.overridden ? html`<button class="nc-btn" data-icon data-variant="quiet" type="button" data-act="kb-reset" data-id="${e.id}" aria-label="${K.reset(e.title)}">${icon("undo")}</button>` : html`<span></span>`}
-      <span class="nc-kb-id">${e.id}</span>${conf ? html`<span class="nc-kb-warn">${K.conflictsWith(conf.title, scopeLabel(conf.scope))}</span>` : ""}</div>`;
+    return html`<div class="nc-setrow" role="listitem" data-cmd="${e.id}" ${e.overridden ? raw("data-modified") : ""} ${conf ? raw("data-conflict") : ""}>
+      <span class="nc-setrow-name">${e.title}</span><small class="nc-setrow-note"><span class="nc-kb-id">${e.id}</span></small>
+      <span class="nc-setrow-ctl nc-kb-keys">${chords}${e.bindings.length < MAX_BINDINGS ? html`<button class="nc-chord" type="button" data-act="kb-edit" data-id="${e.id}" data-i="${e.bindings.length}" aria-label="${K.add(e.title)}">+</button>` : ""}</span>
+      ${e.overridden ? html`<button class="nc-btn nc-setrow-reset" data-icon data-variant="quiet" data-size="sm" type="button" data-act="kb-reset" data-id="${e.id}" aria-label="${K.reset(e.title)}">${icon("undo")}</button>` : ""}
+      <div class="nc-setrow-extra">${conf ? html`<span class="nc-kb-warn">${K.conflictsWith(conf.title, scopeLabel(conf.scope))}</span>` : ""}</div></div>`;
   }
 
   function renderList(): void {
-    const all = effectiveBindings().get();
+    const all = catalogBindings().get();
     const t = query.trim().toLowerCase();
     const hits = all
-      .filter((e) => !t || `${e.title} ${e.id} ${scopeLabel(e.scope)} ${e.bindings.map((b) => b.join(" ")).join(" ")}`.toLowerCase().includes(t))
+      .filter((e) => (keyFilter === undefined || e.bindings.some((b) => b.join(" ") === keyFilter)) && (!t || `${e.title} ${e.id} ${scopeLabel(e.scope)} ${e.bindings.map((b) => b.join(" ")).join(" ")}`.toLowerCase().includes(t)))
       .sort((a, b) => (a.scope === "global" ? -1 : b.scope === "global" ? 1 : scopeLabel(a.scope).localeCompare(scopeLabel(b.scope))));
     resetAllBtn.disabled = !all.some((e) => e.overridden);
     if (hits.length === 0) {
@@ -92,7 +108,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
       g.list.push(e);
     }
     listEl.innerHTML = String(
-      html`${groups.map((g) => html`<div role="group" aria-label="${scopeLabel(g.scope)}"><h4 class="nc-label nc-kb-scope">${scopeLabel(g.scope)}</h4>${g.list.map(rowHtml)}</div>`)}`,
+      html`${groups.map((g) => html`<section class="nc-setrows nc-cq" data-resettable role="group" aria-label="${scopeLabel(g.scope)}"><h3 class="nc-label">${scopeLabel(g.scope)}</h3>${g.list.map(rowHtml)}</section>`)}`,
     );
   }
 
@@ -101,7 +117,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
       recEl.innerHTML = "";
       return;
     }
-    const e = effectiveBindings().get().find((x) => x.id === editing!.id);
+    const e = catalogBindings().get().find((x) => x.id === editing!.id);
     if (!e) {
       editing = undefined;
       recEl.innerHTML = "";
@@ -130,7 +146,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
     if (dead) return;
     renderList();
     if (editing) {
-      const e = effectiveBindings().get().find((x) => x.id === editing!.id);
+      const e = catalogBindings().get().find((x) => x.id === editing!.id);
       if (!e) {
         editing = undefined;
         renderRec();
@@ -150,7 +166,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
   }
 
   async function saveList(id: string, list: string[]): Promise<boolean> {
-    const e = effectiveBindings().get().find((x) => x.id === id);
+    const e = catalogBindings().get().find((x) => x.id === id);
     if (!e) return false;
     if (list.length > MAX_BINDINGS) {
       notify.errorBar(ERR_KEY, `keybindings: ${K.tooMany}`);
@@ -163,7 +179,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
   }
 
   function startEdit(id: string, index: number): void {
-    const e = effectiveBindings().get().find((x) => x.id === id);
+    const e = catalogBindings().get().find((x) => x.id === id);
     if (!e) return;
     editing = { id, index, existing: index < e.bindings.length, rec: createRecorder({ timeout: () => Number(setting("keyboard.chordTimeout")), existing: index < e.bindings.length }) };
     renderRec();
@@ -172,7 +188,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
   async function saveEdit(): Promise<void> {
     if (!editing || editing.rec.typedInvalid()) return;
     const { id, index, rec, existing } = editing;
-    const e = effectiveBindings().get().find((x) => x.id === id);
+    const e = catalogBindings().get().find((x) => x.id === id);
     if (!e) return;
     const list = e.bindings.map((b) => b.join(" "));
     const b = rec.value();
@@ -193,11 +209,20 @@ export function mountKeybindings(host: HTMLElement): () => void {
     if (!a || a.disabled) return;
     const id = a.dataset.id ?? "";
     switch (a.dataset.act) {
+      case "kb-capture":
+        setCapture(!capturing);
+        if (capturing) captureBtn.focus();
+        break;
+      case "kb-clearkey":
+        keyFilter = undefined;
+        setCapture(false);
+        renderList();
+        break;
       case "kb-edit":
         startEdit(id, Number(a.dataset.i));
         break;
       case "kb-reset": {
-        const e = effectiveBindings().get().find((x) => x.id === id);
+        const e = catalogBindings().get().find((x) => x.id === id);
         if (e) void saveList(id, defaultsOf(e));
         break;
       }
@@ -219,6 +244,17 @@ export function mountKeybindings(host: HTMLElement): () => void {
   const onKeydown = (ev: Event): void => {
     const e = ev as KeyboardEvent;
     const t = e.target as El;
+    if (capturing) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") return setCapture(false);
+      const chord = chordFromEvent(e);
+      if (!chord) return;
+      keyFilter = normalizeBinding(chord) ?? chord;
+      setCapture(false);
+      renderList();
+      return;
+    }
     if (!editing || !t.closest?.(".nc-keyrec")) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -254,6 +290,10 @@ export function mountKeybindings(host: HTMLElement): () => void {
 
   host.addEventListener("click", onClick);
   host.addEventListener("keydown", onKeydown, true);
+  const onBlur = (): void => {
+    if (capturing) setCapture(false);
+  };
+  captureBtn.addEventListener("blur", onBlur);
   host.addEventListener("input", onInput);
   let queued = false;
   const later = (): void => {
@@ -264,7 +304,7 @@ export function mountKeybindings(host: HTMLElement): () => void {
       renderAll();
     });
   };
-  const unsubs = [effectiveBindings().subscribe(later), views.subscribe(later)];
+  const unsubs = [catalogBindings().subscribe(later), views.subscribe(later)];
   renderList();
 
   return () => {

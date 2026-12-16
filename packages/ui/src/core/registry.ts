@@ -48,5 +48,33 @@ export function registerDraftGuard(guard: DraftGuard): () => void {
 }
 
 export const registerView = viewReg.register;
-export const registerCommand = commandReg.register;
+let recording: CommandDef[] | undefined;
+const declared = signal<CommandDef[]>([]);
+/** Commands of views that are not mounted yet: inert copies with the same id, title, scope and keys, for the Keybindings page. */
+export const declaredCommands: Signal<CommandDef[]> = declared;
+
+export function registerCommand(def: CommandDef): () => void {
+  if (recording) {
+    recording.push(def);
+    return () => {};
+  }
+  return commandReg.register(def);
+}
+
+/** Runs `build` with registerCommand recording instead of registering, and keeps the result as declared commands. Returns the removal. */
+export function declareCommands(build: () => void): () => void {
+  const outer = recording;
+  const got: CommandDef[] = [];
+  recording = got;
+  try {
+    build();
+  } catch {
+    // keep what was recorded before the failure
+  } finally {
+    recording = outer;
+  }
+  const stubs = got.map((d): CommandDef => ({ ...d, run: () => undefined }));
+  declared.set([...declared.get().filter((d) => !got.some((g) => g.id === d.id)), ...stubs]);
+  return () => declared.set(declared.get().filter((d) => !stubs.includes(d)));
+}
 export const registerSettingsPage = pageReg.register;

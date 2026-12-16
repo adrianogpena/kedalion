@@ -3,7 +3,10 @@
 .sp-muted { color: var(--text-dim); margin: 0 0 var(--sp-2); }
 .sp-warn { color: var(--warn, var(--text-dim)); font-size: var(--fs-sm, 0.85em); }
 .sp-mono { font-family: var(--font-mono, monospace); }
-.sp-kb { margin-top: var(--sp-4); }
+.sp-kb { margin-top: 0; }
+.sp-kb-list { display: grid; gap: var(--sp-4); }
+.sp-kb .nc-setrow[data-conflict] { background: var(--warn-soft); }
+.sp-kb .nc-kb-keys { justify-content: flex-end; }
 .sp-kv { display: grid; grid-template-columns: max-content 1fr auto; gap: var(--sp-2) var(--sp-4); align-items: center; margin: 0; }
 .sp-kv dt { color: var(--text-dim); }
 .sp-kv dd { margin: 0; overflow-wrap: anywhere; }

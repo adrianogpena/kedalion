@@ -90,10 +90,8 @@ export function generalExtras(): Record<string, RowExtra> {
 function mountGeneral(host: HTMLElement): () => void {
   host.innerHTML = String(
     html`<p class="st-intro" id="sp-firstrun">${P.firstRun}</p>
-      <div class="nc-setrows sp-tools"><div class="sp-bar"><button class="nc-btn" type="button" data-act="open-config">${P.openConfig}</button><button class="nc-btn" type="button" data-act="open-logs">${P.openLogs}</button><small class="sp-faint">${P.openConfigHint}</small></div></div>
-      <div id="sp-keys"></div>`,
+      <div class="nc-setrows sp-tools"><div class="sp-bar"><button class="nc-btn" type="button" data-act="open-config">${P.openConfig}</button><button class="nc-btn" type="button" data-act="open-logs">${P.openLogs}</button><small class="sp-faint">${P.openConfigHint}</small></div></div>`,
   );
-  const stopKeys = mountKeybindings(host.querySelector("#sp-keys") as HTMLElement);
   const fail = (what: string, e: unknown): void => notify.errorBar(ERR_KEY, P.openFailed(what, messageOf(e)));
   const onClick = (ev: Event): void => {
     const a = (ev.target as HTMLElement).closest<HTMLButtonElement>("[data-act]");
@@ -109,7 +107,6 @@ function mountGeneral(host: HTMLElement): () => void {
   host.addEventListener("click", onClick);
   return () => {
     host.removeEventListener("click", onClick);
-    stopKeys();
     notify.errorBar(ERR_KEY, undefined);
     host.innerHTML = "";
   };
@@ -121,6 +118,7 @@ export function registerGeneralPages(): () => void {
     registerRowExtras(generalExtras()),
     registerSettingsPage({ id: "general", title: P.generalTitle, mount: mountGeneral }),
     registerSettingsPage({ id: "appearance", title: P.appearanceTitle, parent: "general" }),
+    registerSettingsPage({ id: "keybindings", title: P.kb.title, parent: "general", mount: mountKeybindings }),
     registerDataPages(),
     registerSettingsPage({ id: "about", title: P.aboutTitle, mount: mountAbout }),
   ];
