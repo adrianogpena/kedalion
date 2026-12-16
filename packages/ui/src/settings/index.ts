@@ -83,7 +83,12 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
   const pageDefs = (): SettingsPageDef[] => settingsPages.get().filter(ownPage);
   const known = (id: string | null | undefined): id is string => !!id && pageDefs().some((p) => p.id === id);
   const titleOf = (id: string): string => pageDefs().find((p) => p.id === id)?.title ?? id;
-  const topPages = (): SettingsPageDef[] => pageDefs().filter((p) => !p.parent);
+  const topPages = (): SettingsPageDef[] => {
+    const rank = (p: SettingsPageDef): number => (p.id === "general" ? 0 : 1);
+    return pageDefs()
+      .filter((p) => !p.parent)
+      .sort((a, b) => rank(a) - rank(b));
+  };
 
   root.innerHTML = String(html`<div class="st-page" role="region" aria-label="${S.title}">
     <header class="st-head"><h1>${S.title}</h1>

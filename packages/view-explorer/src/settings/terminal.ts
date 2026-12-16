@@ -2,6 +2,7 @@ import "./terminal.css";
 import { registerSettingsPage } from "../../../ui/src/core/registry";
 import { approvalPrefix, registerRowExtras, type RowExtra } from "../../../ui/src/settings/row-extras";
 import { explorerTerminalSettingsStrings as S } from "@kedalion/strings";
+import { EXPLORER_PAGE } from "./rows";
 import { defaultProfileControl, profilesControl, shellPathsControl, type TerminalSettingsDeps } from "./terminal-controls";
 
 export type { TerminalSettingsDeps } from "./terminal-controls";
@@ -49,7 +50,7 @@ export function terminalExtras(deps: TerminalSettingsDeps = {}): Record<string, 
 export function registerTerminalSettings(deps: TerminalSettingsDeps = {}): () => void {
   const offs = [
     registerRowExtras(terminalExtras(deps)),
-    registerSettingsPage({ id: TERMINAL_PAGE, title: S.title, keys: [...TERMINAL_KEYS] }),
+    registerSettingsPage({ id: TERMINAL_PAGE, title: S.title, parent: EXPLORER_PAGE, keys: [...TERMINAL_KEYS] }),
   ];
   return () => {
     for (const o of offs) o();

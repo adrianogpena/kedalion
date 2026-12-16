@@ -120,7 +120,7 @@ export function registerGeneralPages(): () => void {
   const offs = [
     registerRowExtras(generalExtras()),
     registerSettingsPage({ id: "general", title: P.generalTitle, mount: mountGeneral }),
-    registerSettingsPage({ id: "appearance", title: P.appearanceTitle }),
+    registerSettingsPage({ id: "appearance", title: P.appearanceTitle, parent: "general" }),
     registerDataPages(),
     registerSettingsPage({ id: "about", title: P.aboutTitle, mount: mountAbout }),
   ];
