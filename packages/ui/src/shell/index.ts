@@ -4,7 +4,7 @@ import { go, route } from "../core/router";
 import { rpc, type RouteShape } from "../core/rpc";
 import { notify } from "../core/services";
 import { signal } from "../core/signal";
-import { onTopic, pageId, popout as socketPopout } from "../core/socket";
+import { onTopic, popout as socketPopout } from "../core/socket";
 import { uiShellStrings as S } from "@kedalion/strings";
 import { busyViews, mountAppearance, mountConnection, mountStatus, viewTitle } from "./chrome";
 import { BRAND_ICON } from "./brand";
@@ -253,7 +253,7 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     }),
     onTopic("navigate", (data) => {
       const d = data as { window?: string; verb?: string; value?: string } | undefined;
-      if (!d || d.window !== pageId || typeof d.value !== "string") return;
+      if (!d || d.window !== (popout ?? "main") || typeof d.value !== "string") return;
       if (d.verb === "explorer") go("explorer", { path: d.value });
       else if (d.verb === "session") go("agents", { session: d.value });
       else if (d.verb === "browser") go("browser", { url: d.value });

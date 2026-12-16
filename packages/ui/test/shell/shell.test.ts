@@ -3,7 +3,7 @@ import { config } from "../../src/core/config";
 import { registerView } from "../../src/core/registry";
 import { go, route } from "../../src/core/router";
 import { provide } from "../../src/core/services";
-import { connect, connection, disconnect, pageId } from "../../src/core/socket";
+import { connect, connection, disconnect } from "../../src/core/socket";
 import { BUSY_AFTER_MS, mountShell, resolveTarget, routableUrl, titleText, viewOfSource, viewTitle } from "../../src/shell";
 import { useDom } from "../dom";
 import { FakeWebSocket, fakeFetch, installFakeWebSocket, json, restoreFetch, restoreWebSocket, stubBrowser, waitFor, type Call } from "../core/fakes";
@@ -178,13 +178,13 @@ describe("pop-outs", () => {
 });
 
 describe("navigate topic", () => {
-  test("acts only for its own page id", async () => {
+  test("acts only for its own window", async () => {
     addView("a");
     addView("explorer");
     await start();
     topic("navigate", { window: "other", verb: "view", value: "explorer" });
     expect(route.get().view).toBe("a");
-    topic("navigate", { window: pageId, verb: "explorer", value: "/x" });
+    topic("navigate", { window: "main", verb: "explorer", value: "/x" });
     expect(route.get().view).toBe("explorer");
     expect(route.get().params.get("path")).toBe("/x");
   });
