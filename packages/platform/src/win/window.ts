@@ -3,6 +3,7 @@ import { FFIType, dlopen, ptr } from "bun:ffi";
 import type { EndOfSessionDispatcher } from "../end-of-session";
 import type { OpenWindowOptions, WindowHandle, WindowPlacement } from "../shell-host";
 import { showError } from "../show-error";
+import { APP_ID } from "./toast";
 import { SLOT_FORCE_CLOSE, SLOT_ZOOM_SEQ, WM_CLOSE, answerEnd, answerQuery, createControl } from "./end-of-session";
 import type { OpenRequest, WorkerEvent } from "./window-worker";
 
@@ -59,6 +60,13 @@ export function realNative(): WindowNative {
     LoadImageW: { args: [u64, p, u32, i32, i32, u32], returns: u64 },
   }).symbols;
   const wide = (s: string) => Buffer.from(`${s}\0`, "utf16le");
+  // The taskbar matches a pinned item and the shortcut's icon by this id; without it the process is grouped under the host exe.
+  try {
+    const shell = dlopen("shell32.dll", { SetCurrentProcessExplicitAppUserModelID: { args: [p], returns: i32 } }).symbols;
+    shell.SetCurrentProcessExplicitAppUserModelID(ptr(wide(APP_ID)));
+  } catch {
+    // best effort: the windows still work with the icon set on each one
+  }
   cached = {
     show: (h) => void user.ShowWindow(h, SW_SHOW),
     focus: (h) => void user.SetForegroundWindow(h),
