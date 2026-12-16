@@ -2339,7 +2339,7 @@ export const dashboardOpsStrings = {
 // ---- packages/view-dashboard/src/strings/settings.ts
 export const dashboardSettingsStrings = {
   pageTitle: "Dashboard",
-  connectionsTitle: "Connections",
+  connectionsTitle: "Service connections",
   connectionsIntro: "The first connection of a type is used.",
   noConnections: "No connections",
   noConnectionsHint: "GitHub falls back to the gh login; Jira and Todoist need a connection.",
@@ -3146,6 +3146,7 @@ export const explorerSettingsStrings = {
   associationPattern: "Pattern",
   associationAs: "As",
   noEnvironment: "No environment",
+  missingEnvironment: (id: string) => `Not found (${id.slice(0, 8)})`,
 };
 
 // ---- packages/view-explorer/src/strings/sidebar.ts

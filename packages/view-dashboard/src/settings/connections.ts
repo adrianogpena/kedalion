@@ -105,7 +105,7 @@ ${field(S.fieldToken, html`<span class="ds-secret"><input class="nc-input" id="d
     host.innerHTML = String(
       form
         ? html`<div class="ds-connections">${formHtml(form)}</div>`
-        : html`<div class="ds-connections"><p class="st-intro">${S.connectionsIntro}</p>${listHtml()}<div class="ds-bar"><button class="nc-btn" type="button" data-act="add">${S.add}</button></div></div>`,
+        : html`<div class="ds-connections"><p class="st-intro">${S.connectionsIntro}</p><div class="ds-bar"><button class="nc-btn" type="button" data-act="add">${S.add}</button></div>${listHtml()}</div>`,
     );
   };
 

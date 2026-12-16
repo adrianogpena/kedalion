@@ -19,7 +19,7 @@
 .st-fs:disabled{display:block;opacity:.55;pointer-events:none}
 .st-path{display:block;margin:var(--sp-3) 0 0;font-size:var(--t-xs);color:var(--fg-faint)}
 .nc-setrows{margin-block:var(--sp-3)}
-.nc-setrow > .st-ctl{display:flex;gap:var(--sp-2);align-items:center;width:18rem;max-width:100%;min-width:0}
+.nc-setrow > .st-ctl{display:flex;gap:var(--sp-2);align-items:center;width:24rem;max-width:100%;min-width:0}
 .st-ctl > .nc-input-wrap,.st-ctl > input.nc-input{flex:1;min-width:0}
 .nc-setrows[data-resettable] .nc-setrow[data-wide]{grid-template-columns:minmax(0,1fr) var(--h-sm);grid-template-areas:"name reset" "note reset" "ctl ctl" "extra extra"}
 .nc-setrow[data-wide] > .st-ctl{display:grid;gap:var(--sp-2);width:auto;justify-self:stretch}
@@ -42,3 +42,10 @@
 @keyframes st-pop{from{opacity:0;transform:scale(.97) translateY(var(--sp-2))}}
 @media (prefers-reduced-motion:reduce){.app-settings[data-float],.app-settings[data-float] > .st-page{animation:none}}
 .app-settings[data-float] .st-body > *{max-width:none}
+/* One control column in every row: fixed width, the reset column always reserved, so controls line up across rows and pages. */
+.nc-setrows[data-resettable] .nc-setrow{grid-template-columns:minmax(0,1fr) 24rem var(--h-sm)}
+.nc-setrow:not([data-wide]) > .st-ctl{justify-content:flex-end}
+.nc-setrow:not([data-wide]) > .st-ctl > [data-custom]{display:flex;flex:1;min-width:0;justify-content:flex-end;align-items:center}
+.nc-setrow:not([data-wide]) > .st-ctl > [data-custom] > :is(input.nc-input,.nc-input-wrap,select.nc-input){flex:1;min-width:0}
+.st-body .nc-acct .nc-input-wrap{min-inline-size:min(28rem,100%)}
+.nc-draft > .nc-row{padding-inline:0}

@@ -30,11 +30,14 @@ export function resolveThresholds(
   return pair.crit > pair.warn ? { warn: pair.warn, crit: pair.crit } : { ...USAGE_DEFAULT_PAIRS[meter] };
 }
 
+const METER_LABEL: Record<string, string> = { context: "Context", fiveHour: "Five-hour limit", sevenDay: "Seven-day limit" };
+
 function pairGroup(name: string, meter: UsageMeter) {
   const d = USAGE_DEFAULT_PAIRS[meter];
+  const shown = METER_LABEL[name] ?? name;
   return settingsGroup(name, {
-    warn: setting(percent(), { label: `${name} warn (%)`, default: d.warn }),
-    crit: setting(percent(), { label: `${name} crit (%)`, default: d.crit }),
+    warn: setting(percent(), { label: `${shown} warning (%)`, default: d.warn }),
+    crit: setting(percent(), { label: `${shown} critical (%)`, default: d.crit }),
   }).prefault({});
 }
 

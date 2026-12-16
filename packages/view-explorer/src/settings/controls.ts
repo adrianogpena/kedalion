@@ -61,7 +61,7 @@ export function environmentControl(deps: ExplorerSettingsDeps) {
     const value = String(ctx.value ?? "");
     const fill = (): void => {
       const options: [string, string][] = [["", S.noEnvironment], ...known.map((e): [string, string] => [e.id, e.name])];
-      if (value && !known.some((e) => e.id === value)) options.push([value, value]);
+      if (value && !known.some((e) => e.id === value)) options.push([value, S.missingEnvironment(value)]);
       select.replaceChildren(
         ...options.map(([v, text]) => {
           const o = doc.createElement("option");

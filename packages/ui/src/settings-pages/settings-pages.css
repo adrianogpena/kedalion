@@ -20,3 +20,11 @@
 .sp-server summary { cursor: pointer; }
 
 .sp-combo::-webkit-calendar-picker-indicator{display:none!important}
+
+.sp-actions { display: flex; gap: var(--sp-2); }
+.sp-bar > .nc-input-wrap { flex: 1 1 24rem; max-inline-size: 36rem; }
+.sp-tools .sp-bar { margin: var(--sp-1) 0; }
+.sp-kv { grid-template-columns: max-content minmax(0, max-content) max-content; justify-content: start; }
+.sp-kb > h3 { margin: 0 0 var(--sp-2); }
+.st-body h3 + .sp-list { margin-top: var(--sp-2); }
+.sp-server summary + .sp-kv { margin-top: var(--sp-2); }

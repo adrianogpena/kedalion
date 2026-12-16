@@ -90,7 +90,7 @@ export function generalExtras(): Record<string, RowExtra> {
 function mountGeneral(host: HTMLElement): () => void {
   host.innerHTML = String(
     html`<p class="st-intro" id="sp-firstrun">${P.firstRun}</p>
-      <div class="sp-bar"><button class="nc-btn" type="button" data-act="open-config">${P.openConfig}</button><button class="nc-btn" type="button" data-act="open-logs">${P.openLogs}</button><small class="sp-faint">${P.openConfigHint}</small></div>
+      <div class="nc-setrows sp-tools"><div class="sp-bar"><button class="nc-btn" type="button" data-act="open-config">${P.openConfig}</button><button class="nc-btn" type="button" data-act="open-logs">${P.openLogs}</button><small class="sp-faint">${P.openConfigHint}</small></div></div>
       <div id="sp-keys"></div>`,
   );
   const stopKeys = mountKeybindings(host.querySelector("#sp-keys") as HTMLElement);
