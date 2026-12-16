@@ -1,5 +1,7 @@
 // g6: the main window and pop-outs over a ShellHost, `window_state`, webview crash reopen.
 // Spec: app.md L293-301 (window state and pop-outs); lifecycle.md L58-60 (webview crash, pop-out close).
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { AppError } from "@kedalion/contract";
 import { rewriteWindow } from "@kedalion/explorer/journal";
 import type { OpenWindowOptions, WindowHandle, WindowPlacement } from "@kedalion/platform/shell-host";
@@ -8,6 +10,9 @@ import { DIRTY_ASK_MS, SAVE_ASK_MS } from "./quit";
 import type { AppWindows, WindowsDeps } from "./types";
 
 export const MAIN_TITLE = "Kedalion";
+/** The window and taskbar icon; a window without it shows the icon of the bun executable. */
+const ICON_FILE = join(import.meta.dir, "..", "assets", "kedalion.ico");
+const WINDOW_ICON = existsSync(ICON_FILE) ? ICON_FILE : undefined;
 export const PLACEMENT_SAVE_MS = 1000;
 export const CRASH_REOPEN_MAX = 3;
 export const CRASH_WINDOW_MS = 60_000;
@@ -120,6 +125,7 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
       url: server.launchUrl(kind === "popout" ? view : undefined),
       title,
       guardClose: true,
+      ...(WINDOW_ICON ? { icon: WINDOW_ICON } : {}),
       ...(placement ? { placement } : {}),
     };
   }

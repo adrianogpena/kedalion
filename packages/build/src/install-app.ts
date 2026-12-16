@@ -13,7 +13,7 @@ export async function main(argv: string[], env: Record<string, string | undefine
       register: argv.includes("--register"),
       root: join(import.meta.dir, "..", "..", ".."),
       bun: process.execPath,
-      icon: join(import.meta.dir, "..", "assets", "kedalion.ico"),
+      icon: join(import.meta.dir, "..", "..", "..", "app", "assets", "kedalion.ico"),
       conhost: conhostPath(env),
       startMenuDir: startMenuDir(env),
       desktopDir: desktopDir(env),
