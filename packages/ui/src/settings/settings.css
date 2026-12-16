@@ -34,3 +34,11 @@
 #st-banners:not(:empty){animation:st-banner-in .2s ease-out}
 #st-banners .nc-banner{box-shadow:var(--shadow-3,0 4px 16px rgb(0 0 0 / .4));background:var(--s2,var(--bg))}
 @keyframes st-banner-in{from{opacity:0;transform:translateY(calc(var(--sp-4) * -1))}}
+
+/* Floating settings: centred panel over a dimmed view (not in a popout window). */
+.app-settings[data-float]:not([hidden]){display:grid;place-items:center;background:var(--scrim);animation:st-fade .18s ease-out}
+.app-settings[data-float] > .st-page{position:relative;inset:auto;inline-size:min(92vw,78rem);block-size:min(88vh,56rem);border:1px solid var(--line);border-radius:var(--r-3,var(--r-2));box-shadow:var(--lift-3);overflow:hidden;animation:st-pop .18s ease-out}
+@keyframes st-fade{from{opacity:0}}
+@keyframes st-pop{from{opacity:0;transform:scale(.97) translateY(var(--sp-2))}}
+@media (prefers-reduced-motion:reduce){.app-settings[data-float],.app-settings[data-float] > .st-page{animation:none}}
+.app-settings[data-float] .st-body > *{max-width:none}

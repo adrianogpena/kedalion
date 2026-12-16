@@ -73,6 +73,12 @@ async function boot(root: HTMLElement): Promise<void> {
   const settingsRoot = document.createElement("div");
   settingsRoot.className = "app-settings";
   settingsRoot.style.cssText = "position:fixed;inset:0;z-index:20";
+  if (popout === undefined) {
+    settingsRoot.dataset.float = "";
+    settingsRoot.addEventListener("pointerdown", (e) => {
+      if (e.target === settingsRoot) settingsRoot.querySelector<HTMLElement>("[data-act=close]")?.click();
+    });
+  }
   root.append(settingsRoot);
   route.subscribe((r) => {
     settingsRoot.hidden = r.view !== "settings";
