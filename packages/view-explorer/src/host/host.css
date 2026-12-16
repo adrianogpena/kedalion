@@ -9,3 +9,133 @@
 .ex-compare header h2 { margin: 0; font-size: 1em; }
 .ex-compare header button { margin-left: auto; }
 .ex-compare-body { flex: 1; min-height: 0; overflow: auto; }
+
+/* Syntax themes: `editor.syntaxTheme` sets data-syntax on the document; editor/src/theme.ts reads these variables.
+   Nocturne sets none, so its own tokens apply. light-dark(paper, dark). Monokai variants: dark palettes of VS Code's
+   built-in Monokai and Monokai Dimmed and of the Monokai Pro filters; on paper they use the Monokai Pro Light palette. */
+:root[data-syntax="monokai"] {
+  --syn-keyword: light-dark(#e14775, #f92672);
+  --syn-operator: light-dark(#e14775, #f92672);
+  --syn-tag: light-dark(#e14775, #f92672);
+  --syn-attribute: light-dark(#269d69, #a6e22e);
+  --syn-function: light-dark(#269d69, #a6e22e);
+  --syn-type: light-dark(#1c8ca8, #66d9ef);
+  --syn-class: light-dark(#269d69, #a6e22e);
+  --syn-builtin: light-dark(#1c8ca8, #66d9ef);
+  --syn-property: light-dark(#29242a, #f8f8f2);
+  --syn-string: light-dark(#cc7a0a, #e6db74);
+  --syn-number: light-dark(#7058be, #ae81ff);
+  --syn-atom: light-dark(#7058be, #ae81ff);
+  --syn-comment: light-dark(#918c8e, #88846f);
+  --syn-heading: light-dark(#269d69, #a6e22e);
+  --syn-invalid: light-dark(#d62c2c, #f44747);
+  --syn-punctuation: light-dark(#29242a, #f8f8f2);
+}
+:root[data-syntax="monokai-dimmed"] {
+  --syn-keyword: light-dark(#e14775, #9872a2);
+  --syn-operator: light-dark(#e14775, #676867);
+  --syn-tag: light-dark(#e14775, #6089b4);
+  --syn-attribute: light-dark(#269d69, #d0b344);
+  --syn-function: light-dark(#269d69, #ce6700);
+  --syn-type: light-dark(#1c8ca8, #c7444a);
+  --syn-class: light-dark(#269d69, #9b0000);
+  --syn-builtin: light-dark(#1c8ca8, #9872a2);
+  --syn-property: light-dark(#29242a, #9872a2);
+  --syn-string: light-dark(#cc7a0a, #9aa83a);
+  --syn-number: light-dark(#7058be, #6089b4);
+  --syn-atom: light-dark(#7058be, #408080);
+  --syn-comment: light-dark(#918c8e, #9a9b99);
+  --syn-heading: light-dark(#269d69, #d0b344);
+  --syn-invalid: light-dark(#d62c2c, #ff0b00);
+  --syn-punctuation: light-dark(#29242a, #c5c8c6);
+}
+:root[data-syntax="monokai-pro"] {
+  --syn-keyword: light-dark(#e14775, #ff6188);
+  --syn-operator: light-dark(#e14775, #ff6188);
+  --syn-tag: light-dark(#e14775, #ff6188);
+  --syn-attribute: light-dark(#269d69, #a9dc76);
+  --syn-function: light-dark(#269d69, #a9dc76);
+  --syn-type: light-dark(#1c8ca8, #78dce8);
+  --syn-class: light-dark(#269d69, #a9dc76);
+  --syn-builtin: light-dark(#1c8ca8, #78dce8);
+  --syn-property: light-dark(#29242a, #fcfcfa);
+  --syn-string: light-dark(#cc7a0a, #ffd866);
+  --syn-number: light-dark(#7058be, #ab9df2);
+  --syn-atom: light-dark(#7058be, #ab9df2);
+  --syn-comment: light-dark(#918c8e, #727072);
+  --syn-heading: light-dark(#269d69, #a9dc76);
+  --syn-invalid: light-dark(#d62c2c, #f44747);
+  --syn-punctuation: light-dark(#29242a, #fcfcfa);
+}
+:root[data-syntax="monokai-machine"] {
+  --syn-keyword: light-dark(#e14775, #ff6d7e);
+  --syn-operator: light-dark(#e14775, #ff6d7e);
+  --syn-tag: light-dark(#e14775, #ff6d7e);
+  --syn-attribute: light-dark(#269d69, #a2e57b);
+  --syn-function: light-dark(#269d69, #a2e57b);
+  --syn-type: light-dark(#1c8ca8, #7cd5f1);
+  --syn-class: light-dark(#269d69, #a2e57b);
+  --syn-builtin: light-dark(#1c8ca8, #7cd5f1);
+  --syn-property: light-dark(#29242a, #f2fffc);
+  --syn-string: light-dark(#cc7a0a, #ffed72);
+  --syn-number: light-dark(#7058be, #baa0f8);
+  --syn-atom: light-dark(#7058be, #baa0f8);
+  --syn-comment: light-dark(#918c8e, #6b7678);
+  --syn-heading: light-dark(#269d69, #a2e57b);
+  --syn-invalid: light-dark(#d62c2c, #f44747);
+  --syn-punctuation: light-dark(#29242a, #f2fffc);
+}
+:root[data-syntax="monokai-octagon"] {
+  --syn-keyword: light-dark(#e14775, #ff657a);
+  --syn-operator: light-dark(#e14775, #ff657a);
+  --syn-tag: light-dark(#e14775, #ff657a);
+  --syn-attribute: light-dark(#269d69, #bad761);
+  --syn-function: light-dark(#269d69, #bad761);
+  --syn-type: light-dark(#1c8ca8, #9cd1bb);
+  --syn-class: light-dark(#269d69, #bad761);
+  --syn-builtin: light-dark(#1c8ca8, #9cd1bb);
+  --syn-property: light-dark(#29242a, #eaf2f1);
+  --syn-string: light-dark(#cc7a0a, #ffd76d);
+  --syn-number: light-dark(#7058be, #c39ac9);
+  --syn-atom: light-dark(#7058be, #c39ac9);
+  --syn-comment: light-dark(#918c8e, #696d77);
+  --syn-heading: light-dark(#269d69, #bad761);
+  --syn-invalid: light-dark(#d62c2c, #f44747);
+  --syn-punctuation: light-dark(#29242a, #eaf2f1);
+}
+:root[data-syntax="classic"] {
+  --syn-keyword: light-dark(#0000ff, #569cd6);
+  --syn-operator: light-dark(#3b3b3b, #d4d4d4);
+  --syn-tag: light-dark(#800000, #569cd6);
+  --syn-attribute: light-dark(#e50000, #9cdcfe);
+  --syn-function: light-dark(#795e26, #dcdcaa);
+  --syn-type: light-dark(#267f99, #4ec9b0);
+  --syn-class: light-dark(#267f99, #4ec9b0);
+  --syn-builtin: light-dark(#267f99, #4ec9b0);
+  --syn-property: light-dark(#001080, #9cdcfe);
+  --syn-string: light-dark(#a31515, #ce9178);
+  --syn-number: light-dark(#098658, #b5cea8);
+  --syn-atom: light-dark(#0000ff, #569cd6);
+  --syn-comment: light-dark(#008000, #6a9955);
+  --syn-heading: light-dark(#800000, #569cd6);
+  --syn-invalid: light-dark(#cd3131, #f44747);
+  --syn-punctuation: light-dark(#3b3b3b, #d4d4d4);
+}
+:root[data-syntax="solarized"] {
+  --syn-keyword: #859900;
+  --syn-operator: #859900;
+  --syn-tag: #268bd2;
+  --syn-attribute: #b58900;
+  --syn-function: #268bd2;
+  --syn-type: #b58900;
+  --syn-class: #b58900;
+  --syn-builtin: #cb4b16;
+  --syn-property: #268bd2;
+  --syn-string: #2aa198;
+  --syn-number: #d33682;
+  --syn-atom: #d33682;
+  --syn-comment: light-dark(#93a1a1, #586e75);
+  --syn-heading: #cb4b16;
+  --syn-invalid: #dc322f;
+  --syn-punctuation: light-dark(#657b83, #93a1a1);
+}

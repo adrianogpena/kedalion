@@ -21,15 +21,30 @@
 .ex-rich .md-mermaid{overflow-x:auto;margin-block:var(--sp-3);text-align:center;cursor:text}
 .ex-rich .md-mermaid svg{max-inline-size:100%;block-size:auto}
 .ex-rich .md-mermaid-pending{min-block-size:3rem}
-.ex-rich .ed-keyword{color:var(--d2)}
-.ex-rich .ed-property{color:var(--d1)}
-.ex-rich .ed-string{color:var(--d3)}
-.ex-rich .ed-number{color:var(--d4)}
-.ex-rich .ed-atom{color:var(--d5)}
-.ex-rich .ed-comment{color:var(--fg-faint);font-style:italic}
-.ex-rich .ed-heading{color:var(--d1);font-weight:var(--w-strong)}
-.ex-rich .ed-invalid{color:var(--crit)}
-.ex-rich .ed-punctuation{color:var(--fg-muted)}
+.ex-rich .ed-keyword{color:var(--syn-keyword,var(--d2))}
+.ex-rich .ed-property{color:var(--syn-property,var(--d1))}
+.ex-rich .ed-string{color:var(--syn-string,var(--d3))}
+.ex-rich .ed-number{color:var(--syn-number,var(--d4))}
+.ex-rich .ed-atom{color:var(--syn-atom,var(--d5))}
+.ex-rich .ed-comment{color:var(--syn-comment,var(--fg-faint));font-style:italic}
+.ex-rich .ed-heading{color:var(--syn-heading,var(--d1));font-weight:var(--w-strong)}
+.ex-rich .ed-invalid{color:var(--syn-invalid,var(--crit))}
+.ex-rich .ed-tag{color:var(--syn-tag,var(--d1))}
+.ex-rich .ed-attribute{color:var(--syn-attribute,var(--d1))}
+.ex-rich .ed-function{color:var(--syn-function,var(--d1))}
+.ex-rich .ed-type{color:var(--syn-type,var(--d5))}
+.ex-rich .ed-class{color:var(--syn-class,var(--d5))}
+.ex-rich .ed-builtin{color:var(--syn-builtin,var(--d5))}
+.ex-rich .ed-operator{color:var(--syn-operator,var(--fg-muted))}
+.ex-rich .ed-link{color:var(--syn-link,var(--d3))}
+.ex-rich .ed-raw{color:var(--syn-raw,var(--d3))}
+.ex-rich .ed-heading1{color:var(--syn-h1,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-heading2{color:var(--syn-h2,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-heading3{color:var(--syn-h3,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-heading4{color:var(--syn-h4,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-heading5{color:var(--syn-h5,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-heading6{color:var(--syn-h6,var(--syn-heading,var(--d1)));font-weight:var(--w-strong)}
+.ex-rich .ed-punctuation{color:var(--syn-punctuation,var(--fg-muted))}
 .ex-rich .ex-hit{background:var(--veil-hover);outline:1px solid var(--line-strong)}
 .ex-rich .ex-hit-current{background:var(--selection)}
 .ex-pop-slot{position:sticky;inset-block-start:0;z-index:5;block-size:0}
@@ -41,3 +56,17 @@
 .ex-mdbar:has(.ex-mdbar-items) ~ .nc-fv-grow{display:none}
 .ex-mdbar-items{display:flex;flex:1;gap:var(--sp-1);overflow:hidden;min-inline-size:0}
 .ex-mdbar-items > *{flex:none}
+/* Prose follows the syntax theme (data-syntax is set by editor.syntaxTheme); Nocturne sets none, so its own prose colours apply. */
+:root[data-syntax] .ex-rich :is(h1,h2,h3,h4,h5,h6){color:var(--syn-heading,inherit)}
+:root[data-syntax] .ex-rich h1{color:var(--syn-h1,var(--syn-heading,inherit))}
+:root[data-syntax] .ex-rich h2{color:var(--syn-h2,var(--syn-heading,inherit))}
+:root[data-syntax] .ex-rich h3{color:var(--syn-h3,var(--syn-heading,inherit))}
+:root[data-syntax] .ex-rich h4{color:var(--syn-h4,var(--syn-heading,inherit))}
+:root[data-syntax] .ex-rich h5{color:var(--syn-h5,var(--syn-heading,inherit))}
+:root[data-syntax] .ex-rich h6{color:var(--syn-h6,var(--syn-heading,inherit))}
+
+:root[data-syntax] .ex-rich strong{color:var(--syn-strong,inherit)}
+:root[data-syntax] .ex-rich em{color:var(--syn-emphasis,inherit)}
+:root[data-syntax] .ex-rich a{color:var(--syn-link,inherit)}
+:root[data-syntax] .ex-rich :not(pre) > code{color:var(--syn-raw,var(--syn-string,var(--ok)))}
+:root[data-syntax] .ex-rich th:not(.md-frontmatter th){color:inherit}

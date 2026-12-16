@@ -31,7 +31,7 @@ import { openCompare } from "./compare";
 import { builtInKinds } from "./content";
 import { openInbound, parseInbound } from "./inbound";
 import { currentRichEditor, mountKind, registerRichEditor, registerTextFeature, type TabServices } from "./kinds";
-import { autoReveal, createTabMarks } from "./reactions";
+import { autoReveal, createTabMarks, syntaxTheme } from "./reactions";
 import "./host.css";
 
 export interface ExplorerHostOptions {
@@ -170,6 +170,7 @@ export function createExplorer(doc: Document, options: ExplorerHostOptions = {})
 
     offs.push(
       watchTerminals(state),
+      syntaxTheme(state, doc.documentElement),
       autoReveal(state, (ref) => void side.reveal(ref, { auto: true })),
       () => {
         closeCompare();

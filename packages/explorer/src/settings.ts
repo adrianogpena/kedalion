@@ -97,5 +97,6 @@ export const editorGroup = {
     cursorStyle: setting(z.enum(["underline", "line", "block"]), { label: "Cursor style", default: "underline" }),
     cursorBlink: setting(z.boolean(), { label: "Cursor blink", default: false }),
     fontSize: setting(z.number().min(8).max(32), { label: "Font size", default: 12.5 }),
+    syntaxTheme: setting(z.enum(["nocturne", "monokai", "monokai-dimmed", "monokai-pro", "monokai-machine", "monokai-octagon", "classic", "solarized"]), { label: "Syntax theme", default: "nocturne" }),
   }),
 };

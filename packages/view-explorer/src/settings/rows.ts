@@ -45,6 +45,7 @@ export const EDITOR_KEYS = [
   "editor.cursorStyle",
   "editor.cursorBlink",
   "editor.fontSize",
+  "editor.syntaxTheme",
 ] as const;
 
 /** Row metadata of the `explorer.*` and `editor.*` settings. Sections follow the schema order, so a group stays contiguous. */
@@ -100,5 +101,6 @@ export function explorerExtras(deps: ExplorerSettingsDeps = {}): Record<string, 
     "editor.cursorStyle": editor(D.cursorStyle),
     "editor.cursorBlink": editor(D.cursorBlink),
     "editor.fontSize": editor(D.fontSize, { step: 0.5 }),
+    "editor.syntaxTheme": editor(D.syntaxTheme, { optionLabels: S.optionLabels.syntaxTheme }),
   };
 }

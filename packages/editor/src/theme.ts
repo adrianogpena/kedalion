@@ -3,6 +3,8 @@ import { EditorView } from "@codemirror/view";
 import { type Tag, tagHighlighter, tags } from "@lezer/highlight";
 
 // Nocturne tokens only, so every theme (and a theme switch while an editor is open) works with no per-theme code.
+// Each colour reads `--syn-<name>` first: the `editor.syntaxTheme` setting sets `data-syntax` on the document and
+// view-explorer's host.css defines the variables per syntax theme. Without one the Nocturne token applies.
 
 export interface TokenStyle {
   name: string;
@@ -13,17 +15,32 @@ export interface TokenStyle {
 }
 
 export const TOKEN_STYLES: readonly TokenStyle[] = [
-  { name: "keyword", tags: [tags.keyword, tags.operatorKeyword, tags.modifier, tags.controlKeyword], color: "var(--d2)" },
-  { name: "property", tags: [tags.propertyName, tags.attributeName, tags.tagName, tags.definition(tags.name)], color: "var(--d1)" },
-  { name: "string", tags: [tags.string, tags.special(tags.string), tags.regexp, tags.link, tags.url, tags.monospace], color: "var(--d3)" },
-  { name: "number", tags: [tags.number, tags.integer, tags.float], color: "var(--d4)" },
-  { name: "atom", tags: [tags.bool, tags.atom, tags.null, tags.constant(tags.name), tags.typeName, tags.className], color: "var(--d5)" },
-  { name: "comment", tags: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--fg-faint)", italic: true },
-  { name: "heading", tags: [tags.heading], color: "var(--d1)", bold: true },
-  { name: "invalid", tags: [tags.invalid], color: "var(--crit)" },
-  { name: "strong", tags: [tags.strong], color: "var(--fg)", bold: true },
-  { name: "emphasis", tags: [tags.emphasis], color: "var(--fg)", italic: true },
-  { name: "punctuation", tags: [tags.operator, tags.punctuation], color: "var(--fg-muted)" },
+  { name: "keyword", tags: [tags.keyword, tags.operatorKeyword, tags.modifier, tags.controlKeyword], color: "var(--syn-keyword, var(--d2))" },
+  { name: "tag", tags: [tags.tagName], color: "var(--syn-tag, var(--d1))" },
+  { name: "attribute", tags: [tags.attributeName], color: "var(--syn-attribute, var(--d1))" },
+  { name: "function", tags: [tags.function(tags.variableName), tags.function(tags.propertyName), tags.definition(tags.function(tags.variableName))], color: "var(--syn-function, var(--d1))" },
+  { name: "property", tags: [tags.propertyName, tags.definition(tags.name)], color: "var(--syn-property, var(--d1))" },
+  { name: "string", tags: [tags.string, tags.special(tags.string), tags.regexp], color: "var(--syn-string, var(--d3))" },
+  { name: "link", tags: [tags.link, tags.url], color: "var(--syn-link, var(--d3))" },
+  { name: "raw", tags: [tags.monospace], color: "var(--syn-raw, var(--d3))" },
+  { name: "number", tags: [tags.number, tags.integer, tags.float], color: "var(--syn-number, var(--d4))" },
+  { name: "atom", tags: [tags.bool, tags.atom, tags.null, tags.constant(tags.name)], color: "var(--syn-atom, var(--d5))" },
+  { name: "type", tags: [tags.typeName], color: "var(--syn-type, var(--d5))" },
+  { name: "class", tags: [tags.className], color: "var(--syn-class, var(--d5))" },
+  { name: "builtin", tags: [tags.standard(tags.name), tags.special(tags.variableName)], color: "var(--syn-builtin, var(--d5))" },
+  { name: "comment", tags: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--syn-comment, var(--fg-faint))", italic: true },
+  { name: "heading", tags: [tags.heading], color: "var(--syn-heading, var(--d1))", bold: true },
+  { name: "heading1", tags: [tags.heading1], color: "var(--syn-h1, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "heading2", tags: [tags.heading2], color: "var(--syn-h2, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "heading3", tags: [tags.heading3], color: "var(--syn-h3, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "heading4", tags: [tags.heading4], color: "var(--syn-h4, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "heading5", tags: [tags.heading5], color: "var(--syn-h5, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "heading6", tags: [tags.heading6], color: "var(--syn-h6, var(--syn-heading, var(--d1)))", bold: true },
+  { name: "invalid", tags: [tags.invalid], color: "var(--syn-invalid, var(--crit))" },
+  { name: "strong", tags: [tags.strong], color: "var(--syn-strong, var(--fg))", bold: true },
+  { name: "emphasis", tags: [tags.emphasis], color: "var(--syn-emphasis, var(--fg))", italic: true },
+  { name: "operator", tags: [tags.operator], color: "var(--syn-operator, var(--fg-muted))" },
+  { name: "punctuation", tags: [tags.punctuation], color: "var(--syn-punctuation, var(--fg-muted))" },
 ];
 
 export const BRACKET_COLORS = ["var(--d1)", "var(--d4)", "var(--d2)"] as const;

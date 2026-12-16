@@ -28,6 +28,19 @@ export function autoReveal(state: Pick<ExplorerState, "deps" | "workspace">, rev
   });
 }
 
+/** Sets `data-syntax` on the document from `editor.syntaxTheme`; the colours are CSS variables, so open editors follow at once. Returns the cleanup. */
+export function syntaxTheme(state: Pick<ExplorerState, "deps">, root: HTMLElement): () => void {
+  const off = effect(() => {
+    const id = state.deps.setting<string | undefined>("editor.syntaxTheme") ?? "nocturne";
+    if (id === "nocturne") root.removeAttribute("data-syntax");
+    else root.setAttribute("data-syntax", id);
+  });
+  return () => {
+    off();
+    root.removeAttribute("data-syntax");
+  };
+}
+
 export interface TabMarks {
   /** May be read in an effect: it runs again when the marks arrive. */
   tone(ref: FileRef): GitTone | undefined;
