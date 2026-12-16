@@ -18,3 +18,5 @@
 .sp-server { display: grid; gap: var(--sp-2); padding: var(--sp-3); margin-bottom: var(--sp-2); background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-2); }
 .sp-server header { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: baseline; }
 .sp-server summary { cursor: pointer; }
+
+.sp-combo::-webkit-calendar-picker-indicator{display:none!important}

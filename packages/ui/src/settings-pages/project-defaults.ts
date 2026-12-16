@@ -99,10 +99,13 @@ export function mountProjectDefaults(host: HTMLElement, deps: DefaultDeps = {}):
   const text = (key: "kubeContext" | "kubeNamespace", label: string, value: string, attrs = "") =>
     html`<div class="nc-field"><label for="dd-${key}">${label}</label><input class="nc-input" id="dd-${key}" data-k="${key}" value="${value}" autocomplete="off" spellcheck="false" ${raw(attrs)}></div>`;
 
+  const combo = (key: "kubeContext", label: string, value: string, listId: string, options: string[]) =>
+    html`<div class="nc-field"><label for="dd-${key}">${label}</label><span class="nc-input-wrap" data-end><input class="nc-input sp-combo" id="dd-${key}" data-k="${key}" value="${value}" autocomplete="off" spellcheck="false" list="${listId}"><svg class="nc-icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></span><datalist id="${listId}">${options.map((c) => html`<option value="${c}"></option>`)}</datalist></div>`;
+
   const formHtml = (f: Form) =>
     html`<div class="nc-pageform" data-state="form"><form id="dd-form" novalidate aria-labelledby="dd-title"><header class="nc-pageform-head"><button class="nc-btn" type="button" data-variant="quiet" data-act="cancel">${S.title}</button><h3 id="dd-title">${list?.find((p) => p.projectId === f.projectId)?.name ?? ""}</h3></header>
 <div class="nc-pageform-body nc-stack">${select("connection", S.connection, connections, f.connection)}${select("environment", S.environment, environments, f.environment)}
-${text("kubeContext", S.kubeContext, f.kubeContext, 'list="dd-contexts"')}<datalist id="dd-contexts">${contexts.map((c) => html`<option value="${c}"></option>`)}</datalist>
+${combo("kubeContext", S.kubeContext, f.kubeContext, "dd-contexts", contexts)}
 ${text("kubeNamespace", S.kubeNamespace, f.kubeNamespace)}<small class="sp-muted">${S.hint}</small></div>
 <small class="nc-pageform-msg" id="dd-err" role="alert"></small>
 <footer class="nc-pageform-foot"><span class="sp-grow"></span><button class="nc-btn" type="button" data-act="cancel">${S.cancel}</button><button class="nc-btn" data-variant="primary" type="submit">${S.save}</button></footer></form></div>`;
