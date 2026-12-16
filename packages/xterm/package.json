@@ -6,6 +6,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@fontsource/geist-mono": "^5.1.0",
     "@kedalion/contract": "workspace:*",
     "@kedalion/nocturne": "workspace:*",
     "@kedalion/strings": "workspace:*",

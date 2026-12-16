@@ -6,6 +6,8 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal, type IDecoration, type IDisposable, type IMarker } from "@xterm/xterm";
+import "@fontsource/geist-mono/400.css";
+import "@fontsource/geist-mono/500.css";
 import "@xterm/xterm/css/xterm.css";
 import "./terminal.css";
 import { MAX_COLS, MAX_ROWS } from "@kedalion/contract/terminal-protocol";
@@ -85,7 +87,8 @@ export type TerminalHandle = {
 
 const MIN_ZOOM = 6;
 const MAX_ZOOM = 72;
-const PADDING = "8px";
+/** Half the padding on top and none at the bottom, as in 1.x: the screen edge already leaves room there. */
+const PADDING = "4px 8px 0 8px";
 const MAX_DECORATIONS = 500;
 
 function clamp(n: number, lo: number, hi: number): number {

@@ -3,35 +3,65 @@ import type { ITheme } from "@xterm/xterm";
 const SLOTS: [keyof ITheme, string][] = [
   ["background", "--sunk"],
   ["foreground", "--fg"],
-  ["cursor", "--fg"],
+  ["cursor", "--d2"],
   ["cursorAccent", "--sunk"],
   ["selectionBackground", "--selection"],
-  ["black", "--s2"],
-  ["red", "--crit"],
-  ["green", "--ok"],
-  ["yellow", "--warn"],
-  ["blue", "--info"],
-  ["magenta", "--d2"],
-  ["cyan", "--d3"],
-  ["white", "--fg-muted"],
-  ["brightBlack", "--fg-faint"],
-  ["brightRed", "--crit"],
-  ["brightGreen", "--ok"],
-  ["brightYellow", "--warn"],
-  ["brightBlue", "--info"],
-  ["brightMagenta", "--d2"],
-  ["brightCyan", "--d3"],
-  ["brightWhite", "--fg"],
 ];
 
-/** Builds an xterm theme from Nocturne tokens; `read` gives a token's resolved colour (empty when unset). */
+/** ANSI colours with the tones and lightness steps of Kedalion 1.x: dim text (`brightBlack`) stays a real mid grey, so Claude's hints and status line keep their hierarchy. */
+const ANSI_DARK: Partial<ITheme> = {
+  black: "#121317",
+  red: "#ff6b6b",
+  green: "#3ddc97",
+  yellow: "#f5b83d",
+  blue: "#5fb4ff",
+  magenta: "#8b93a1",
+  cyan: "#9ee6c0",
+  white: "#a6acb7",
+  brightBlack: "#6c727d",
+  brightRed: "#ff6b6b",
+  brightGreen: "#3ddc97",
+  brightYellow: "#f5b83d",
+  brightBlue: "#5fb4ff",
+  brightMagenta: "#8b93a1",
+  brightCyan: "#9ee6c0",
+  brightWhite: "#eceef2",
+};
+
+const ANSI_LIGHT: Partial<ITheme> = {
+  black: "#ffffff",
+  red: "#dc2626",
+  green: "#059669",
+  yellow: "#b45309",
+  blue: "#2563eb",
+  magenta: "#64748b",
+  cyan: "#047857",
+  white: "#4b5b6c",
+  brightBlack: "#7c8a99",
+  brightRed: "#dc2626",
+  brightGreen: "#059669",
+  brightYellow: "#b45309",
+  brightBlue: "#2563eb",
+  brightMagenta: "#64748b",
+  brightCyan: "#047857",
+  brightWhite: "#17212c",
+};
+
+function isLight(hex: string): boolean {
+  const m = /^#([0-9a-f]{6})/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1]!, 16);
+  return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 128;
+}
+
+/** Builds an xterm theme: surface, text, cursor and selection from Nocturne tokens (`read` gives a token's resolved colour, empty when unset), the ANSI colours from the light or dark palette above. */
 export function xtermTheme(read: (token: string) => string): ITheme {
   const theme: Record<string, string> = {};
   for (const [slot, token] of SLOTS) {
     const value = read(token).trim();
     if (value) theme[slot] = value;
   }
-  return theme as ITheme;
+  return { ...(isLight(theme.background ?? "") ? ANSI_LIGHT : ANSI_DARK), ...theme } as ITheme;
 }
 
 export type FindColors = {
@@ -82,4 +112,4 @@ export function createColorReader(root: Element = document.documentElement): (to
   };
 }
 
-export const readFontMono = (root: Element = document.documentElement): string => getComputedStyle(root).getPropertyValue("--font-mono").trim() || "monospace";
+export const readFontMono = (root: Element = document.documentElement): string => `"Geist Mono", ${getComputedStyle(root).getPropertyValue("--font-mono").trim() || "monospace"}`;
