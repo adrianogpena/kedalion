@@ -143,7 +143,7 @@ export function rowHtml(row: Row, st: RenderState): Html {
       ? controlHtml(row, st)
       : html`<div class="nc-setrow-ctl st-ctl">${controlHtml(row, st)}</div>`;
   return html`<div class="nc-setrow" id="set-${row.id}" data-id="${row.id}" ${attr(modified, "data-modified")} ${attr(wide, "data-wide")}>
-    <div class="st-namebar"><label class="nc-setrow-name" for="in-${row.id}">${row.label}</label>${chips.length > 0 ? html`<span class="st-chips">${chips}</span>` : ""}</div><small class="nc-setrow-note" id="d-${row.id}">${row.description}<span class="st-id">${row.id}${def}${range ? ` · ${range}` : ""}</span></small>
+    <div class="st-namebar"><label class="nc-setrow-name" for="in-${row.id}">${row.label}</label>${chips.length > 0 ? html`<span class="st-chips">${chips}</span>` : ""}</div><small class="nc-setrow-note" id="d-${row.id}">${row.description}<span class="st-id">${row.id}${row.extra.alsoIds?.length ? `, ${row.extra.alsoIds.join(", ")}` : ""}${def}${range ? ` · ${range}` : ""}</span></small>
     ${control}
     ${modified ? html`<button class="nc-btn nc-setrow-reset" data-icon data-variant="quiet" data-size="sm" type="button" data-act="reset" data-arg="${row.id}" title="${S.reset}" aria-label="${S.resetNamed(row.label)}">${icon("undo")}</button>` : ""}
     <div class="nc-setrow-extra">${extra}</div></div>`;

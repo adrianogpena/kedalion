@@ -66,10 +66,15 @@ export function updateTally(file: string, size: number, prev: Tally | null): Tal
   return t;
 }
 
+/** Context window size in tokens: the statusline's when it fits, else 1M for a `[1m]` model or use above 200k, else 200k. */
+export function contextWindowOf(model: string, used: number, statuslineWindow?: number | null): number {
+  return statuslineWindow && statuslineWindow >= used ? statuslineWindow : /\[1m\]/i.test(model) || used > 200_000 ? 1_000_000 : 200_000;
+}
+
 /** Context used in percent; only for `claude-*` models. */
 export function contextPercentOf(model: string | null, used: number, statuslineWindow?: number): number | null {
   if (!used || !model || !/^claude-/i.test(model)) return null;
-  const window = statuslineWindow && statuslineWindow >= used ? statuslineWindow : /\[1m\]/i.test(model) || used > 200_000 ? 1_000_000 : 200_000;
+  const window = contextWindowOf(model, used, statuslineWindow);
   return Math.min(100, Math.round((used / window) * 100));
 }
 

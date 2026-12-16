@@ -42,3 +42,13 @@
 :root[data-rail="mini"] .nc-rail .nc-nav-list a .nc-icon{width:24px;height:24px}
 :root[data-rail="mini"] .nc-rail .nc-brand-mark{width:34px;height:34px}
 :root[data-rail="mini"] .nc-rail .nc-nav-list{gap:var(--sp-1)}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

@@ -1,7 +1,7 @@
 import { mapRawStatus } from "../state/pid-files";
 import type { SessionUserStore } from "../state/session-user";
 import { isCleanExit, type StatusTracker } from "../state/status";
-import { contextPercentOf } from "../transcript/tally";
+import { contextPercentOf, contextWindowOf } from "../transcript/tally";
 import { matchProject, pickListed } from "../transcript/discovery";
 import type { AgentSessionView, AgentStatus, Latest, LaunchRow, PidEntry, SessionRow } from "../types";
 
@@ -32,6 +32,8 @@ export interface MergeInput {
   /** Latest statusline record by Claude session id. */
   latest: ReadonlyMap<string, Latest>;
   accountLatest(account: string): Latest | undefined;
+  /** Startup context percent of the account's most recent session that made a request (first turn); undefined when none. */
+  accountStartup?(account: string): number | undefined;
   /** Context window size of a model id as the statusline last reported it. */
   windowOf?(model: string): number | undefined;
   /** Tail facts posted by the Worker, by session id. */
@@ -127,9 +129,10 @@ export function mergeSessions(input: MergeInput): Merged {
     const updatedAt = row?.mtime ?? launch?.startedAt ?? now;
     const latest = input.latest.get(id);
     const account = row?.account ?? launch?.account ?? entry?.account ?? stale?.account ?? "";
-    const startup = latest?.startupContextPercent ?? (row ? null : (input.accountLatest(account)?.startupContextPercent ?? null));
+    const startup = latest?.startupContextPercent ?? (row ? null : (input.accountLatest(account)?.startupContextPercent ?? input.accountStartup?.(account) ?? null));
     const model = latest?.model ?? row?.model ?? null;
     const contextPercent = latest?.contextPercent ?? (row?.lastContext ? contextPercentOf(row.model, row.lastContext, row.model ? input.windowOf?.(row.model) : undefined) : null);
+    const contextWindow = model && /^claude-/i.test(model) ? (latest?.contextWindow ?? contextWindowOf(model, row?.lastContext ?? 0, input.windowOf?.(model))) : null;
     const title = row?.title ?? su?.snapshot?.title ?? null;
     const firstPrompt = row?.firstPrompt ?? su?.snapshot?.firstPrompt ?? null;
     const shown = title ?? (firstPrompt ? collapse(firstPrompt, 80) : "");
@@ -165,6 +168,7 @@ export function mergeSessions(input: MergeInput): Merged {
       agentsOnly: pending && raw === "idle" && live,
       errorMessage: input.screenErrors.get(id) ?? null,
       contextPercent,
+      contextWindow,
       startupContextPercent: startup,
       model,
       effort: latest?.effort ?? null,

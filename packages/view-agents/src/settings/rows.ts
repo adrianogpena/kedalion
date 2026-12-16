@@ -1,3 +1,4 @@
+import { saveSetting } from "../../../ui/src/core/config";
 import { approvalHook, approvalPrefix, type CustomContext, type RowExtra } from "../../../ui/src/settings/row-extras";
 import { agentsSettingsStrings as S } from "@kedalion/strings";
 
@@ -58,21 +59,43 @@ export function pairFallsBack(warn: unknown, crit: unknown): boolean {
 
 const clamp100 = (n: number) => Math.min(100, Math.max(0, n));
 
-/** Number input for a usage threshold; the crit row shows the fallback note under the field. */
-function pairControl(meter: Meter, which: "warn" | "crit") {
+/** Warn and crit inputs of one meter side by side; the crit row is hidden, the crit note shows under both. */
+function pairControl(meter: Meter) {
   return (host: HTMLElement, ctx: CustomContext): void => {
-    const id = `in-${ctx.key}`;
-    const input = document.createElement("input");
-    input.className = "nc-input";
-    input.type = "number";
-    input.id = id;
-    input.min = "0";
-    input.max = "100";
-    input.step = "any";
-    input.value = String(num(ctx.value) ?? "");
-    input.setAttribute("aria-label", ctx.key);
-    host.replaceChildren(input);
-    if (which === "crit" && pairFallsBack(ctx.get(`usage.${meter}.warn`), ctx.value)) {
+    const field = (which: "warn" | "crit", label: string, value: unknown): HTMLElement => {
+      const wrap = document.createElement("label");
+      wrap.className = "ag-set-pair";
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:.4rem";
+      const input = document.createElement("input");
+      input.className = "nc-input";
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.maxLength = 3;
+      input.style.width = "3.5rem";
+      input.style.flex = "none";
+      input.value = String(num(value) ?? "");
+      input.setAttribute("aria-label", `usage.${meter}.${which}`);
+      wrap.append(label, input);
+      input.addEventListener("change", () => {
+        const raw = input.value.trim();
+        const n = raw === "" ? Number.NaN : Number(raw);
+        if (!Number.isFinite(n)) {
+          input.value = String(num(value) ?? "");
+          return;
+        }
+        const v = clamp100(Math.round(n));
+        input.value = String(v);
+        void saveSetting({ usage: { [meter]: { [which]: v } } });
+      });
+      return wrap;
+    };
+    const warn = ctx.value;
+    const crit = ctx.get(`usage.${meter}.crit`);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap";
+    row.append(field("warn", S.pairWarn, warn), field("crit", S.pairCrit, crit));
+    host.replaceChildren(row);
+    if (pairFallsBack(warn, crit)) {
       const d = PAIR_DEFAULTS[meter];
       const note = document.createElement("small");
       note.className = "ag-set-note";
@@ -80,17 +103,6 @@ function pairControl(meter: Meter, which: "warn" | "crit") {
       note.textContent = fmt(S.pairNote, { warn: d.warn, crit: d.crit });
       host.append(note);
     }
-    input.addEventListener("change", () => {
-      const raw = input.value.trim();
-      const n = raw === "" ? Number.NaN : Number(raw);
-      if (!Number.isFinite(n)) {
-        input.value = String(num(ctx.value) ?? "");
-        return;
-      }
-      const v = clamp100(n);
-      input.value = String(v);
-      void ctx.save(v);
-    });
   };
 }
 
@@ -139,13 +151,15 @@ export function agentsExtras(): Record<string, RowExtra> {
   const A = AGENTS_PAGE;
   const U = USAGE_PAGE;
   const AC = ACCOUNTS_PAGE;
-  const pair = (meter: Meter, which: "warn" | "crit", description: string, group: string): RowExtra => ({
+  const pair = (meter: Meter, description: string, group: string): RowExtra => ({
     page: U,
     group,
     kind: "custom",
     description,
-    custom: pairControl(meter, which),
+    custom: pairControl(meter),
+    alsoIds: [`usage.${meter}.crit`],
   });
+  const pairHidden = (group: string): RowExtra => ({ page: U, group, kind: "number", when: () => false });
   return {
     "agents.softCap": { page: A, group: G.sessions, kind: "number", min: 1, max: 100, description: D.softCap },
     "agents.maxSessionsPerProject": { page: A, group: G.sessions, kind: "number", min: 1, max: 10000, description: D.maxSessionsPerProject },
@@ -185,12 +199,12 @@ export function agentsExtras(): Record<string, RowExtra> {
     "usage.show": { page: U, group: G.card, kind: "switch", description: D.show },
     "usage.pinBottom": { page: U, group: G.card, kind: "switch", description: D.pinBottom },
     "usage.compact": { page: U, group: G.card, kind: "switch", description: D.compact },
-    "usage.context.warn": pair("context", "warn", D.contextWarn, G.thresholds),
-    "usage.context.crit": pair("context", "crit", D.contextCrit, G.thresholds),
-    "usage.fiveHour.warn": pair("fiveHour", "warn", D.fiveHourWarn, G.thresholds),
-    "usage.fiveHour.crit": pair("fiveHour", "crit", D.fiveHourCrit, G.thresholds),
-    "usage.sevenDay.warn": pair("sevenDay", "warn", D.sevenDayWarn, G.thresholds),
-    "usage.sevenDay.crit": pair("sevenDay", "crit", D.sevenDayCrit, G.thresholds),
+    "usage.context.warn": pair("context", D.contextWarn, G.thresholds),
+    "usage.context.crit": pairHidden(G.thresholds),
+    "usage.fiveHour.warn": pair("fiveHour", D.fiveHourWarn, G.thresholds),
+    "usage.fiveHour.crit": pairHidden(G.thresholds),
+    "usage.sevenDay.warn": pair("sevenDay", D.sevenDayWarn, G.thresholds),
+    "usage.sevenDay.crit": pairHidden(G.thresholds),
     "usage.currency": { page: U, group: G.money, kind: "select", options: currencyCodes(), description: D.currency },
     "usage.fallbackRate": {
       page: U,

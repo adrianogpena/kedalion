@@ -24,6 +24,7 @@ import {
   shownPercent,
   thresholdPair,
   tone,
+  windowLabel,
   type Thresholds,
   type Tone,
   type UsageMetric,
@@ -110,7 +111,7 @@ export function compactText(s: CardState): string {
   const { account: a, usage, session } = s;
   const cost = usage.accountCost[a.id];
   const budget = pickBudget(usage.budgets, a.id);
-  const context = session?.contextPercent ?? undefined;
+  const context = session?.contextPercent ?? session?.startupContextPercent ?? undefined;
   const parts = compactParts({
     kind: a.planKind,
     today: cost ? money(cost.today, currencyOf(usage)) : undefined,
@@ -142,19 +143,32 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx, head?: HTML
     (head ?? root).append(badge);
   }
 
-  const trend = costTrend(cost?.today, cost?.yesterday);
-  const line = mk("div", "mk-line ag-utoday");
-  const left = mk("span");
-  left.append(sub ? S.todayEstimate : S.today);
-  if (sub) left.title = S.todayEstimateTip;
-  const right = mk("span", "nc-num ag-today");
-  right.title = S.vsYesterday;
-  right.append(mk("b", "", money(cost?.today, cur)));
-  if (trend && trend.dir !== "flat") {
-    right.append(" ", mk("small", "", `${trend.dir === "up" ? "↑" : "↓"}${trend.pct !== undefined ? ` ${trend.pct}%` : ""}`));
+  if (!sub) {
+    const trend = costTrend(cost?.today, cost?.yesterday);
+    const line = mk("div", "mk-line ag-utoday");
+    const left = mk("span");
+    left.append(S.today);
+    const right = mk("span", "nc-num ag-today");
+    right.title = S.vsYesterday;
+    right.append(mk("b", "", money(cost?.today, cur)));
+    if (trend && trend.dir !== "flat") {
+      right.append(" ", mk("small", "", `${trend.dir === "up" ? "↑" : "↓"}${trend.pct !== undefined ? ` ${trend.pct}%` : ""}`));
+    }
+    line.append(left, right);
+    root.append(line);
   }
-  line.append(left, right);
-  root.append(line);
+
+  const context = session?.contextPercent ?? session?.startupContextPercent ?? undefined;
+  root.append(
+    meterEl({
+      label: S.contextLabel,
+      percent: typeof context === "number" ? context : undefined,
+      tone: typeof context === "number" ? tone("context", context, thresholds) : undefined,
+      warn: thresholds.context[0],
+      crit: thresholds.context[1],
+      text: typeof context === "number" ? `${shownPercent(context)}%${session?.contextWindow ? ` of ${windowLabel(session.contextWindow)}` : ""}` : undefined,
+    }),
+  );
 
   const limit = (key: "fiveHour" | "sevenDay", label: string) => {
     const l = liveLimit(a.limits[key], now);
@@ -203,14 +217,11 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx, head?: HTML
   }
 
   const tail = mk("div", "mk-line");
-  const context = session?.contextPercent;
-  const ctxEl = mk("span", "ag-uctx", typeof context === "number" ? fmt(S.context, { n: shownPercent(context) }) : S.contextNone);
-  if (typeof context === "number") ctxEl.classList.add(`ag-tone-${tone("context", context, thresholds)}`);
   const cache = asCache(a.latest?.cacheState);
   const cs = cache ? cacheState(cache, now) : undefined;
   const cacheEl = mk("span", "ag-ucache", cs ? (cs.warm ? fmt(S.cacheWarm, { n: cs.minutesLeft }) : fmt(S.cacheCold, { since: cs.since })) : "");
   if (cs) cacheEl.title = S.cacheTip;
-  tail.append(ctxEl, cacheEl);
+  tail.append(cacheEl);
   root.append(tail);
 }
 

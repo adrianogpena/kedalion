@@ -35,7 +35,7 @@ describe("settings", () => {
     expect(d.agents.claudeArgs).toEqual([]);
     expect(d.agents.accounts.shareProjects).toBe(true);
     expect(d.usage.fiveHour).toEqual({ warn: 50, crit: 80 });
-    expect(d.usage.currency).toBe("USD");
+    expect(d.usage.currency).toBe("EUR");
     expect(d.usage.fallbackRate).toBeNull();
   });
 

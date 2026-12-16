@@ -28,6 +28,7 @@ import { createSessionUserStore } from "../state/session-user";
 import { createStatusTracker } from "../state/status";
 import { createStatuslineInstaller } from "../ext/g10";
 import { createTailer, type Tailer } from "../transcript/tail";
+import { contextPercentOf } from "../transcript/tally";
 import { lastResponse } from "../transcript/last-response";
 import { createTraceParser, createTraceCache, readTraceFull, subagentFile, subagentsOf, type CostOf, shotUrlOf } from "../ext/g7";
 import { createAgentsProjects, projectKeyOfPath } from "../tree/projects";
@@ -348,6 +349,21 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
   };
   loadWindows();
   const windowOf = (model: string): number | undefined => windows.get(model);
+  const startupCache = new Map<string, { at: number; value: number | undefined }>();
+  const accountStartup = (account: string): number | undefined => {
+    const hit = startupCache.get(account);
+    if (hit && now() - hit.at < 60_000) return hit.value;
+    const last = db.get<{ session: string }>("SELECT session FROM usage_message WHERE account = ? ORDER BY ts DESC LIMIT 1", [account]);
+    const first = last
+      ? db.get<{ model: string | null; used: number }>(
+          "SELECT model, input + cache_write_5m + cache_write_1h + cache_read AS used FROM usage_message WHERE account = ? AND session = ? ORDER BY ts ASC LIMIT 1",
+          [account, last.session],
+        )
+      : undefined;
+    const value = first ? (contextPercentOf(first.model, first.used, first.model ? windowOf(first.model) : undefined) ?? undefined) : undefined;
+    startupCache.set(account, { at: now(), value });
+    return value;
+  };
   let usageTimer: unknown;
   const usageSnapshot = (): UsageSnapshot => {
     const c = settings();
@@ -534,6 +550,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         screenErrors,
         latest,
         accountLatest,
+        accountStartup,
         windowOf,
         facts,
         projects: agentsProjects.list(),

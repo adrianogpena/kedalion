@@ -36,7 +36,7 @@ function pairGroup(name: string, meter: UsageMeter) {
   const d = USAGE_DEFAULT_PAIRS[meter];
   const shown = METER_LABEL[name] ?? name;
   return settingsGroup(name, {
-    warn: setting(percent(), { label: `${shown} warning (%)`, default: d.warn }),
+    warn: setting(percent(), { label: `${shown} thresholds (%)`, default: d.warn }),
     crit: setting(percent(), { label: `${shown} critical (%)`, default: d.crit }),
   }).prefault({});
 }
@@ -79,7 +79,7 @@ export function agentsSettings(): GroupShape {
       context: pairGroup("context", "context"),
       fiveHour: pairGroup("fiveHour", "fiveHour"),
       sevenDay: pairGroup("sevenDay", "sevenDay"),
-      currency: setting(z.string().regex(/^[A-Z]{3}$/), { label: "Display currency", default: "USD" }),
+      currency: setting(z.string().regex(/^[A-Z]{3}$/), { label: "Display currency", default: "EUR" }),
       fallbackRate: setting(z.number().positive().nullable(), {
         label: "Fallback rate (per 1 USD)",
         default: null as number | null,

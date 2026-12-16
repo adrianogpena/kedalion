@@ -130,7 +130,7 @@ test("card shows meters, compact line and hides with usage.show off", () => {
   const stop = mountUsageCard(host, ctx);
   expect(host.textContent).toContain("no data");
   ctx.store.usage.set(usage());
-  expect(host.querySelectorAll(".nc-meter").length).toBe(2);
+  expect(host.querySelectorAll(".nc-meter").length).toBe(3);
   expect(host.querySelector(".nc-tone-warn")).not.toBeNull();
   config.set({ usage: { compact: true } });
   expect(host.querySelector(".ag-ucompact")?.textContent).toBe("today $4.82 · 5h 73% · 7d 12%");

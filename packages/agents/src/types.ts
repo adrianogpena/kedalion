@@ -192,6 +192,7 @@ export interface AgentSessionView {
   shellOnly: boolean;
   errorMessage: string | null;
   contextPercent: number | null;
+  contextWindow: number | null;
   startupContextPercent: number | null;
   model: string | null;
   effort: string | null;

@@ -332,7 +332,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
       card.open = !ui.sections.collapsed.includes("sessions");
       usageCard.open = !ui.sections.collapsed.includes("usage");
       applying = false;
-      usageWrap.hidden = ui.sections.hidden.includes("usage");
+      usageWrap.hidden = ui.sections.hidden.includes("usage") || setting<boolean | undefined>("usage.show") === false;
       aside.inert = ui.sidebarHidden;
       aside.toggleAttribute("data-hidden", ui.sidebarHidden);
     }),

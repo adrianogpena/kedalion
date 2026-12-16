@@ -77,9 +77,30 @@ export function cacheState(cache: CacheInfo, now: number): { warm: true; minutes
   return { warm: false, since: shortDuration(now - cache.lastRequestAt) };
 }
 
+/** Token count as `1M`, `400k`, `1.5M`. */
+export function windowLabel(tokens: number): string {
+  if (tokens >= 1e6) return `${+(tokens / 1e6).toFixed(1)}M`;
+  return `${Math.round(tokens / 1e3)}k`;
+}
+
+/** `claude-sonnet-5-5` -> `Sonnet 5.5`, `claude-3-5-sonnet-20241022` -> `Sonnet 3.5`, a `[1m]` suffix -> ` 1M`; other ids unchanged. */
+export function modelName(model: string): string {
+  const id = model.toLowerCase();
+  const big = /\[1m\]/.test(id) ? " 1M" : "";
+  const fam = "(opus|sonnet|haiku|fable)";
+  const ver = (a: string, b?: string): string => (b ? `${a}.${b}` : a);
+  const cap = (f: string): string => f.charAt(0).toUpperCase() + f.slice(1);
+  const nw = id.match(new RegExp(`claude-${fam}-(\\d+)(?:-(\\d{1,2}))?(?:-\\d{8})?(?![\\d])`));
+  if (nw) return `${cap(nw[1]!)} ${ver(nw[2]!, nw[3])}${big}`;
+  const old = id.match(new RegExp(`claude-(\\d+)(?:-(\\d{1,2}))?-${fam}`));
+  if (old) return `${cap(old[3]!)} ${ver(old[1]!, old[2])}${big}`;
+  return model;
+}
+
 export function modelLine(model: string | null | undefined, effort: string | null | undefined): string | undefined {
   if (!model) return undefined;
-  return effort ? `${model} · ${effort}` : model;
+  const name = modelName(model);
+  return effort ? `${name} · ${effort}` : name;
 }
 
 /** Money as `<symbol>1,234.50`: under half a cent shows `<<symbol>0.01`, undefined an em dash, negative clamps to 0. */

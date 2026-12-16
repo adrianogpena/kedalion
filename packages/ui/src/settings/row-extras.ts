@@ -47,6 +47,8 @@ export type RowExtra = {
   modified?: (value: unknown, def: unknown) => boolean;
   /** Shows "Overridden at start" (for example `--port` or `KEDALION_PORT`). */
   overridden?: (value: unknown) => boolean;
+  /** Other setting keys the row also edits; shown after the key. */
+  alsoIds?: string[];
   custom?: (host: HTMLElement, ctx: CustomContext) => (() => void) | void;
 };
 

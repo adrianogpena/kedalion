@@ -36,6 +36,8 @@ export interface AgentSessionView {
   shellOnly: boolean;
   errorMessage: string | null;
   contextPercent: number | null;
+  /** Context window size in tokens; null for a non-Claude model. */
+  contextWindow?: number | null;
   startupContextPercent: number | null;
   model: string | null;
   effort: string | null;
