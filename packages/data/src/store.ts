@@ -59,6 +59,7 @@ export interface ConnectionView {
   user: string;
   readOnlyAccount: boolean;
   password: { set: boolean };
+  isDefault: boolean;
 }
 
 export interface VariableView extends DataVariable {
@@ -102,6 +103,8 @@ export interface DataAdmin extends DataStore {
   connectionViews(): ConnectionView[];
   saveConnection(input: ConnectionInput): Promise<ConnectionView>;
   deleteConnection(id: string): Promise<void>;
+  /** Marks one connection as the default, or none with null. */
+  setDefaultConnection(id: string | null): void;
   environmentViews(): Promise<EnvironmentView[]>;
   saveEnvironment(input: EnvironmentInput): Promise<EnvironmentView>;
   deleteEnvironment(id: string): Promise<void>;
@@ -129,6 +132,7 @@ interface ConnRow {
   user: string;
   read_only_account: number;
   password_ref: string | null;
+  is_default: number;
 }
 
 const connFrom = (r: ConnRow): DataConnection => ({
@@ -138,6 +142,7 @@ const connFrom = (r: ConnRow): DataConnection => ({
   user: r.user,
   readOnlyAccount: r.read_only_account === 1,
   password: r.password_ref ? { ref: r.password_ref } : null,
+  isDefault: r.is_default === 1,
 });
 
 export const passwordRef = (id: string) => `dbConnections:${id}:password`;
@@ -178,10 +183,15 @@ export function createDataStore(opts: DataStoreOptions): DataAdmin {
   }
 
   // --- connections ---------------------------------------------------------------------------
+  // Added after migration 1 without a migration of its own: the migration list is one ordered list for all modules, so
+  // a new entry would shift the versions of databases that already ran the later ones.
+  if (!db.all<{ name: string }>("pragma table_info(sql_connection)").some((c) => c.name === "is_default")) {
+    db.exec("alter table sql_connection add column is_default integer not null default 0");
+  }
   const connRows = () =>
-    db.all<ConnRow>("select id, name, url, user, read_only_account, password_ref from sql_connection order by position, rowid");
+    db.all<ConnRow>("select id, name, url, user, read_only_account, password_ref, is_default from sql_connection order by position, rowid");
   const connGet = (id: string) => {
-    const r = db.get<ConnRow>("select id, name, url, user, read_only_account, password_ref from sql_connection where id = ?", [id]);
+    const r = db.get<ConnRow>("select id, name, url, user, read_only_account, password_ref, is_default from sql_connection where id = ?", [id]);
     return r ? connFrom(r) : undefined;
   };
   const connList = () => connRows().map(connFrom);
@@ -192,6 +202,7 @@ export function createDataStore(opts: DataStoreOptions): DataAdmin {
     user: c.user,
     readOnlyAccount: c.readOnlyAccount,
     password: { set: c.password !== null },
+    isDefault: c.isDefault === true,
   });
 
   // --- environments --------------------------------------------------------------------------
@@ -233,6 +244,7 @@ export function createDataStore(opts: DataStoreOptions): DataAdmin {
         return connList().find((c) => nameKey(c.name) === k);
       },
       list: connList,
+      getDefault: () => connList().find((c) => c.isDefault === true),
       async resolvePassword(id) {
         const c = connGet(id);
         if (!c?.password) return undefined;
@@ -291,6 +303,14 @@ export function createDataStore(opts: DataStoreOptions): DataAdmin {
     },
 
     connectionViews: () => connList().map(connView),
+
+    setDefaultConnection(id) {
+      if (id !== null && !connGet(id)) throw recordNotFound();
+      db.transaction(() => {
+        db.run("update sql_connection set is_default = 0 where is_default = 1");
+        if (id !== null) db.run("update sql_connection set is_default = 1 where id = ?", [id]);
+      });
+    },
 
     async saveConnection(input) {
       const existing = input.id === undefined ? undefined : connGet(input.id);

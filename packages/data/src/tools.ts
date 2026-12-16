@@ -29,9 +29,9 @@ function sqlSection(store: DataAdmin, d: DataProjectDefault | undefined): string
   const all = store.connections.list();
   if (all.length === 0) return NO_CONNECTIONS;
   const rows = all.map((c) =>
-    [c.name, c.url, c.user, c.readOnlyAccount ? "yes" : "no", d?.connectionId === c.id ? "yes" : "no"].map((x) => x.replace(/[\t\r\n]+/g, " ")).join("\t"),
+    [c.name, c.url, c.user, c.readOnlyAccount ? "yes" : "no", d?.connectionId === c.id ? "yes" : "no", c.isDefault ? "yes" : "no"].map((x) => x.replace(/[\t\r\n]+/g, " ")).join("\t"),
   );
-  return ["name\turl\tuser\treadOnlyAccount\tprojectDefault", ...rows].join("\n");
+  return ["name\turl\tuser\treadOnlyAccount\tprojectDefault\tdefault", ...rows].join("\n");
 }
 
 async function restSection(store: DataAdmin, d: DataProjectDefault | undefined): Promise<string> {

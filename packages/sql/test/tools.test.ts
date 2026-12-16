@@ -25,6 +25,7 @@ const store = {
     get: (id: string) => saved.find((c) => c.id === id),
     getByName: (n: string) => saved.find((c) => c.name.toLowerCase() === n.toLowerCase()),
     list: () => saved,
+    getDefault: () => saved.find((c) => c.isDefault),
     resolvePassword: async () => "pw",
   },
   defaults: { forProject: () => undefined },
@@ -67,6 +68,15 @@ describe("sql_run", () => {
     expect(driver.conns).toHaveLength(0);
     saved = [];
     expect(text(await h.call("sql_run", { connection: "x", sql: "select 1 from dual" }))).toBe("no_connection: No saved connections. The user adds one in Settings > Data.");
+  });
+
+  test("the default connection serves a read that names none, never a write", async () => {
+    saved = [DEV, { ...RO, isDefault: true }];
+    expect(text(await h.call("sql_run", { sql: "select 1 from dual" }))).toMatch(/^\[Ro\] 1 row/);
+    const w = await h.call("sql_write", { sql: "delete from t", expectRows: 1 });
+    expect(w.isError).toBe(true);
+    expect(text(w)).toContain("no_connection");
+    expect(text(w)).toContain("reads only");
   });
 
   test("an unknown connection lists the saved ones", async () => {

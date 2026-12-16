@@ -3,7 +3,7 @@ import type { DataStore } from "@kedalion/contract/data-store";
 const BASE = `Kedalion's data tools: run SQL on the user's saved Oracle connections, send HTTP requests from the Kedalion server and read Kubernetes data with kubectl, for debugging and tests. Output is compact text, capped; narrow it instead of asking for everything.
 
 Discovery
-- data_sources lists the SQL connections, REST environments and kube contexts (pass kind to list one). Never pick a connection, environment, context or namespace the user did not name, not even when only one is saved: use the one the user or the session context named (or a marked project default, for reads), otherwise ask the user first. Passwords and secret values are never shown.
+- data_sources lists the SQL connections, REST environments and kube contexts (pass kind to list one). Never pick a connection, environment, context or namespace the user did not name, not even when only one is saved: use the one the user or the session context named (or the marked project or global default connection, for reads), otherwise ask the user first. Passwords and secret values are never shown.
 - data_recent lists the SQL and HTTP calls this session already made; use it after a context compaction to recover what you ran and wrote.
 
 SQL (sql_*)
@@ -38,6 +38,8 @@ export function defaultsParagraph(store: Pick<DataStore, "connections" | "enviro
 
 /** The `kedalion-data` instructions: the base text, then the defaults paragraph for a caller whose project has defaults. */
 export function dataInstructions(store: Pick<DataStore, "connections" | "environments" | "defaults">, projectId: string | null): string {
-  const extra = defaultsParagraph(store, projectId);
-  return extra ? `${BASE}\n\n${extra}` : BASE;
+  const parts = [BASE, defaultsParagraph(store, projectId)];
+  const global = store.connections.getDefault?.();
+  if (global) parts.push(`Default SQL connection, set by the user in Settings > Data: ${global.name}. SQL reads that name no connection use it; a write always needs the connection the user named.`);
+  return parts.filter(Boolean).join("\n\n");
 }

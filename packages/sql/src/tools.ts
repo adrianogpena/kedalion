@@ -13,7 +13,7 @@ import { closest, suggestForError } from "./suggest";
 
 const invalid = (message: string) => new AppError("invalid", "invalid_args", message);
 
-const CONNECTION_TEXT = "Connection name or id from data_sources. Required: use the one the user named or the session context names; if there is none, ask the user, never choose.";
+const CONNECTION_TEXT = "Connection name or id from data_sources. Use the one the user named or the session context names. Omitted: the connection the user marked as default in Settings > Data, for reads; if there is none, ask the user, never choose.";
 const connectionArg = z.string().optional().describe(CONNECTION_TEXT);
 
 let confirmWaitMs = 30_000;
@@ -28,19 +28,23 @@ interface Picked {
   sessions: SessionManager;
 }
 
-function pick(ctx: ToolCtx, ref: string | undefined): Picked {
+function pick(ctx: ToolCtx, ref: string | undefined, write = false): Picked {
   const store = ctx.mctx.ctx.stores.data;
   if (!store) throw new AppError("internal", "not_ready", "The data module is not ready.");
   const all = store.connections.list();
   if (all.length === 0) throw new AppError("invalid", "no_connection", "No saved connections. The user adds one in Settings > Data.");
   const saved = all.map((c) => c.name).join(", ");
   const wanted = ref?.trim() ?? "";
+  let conn: DataConnection | undefined;
   if (!wanted) {
     const d = ctx.caller.projectId ? store.defaults.forProject(ctx.caller.projectId) : undefined;
-    const name = d?.connectionId ? store.connections.get(d.connectionId)?.name : undefined;
-    throw new AppError("invalid", "no_connection", `No connection given. Ask the user which connection to use; do not choose one. Saved: ${saved}${name ? ` Project default: ${name}.` : ""}`);
+    const projectDefault = d?.connectionId ? store.connections.get(d.connectionId) : undefined;
+    const fallback = projectDefault ?? store.connections.getDefault?.();
+    if (fallback && !write) return { conn: fallback, store, sessions: sqlSessions.get() };
+    const why = fallback ? ` The default connection ${fallback.name} is used for reads only; a write needs the connection the user named.` : "";
+    throw new AppError("invalid", "no_connection", `No connection given. Ask the user which connection to use; do not choose one.${why} Saved: ${saved}`);
   }
-  const conn = store.connections.get(wanted) ?? store.connections.getByName(wanted);
+  conn = store.connections.get(wanted) ?? store.connections.getByName(wanted);
   if (!conn) throw new AppError("notfound", "unknown_connection", `Unknown connection "${wanted}". Saved: ${saved}`);
   return { conn, store, sessions: sqlSessions.get() };
 }
@@ -198,7 +202,7 @@ const write = tool<ToolCtx, typeof writeInput>({
   quitGuard: () => undefined,
   async handler(ctx, a) {
     if ((a.sql === undefined) === (a.statements === undefined)) throw invalid("Pass sql or statements, not both.");
-    const p = pick(ctx, a.connection);
+    const p = pick(ctx, a.connection, true);
     const raw = a.sql !== undefined ? [a.sql] : a.statements!;
     const prepared = raw.map(prepareSql);
     if (prepared.length === 0 || prepared.some((s) => !s)) throw new AppError("invalid", "empty_statement", "Empty statement.");

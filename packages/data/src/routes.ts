@@ -40,6 +40,11 @@ export const connectionsSaveRoute = route({
   }),
   output: rec,
 });
+export const connectionsDefaultRoute = route({
+  id: "data.connections.default",
+  input: z.strictObject({ id: z.string().min(1).max(64).nullable() }),
+  output: okOut,
+});
 export const connectionsDeleteRoute = route({ id: "data.connections.delete", input: idIn, output: okOut });
 
 const varIn = z.strictObject({
@@ -135,6 +140,7 @@ export const dataRouteDefs = [
   connectionsListRoute,
   connectionsSaveRoute,
   connectionsDeleteRoute,
+  connectionsDefaultRoute,
   environmentsListRoute,
   environmentsSaveRoute,
   environmentsDeleteRoute,
@@ -192,6 +198,13 @@ export function mcpStatusView(mctx: ModuleContext) {
 /** Appended to by g15 (`data.connections.test`, `data.sql.*`) and g17 (`data.http.*`) in module.ts. */
 export const dataRoutes: RouteImpl[] = [
   { def: connectionsListRoute, handler: () => ({ connections: d().store.connectionViews() }) },
+  {
+    def: connectionsDefaultRoute,
+    handler: (i: { id: string | null }) => {
+      d().store.setDefaultConnection(i.id);
+      return { ok: true as const };
+    },
+  },
   { def: connectionsSaveRoute, handler: (i: never) => d().store.saveConnection(i) },
   {
     def: connectionsDeleteRoute,

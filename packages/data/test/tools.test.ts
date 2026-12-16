@@ -61,9 +61,9 @@ describe("data_sources", () => {
     expect(sql).toBe(
       [
         "== sql ==",
-        "name\turl\tuser\treadOnlyAccount\tprojectDefault",
-        "Test\toracle:thin:@db:1521/svc\tscott\tyes\tyes",
-        "Other\toracle:thin:@db:1521/svc\tscott\tno\tno",
+        "name\turl\tuser\treadOnlyAccount\tprojectDefault\tdefault",
+        "Test\toracle:thin:@db:1521/svc\tscott\tyes\tyes\tno",
+        "Other\toracle:thin:@db:1521/svc\tscott\tno\tno\tno",
       ].join("\n"),
     );
     expect(rest).toBe(
@@ -79,7 +79,7 @@ describe("data_sources", () => {
     const { call, toolCtx, sources } = setup();
     await call("data.connections.save", conn);
     const text = await sources({ kind: "sql" }, toolCtx("l1"));
-    expect(text).toBe("== sql ==\nname\turl\tuser\treadOnlyAccount\tprojectDefault\nTest\toracle:thin:@db:1521/svc\tscott\tno\tno");
+    expect(text).toBe("== sql ==\nname\turl\tuser\treadOnlyAccount\tprojectDefault\tdefault\nTest\toracle:thin:@db:1521/svc\tscott\tno\tno\tno");
     expect(dataSources.input.safeParse({ kind: "x" }).success).toBe(false);
   });
 

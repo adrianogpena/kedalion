@@ -167,13 +167,13 @@ describe("pop-outs", () => {
     expect(document.title).toBe("b");
   });
 
-  test("the gear opens settings on the view's page", async () => {
+  test("the gear opens settings on General", async () => {
     addView("stopped", "Stopped", true);
     await start();
     go("stopped");
     (root.querySelector('[data-sh="gear"]') as HTMLButtonElement).click();
     expect(route.get().view).toBe("settings");
-    expect(route.get().params.get("page")).toBe("agents");
+    expect(route.get().params.get("page")).toBe("general");
   });
 });
 

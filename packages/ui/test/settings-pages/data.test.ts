@@ -36,6 +36,10 @@ async function mount(opts: { list?: Connection[]; confirm?: boolean; fail?: RpcE
       await run("remove", id, {});
       list = list.filter((c) => c.id !== id);
     },
+    setDefault: async (id) => {
+      await run("default", id, {});
+      list = list.map((c) => ({ ...c, isDefault: c.id === id }));
+    },
     test: (input) => run("test", input, { ok: false as const, code: "dbLogin", message: "Login failed: wrong user or password." }),
   };
   const host = document.createElement("div");
@@ -67,6 +71,16 @@ test("lists a connection with its read-only chip and no password", async () => {
   const p = await mount();
   expect(p.host.textContent).toContain("app @ host:1521/XE");
   expect(p.host.textContent).toContain("read-only");
+});
+
+test("sets and clears the default connection", async () => {
+  const p = await mount();
+  await p.click("default");
+  expect(p.calls).toEqual([["default", "c1"]]);
+  expect(p.host.textContent).toContain("Clear default");
+  await p.click("default");
+  expect(p.calls[1]).toEqual(["default", null]);
+  expect(p.host.textContent).toContain("Set as default");
 });
 
 test("shows the empty state", async () => {

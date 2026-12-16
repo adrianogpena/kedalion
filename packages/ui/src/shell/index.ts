@@ -160,9 +160,8 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
 
   function openSettings(): void {
     const id = shownId ?? "";
-    const section = AGENTS_SECTIONS.has(id) ? "agents" : id;
-    if (popout !== undefined) go("settings", { page: section, onlyView: id });
-    else go("settings", { page: section });
+    if (popout !== undefined) go("settings", { page: AGENTS_SECTIONS.has(id) ? "agents" : id, onlyView: id });
+    else go("settings", { page: "general" });
   }
 
   function renderRail(): void {

@@ -201,6 +201,7 @@ export const routeIds = [
   "dashboard.url-health.refresh",
   "dashboard.weather-places.weather-places",
   "dashboard.weather.refresh",
+  "data.connections.default",
   "data.connections.delete",
   "data.connections.list",
   "data.connections.save",

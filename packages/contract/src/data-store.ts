@@ -6,6 +6,8 @@ export interface DataConnection {
   user: string;
   readOnlyAccount: boolean;
   password: { ref: string } | null;
+  /** The connection a tool call uses when it names none; at most one. */
+  isDefault?: boolean;
 }
 
 export interface DataVariable {
@@ -69,6 +71,8 @@ export interface DataStore {
     /** Exact name, case-insensitive. */
     getByName(name: string): DataConnection | undefined;
     list(): DataConnection[];
+    /** The connection marked as default, if any. */
+    getDefault?(): DataConnection | undefined;
     /** The stored password; undefined when none is set. Throws `secretUnreadable` / `secretsUnavailable`. */
     resolvePassword(id: string): Promise<string | undefined>;
   };

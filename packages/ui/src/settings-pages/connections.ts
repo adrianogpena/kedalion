@@ -17,6 +17,7 @@ export type Connection = {
   user: string;
   readOnlyAccount: boolean;
   password: { set: boolean };
+  isDefault?: boolean;
 };
 
 type TestResult = { ok: true } | { ok: false; code: string; message: string };
@@ -25,6 +26,7 @@ export type ConnectionCalls = {
   list(): Promise<Connection[]>;
   save(input: Record<string, unknown>): Promise<unknown>;
   remove(id: string): Promise<unknown>;
+  setDefault(id: string | null): Promise<unknown>;
   test(input: Record<string, unknown>): Promise<TestResult>;
 };
 
@@ -41,6 +43,7 @@ export const connectionCalls: ConnectionCalls = {
   list: async () => (await post<{ connections: Connection[] }>("data.connections.list", {})).connections,
   save: (input) => post("data.connections.save", input),
   remove: (id) => post("data.connections.delete", { id }),
+  setDefault: (id) => post("data.connections.default", { id }),
   test: (input) => post("data.connections.test", input),
 };
 
@@ -98,16 +101,16 @@ export function mountConnections(host: HTMLElement, deps: ConnectionDeps = {}): 
 
   function setBusy(on: boolean): void {
     busy = on;
-    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-act="test"],[data-act="delete"],[type="submit"]')) b.disabled = on;
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-act="test"],[data-act="delete"],[data-act="default"],[type="submit"]')) b.disabled = on;
   }
 
   const rowHtml = (c: Connection) =>
-    html`<div class="sp-line" data-id="${c.id}"><div><span><b>${c.name}</b>${c.readOnlyAccount ? html` <span class="nc-badge" data-variant="quiet">${S.readOnlyChip}</span>` : ""}</span><span class="sp-mono sp-faint">${c.user} @ ${c.url}</span></div><div class="sp-actions"><button class="nc-btn" data-size="sm" type="button" data-act="edit" data-arg="${c.id}">${S.edit}</button><button class="nc-btn" data-size="sm" data-variant="danger" type="button" data-act="delete" data-arg="${c.id}">${S.del}</button></div></div>`;
+    html`<div class="sp-line" data-id="${c.id}"><div><span><b>${c.name}</b>${c.readOnlyAccount ? html` <span class="nc-badge" data-variant="quiet">${S.readOnlyChip}</span>` : ""}${c.isDefault ? html` <span class="nc-badge">${S.defaultChip}</span>` : ""}</span><span class="sp-mono sp-faint">${c.user} @ ${c.url}</span></div><div class="sp-actions"><button class="nc-btn" data-size="sm" type="button" data-act="default" data-arg="${c.id}">${c.isDefault ? S.clearDefault : S.setDefault}</button><button class="nc-btn" data-size="sm" type="button" data-act="edit" data-arg="${c.id}">${S.edit}</button><button class="nc-btn" data-size="sm" data-variant="danger" type="button" data-act="delete" data-arg="${c.id}">${S.del}</button></div></div>`;
 
   const addButton = () => html`<button class="nc-btn" type="button" data-act="add">${S.add}</button>`;
 
   const listHtml = () =>
-    html`<p class="st-intro">${S.intro}</p><div class="sp-bar">${addButton()}</div>${
+    html`<p class="st-intro">${S.intro}</p><p class="st-intro">${S.defaultHint}</p><div class="sp-bar">${addButton()}</div>${
       list === undefined
         ? ""
         : list.length === 0
@@ -236,6 +239,22 @@ ${field("password", S.password, f.password, `type="password" placeholder="${f.ha
     void load();
   }
 
+  async function toggleDefault(id: string): Promise<void> {
+    const c = list?.find((x) => x.id === id);
+    if (!c || busy) return;
+    const next = c.isDefault ? null : c.id;
+    setBusy(true);
+    try {
+      await calls.setDefault(next);
+      out.errorBar(ERR_KEY, undefined);
+      out.notice(next ? S.defaultSetNotice(c.name) : S.defaultClearedNotice);
+    } catch (e) {
+      out.errorBar(ERR_KEY, messageOf(e));
+    }
+    setBusy(false);
+    void load();
+  }
+
   const onClick = (ev: Event): void => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("[data-act]");
     if (!b || b.disabled) return;
@@ -257,6 +276,9 @@ ${field("password", S.password, f.password, `type="password" placeholder="${f.ha
         break;
       case "delete":
         void remove(id);
+        break;
+      case "default":
+        void toggleDefault(id);
         break;
     }
   };
