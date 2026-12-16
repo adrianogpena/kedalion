@@ -178,6 +178,55 @@ describe("install-app", () => {
     expect(o.lines.join("\n")).toContain("was not restored");
   });
 
+  test("uninstall restores the statusLine the app installed from statusline/state.json", async () => {
+    const fake = fakePorts();
+    const o = options(fake);
+    await runInstall(o);
+    const accounts = join(dir, "accounts");
+    mkdirSync(join(accounts, ".claude"), { recursive: true });
+    mkdirSync(join(accounts, ".other"), { recursive: true });
+    const mine = join(accounts, ".claude", "settings.json");
+    const changed = join(accounts, ".other", "settings.json");
+    writeFileSync(mine, JSON.stringify({ theme: "x", statusLine: { type: "command", command: "wrapper .claude" } }));
+    writeFileSync(changed, JSON.stringify({ statusLine: { type: "command", command: "someone else" } }));
+    mkdirSync(join(o.home, "statusline"), { recursive: true });
+    const stateFile = join(o.home, "statusline", "state.json");
+    writeFileSync(
+      stateFile,
+      JSON.stringify({
+        ".claude": { previous: { type: "command", command: "theirs" }, command: "wrapper .claude" },
+        ".other": { previous: null, command: "wrapper .other" },
+      }),
+    );
+
+    await runUninstall({ platform: "win32", home: o.home, defaultHome: o.home, register: false, ports: fake.ports, accountsRoot: accounts, log: (l) => o.lines.push(l) });
+    expect(JSON.parse(readFileSync(mine, "utf8"))).toEqual({ theme: "x", statusLine: { type: "command", command: "theirs" } });
+    expect(JSON.parse(readFileSync(changed, "utf8")).statusLine.command).toBe("someone else");
+    expect(Object.keys(JSON.parse(readFileSync(stateFile, "utf8")))).toEqual([".other"]);
+    expect(o.lines.join("\n")).toContain(".other");
+  });
+
+  test("uninstall removes the DefaultIcon it set and keeps a foreign one", async () => {
+    const fake = fakePorts();
+    const o = options(fake);
+    seedOld(fake, o);
+    await runInstall(o);
+    const { PROTOCOL_ICON_KEY } = await import("../../src/install/ports");
+    fake.keys.add(PROTOCOL_ICON_KEY);
+    fake.values.set(fake.id(PROTOCOL_ICON_KEY, null), `"C:\\repo\\packages\\build\\assets\\kedalion.ico",0`);
+    await runUninstall({ platform: "win32", home: o.home, defaultHome: o.home, register: false, ports: fake.ports, accountsRoot: join(dir, "none") });
+    expect(fake.keys.has(PROTOCOL_ICON_KEY)).toBe(false);
+
+    const again = fakePorts();
+    const o2 = options(again);
+    seedOld(again, o2);
+    await runInstall(o2);
+    again.keys.add(PROTOCOL_ICON_KEY);
+    again.values.set(again.id(PROTOCOL_ICON_KEY, null), `"C:\\Old\\old.ico",0`);
+    await runUninstall({ platform: "win32", home: o2.home, defaultHome: o2.home, register: false, ports: again.ports, accountsRoot: join(dir, "none") });
+    expect(again.keys.has(PROTOCOL_ICON_KEY)).toBe(true);
+  });
+
   test("uninstall without a manifest exits 1", async () => {
     const fake = fakePorts();
     const lines: string[] = [];
