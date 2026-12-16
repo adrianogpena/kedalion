@@ -13,7 +13,7 @@ const tabEl = (id: string): HTMLElement => q(`[data-id="${id}"]`);
 test("the view registers, boots with two tabs and draws a frame", async () => {
   const s = await boot();
   const def = views.get().find((v) => v.id === "browser");
-  expect(def?.icon).toBe("globe");
+  expect(def?.icon).toBe("browser-window");
   expect(settingsPages.get()).toBeDefined();
   expect(s.url).toContain("/api/browser/stream?t=tk");
   expect(s.binaryType).toBe("arraybuffer");

@@ -2340,7 +2340,7 @@ button.nc-devtools-src:hover{color:var(--fg)}
   fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .nc-icon[data-size="sm"]{width:12px;height:12px;stroke-width:1.75}   /* thicker so 12px stays legible */
 .nc-icon[data-size="lg"]{width:20px;height:20px;stroke-width:1.35}
-.nc-icon[data-flat]{fill:none;stroke:none}   /* two-tone 64-grid symbols (agents-pawns, dashboard-eye, explorer-folder): they paint themselves with var(--fg-faint) and var(--moon) */
+.nc-icon[data-flat]{fill:none;stroke:none}   /* two-tone 64-grid symbols (agents-pawns, dashboard-eye, explorer-folder, browser-window): they paint themselves with var(--fg-faint) and var(--moon) */
 nc-icon{display:inline-flex}
 @media (forced-colors:active){.nc-icon{stroke:CanvasText}}
 }

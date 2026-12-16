@@ -14,7 +14,7 @@ export type { BrowserSettingsDeps } from "./settings/deps";
 export function registerBrowserView(opts?: BrowserSettingsDeps): () => void {
   const offSettings = registerBrowserSettings(opts);
   const offDeclared = declareCommands(() => registerBrowserCommands(() => undefined));
-  const offView = registerView({ id: "browser", title: hostStrings.viewTitle, icon: "globe", mount: (el) => mountBrowser(el) });
+  const offView = registerView({ id: "browser", title: hostStrings.viewTitle, icon: "browser-window", mount: (el) => mountBrowser(el) });
   return () => {
     offView();
     offDeclared();

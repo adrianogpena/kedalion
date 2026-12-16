@@ -1,4 +1,4 @@
-const FLAT = new Set(["#i-dashboard-eye", "#i-agents-pawns", "#i-explorer-folder"]);
+const FLAT = new Set(["#i-dashboard-eye", "#i-agents-pawns", "#i-explorer-folder", "#i-browser-window"]);
 
 /** The two-tone rail symbols paint themselves and need `data-flat` on the icon; the shell does not set it. */
 export function flattenRailIcons(root: HTMLElement): () => void {
