@@ -84,10 +84,6 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   // The view's top bar: the shell adds pop-out and settings to `.nc-top-end`.
   const top = el("header", "nc-top");
   const topEnd = el("div", "nc-top-end");
-  const sideBtn = iconButton("sidebar", S.sidePanel);
-  sideBtn.setAttribute("aria-pressed", "false");
-  sideBtn.title = `${S.sidePanel} (Ctrl+Alt+P)`;
-  sideBtn.addEventListener("click", () => sideHost?.toggle());
   const connBtn = el("button", "nc-btn", { type: "button", "data-act": "connections", "data-size": "sm", "data-variant": "quiet" });
   connBtn.append(icon("link"), S.connections);
   connBtn.addEventListener("click", () => {
@@ -95,7 +91,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
     const dialog = modal({ title: S.connections, wide: true, onClose: () => off?.() });
     off = mountConnections(dialog.body);
   });
-  topEnd.append(connBtn, sideBtn, addBtn);
+  topEnd.append(connBtn, addBtn);
   top.append(topEnd);
   const scroll = el("div", "db-scroll");
   const grid = el("div", "db-grid nc-arrange-grid");
@@ -117,7 +113,6 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   } catch {
     sideHost = undefined;
   }
-  sideHost?.onChange((open) => sideBtn.setAttribute("aria-pressed", String(open)));
   const onSideKey = (e: KeyboardEvent): void => {
     if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "p") {
       e.preventDefault();

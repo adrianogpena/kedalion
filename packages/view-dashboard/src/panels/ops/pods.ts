@@ -12,6 +12,18 @@ interface ContextRow {
   namespace?: string;
 }
 
+function selectWrap(sel: HTMLElement): HTMLElement {
+  const wrap = h("span", { class: "nc-input-wrap", "data-end": "" }, sel);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "nc-icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#i-chevron-down");
+  svg.append(use);
+  wrap.append(svg);
+  return wrap;
+}
+
 function openEntryDialog(ctx: PanelCtx): void {
   const overlay = h("div", { class: "ops-overlay", role: "dialog", "aria-label": S.podsAddTitle });
   const ctxSel = h("select", { class: "nc-input", id: "ops-pe-c" });
@@ -47,8 +59,8 @@ function openEntryDialog(ctx: PanelCtx): void {
       "div",
       { class: "ops-dialog" },
       h("h3", {}, S.podsAddTitle),
-      h("label", { class: "ops-field", for: "ops-pe-c" }, S.podsContext, ctxSel),
-      h("label", { class: "ops-field", for: "ops-pe-n" }, S.podsNamespace, nsSel),
+      h("label", { class: "ops-field", for: "ops-pe-c" }, S.podsContext, selectWrap(ctxSel)),
+      h("label", { class: "ops-field", for: "ops-pe-n" }, S.podsNamespace, selectWrap(nsSel)),
       h("label", { class: "ops-field", for: "ops-pe-p" }, S.podsPattern, pat, h("small", {}, S.podsPatternHint)),
       h("div", { class: "ops-actions" }, button(S.podsCancel, { "data-act": "cancel" }, close), add),
     ),
@@ -144,17 +156,18 @@ export const podsRenderer: PanelRenderer = {
         } else if (!st) {
           sec.append(h("div", { class: "ops-skel" }, h("span", { class: "nc-skel" })));
         } else {
+          if (!s.rows.some((r) => r.pods.length)) continue;
           for (const r of s.rows) {
+            if (!r.pods.length) continue;
             sec.append(h("div", { class: "ops-muted ops-pattern" }, r.entry.pattern));
-            const pods = r.pods.filter((p) => showHealthy || !p.healthy);
-            if (!r.pods.length) sec.append(h("div", { class: "ops-row ops-empty" }, S.podsNoMatch));
-            for (const p of pods) {
+            for (const p of r.pods.filter((p) => showHealthy || !p.healthy)) {
               sec.append(row(p));
             }
           }
         }
         body.append(sec);
       }
+      if (!body.childElementCount && data) body.append(h("div", { class: "ops-row ops-empty" }, S.podsNoMatch));
     };
 
     render();

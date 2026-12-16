@@ -1,6 +1,7 @@
 .db-muted{color:var(--fg-muted)}
 .db-faint{color:var(--fg-faint)}
 .nc-dialog[data-wide]{width:min(860px,calc(100vw - 2rem))}
+.nc-dialog-foot:empty{display:none}
 .db-form-grid{display:grid;gap:var(--sp-3)}
 .db-field{display:grid;gap:var(--sp-1)}
 .db-field > label,.db-field > .lbl{font-size:var(--t-sm);font-weight:var(--w-strong)}

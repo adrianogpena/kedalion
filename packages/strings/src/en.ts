@@ -2139,7 +2139,6 @@ export const dashboardHostStrings = {
   daysAgo: (n: number) => `${n} d ago`,
   notifyOn: "Notifies on changes",
   sideLabel: "Side panel",
-  sidePanel: "Side panel",
   layoutsLabel: "Layouts",
   defaultLayoutName: "Default",
   newLayout: "New layout",

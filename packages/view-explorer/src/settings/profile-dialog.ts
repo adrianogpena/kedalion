@@ -19,7 +19,7 @@ export function openProfileDialog(doc: Document, opts: ProfileDialogOptions): vo
   const { old, list } = opts;
   const f = formOf(old);
   const title = old ? S.editTitle(old.id) : S.addTitle;
-  const dlg = h(doc, "dialog", { class: "nc-dialog", "data-size": "sm", "aria-label": title });
+  const dlg = h(doc, "dialog", { class: "nc-dialog ex-profile-dialog", "data-size": "sm", "aria-label": title });
   const x = button(doc, "", { "data-icon": "", "data-variant": "quiet", "data-size": "sm", "aria-label": S.close });
   x.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-x"/></svg>';
   const body = h(doc, "div", { class: "nc-dialog-body" });

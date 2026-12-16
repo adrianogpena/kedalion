@@ -3,6 +3,7 @@
 .ds-conn-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; }
 .ds-conn-line > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; }
 .ds-act { display: flex; gap: var(--sp-2); }
+.ds-connections .nc-pageform-foot { position: static; align-items: center; padding: var(--sp-3) var(--sp-4); background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--lift-1); }
 .ds-bar { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .ds-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
 .ds-secret { display: flex; gap: var(--sp-2); }

@@ -18,8 +18,10 @@
 .ops-tone-crit { color: var(--crit); }
 .ops-tone-warn { color: var(--warn); }
 .ops-overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / 0.4); z-index: 50; }
-.ops-dialog { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 360px; padding: var(--sp-4); background: var(--s2); border-radius: var(--r-3, 8px); }
-.ops-field { display: flex; flex-direction: column; gap: var(--sp-1); }
+.ops-dialog { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 360px; padding: var(--sp-4); background: var(--s2); border: 1px solid var(--line); border-radius: var(--r-3, 8px); box-shadow: var(--lift-2); }
+.ops-dialog h3 { margin: 0; font-size: var(--t-lg); }
+.ops-field { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--t-sm); font-weight: var(--w-strong); }
+.ops-field small { color: var(--fg-muted); font-weight: normal; }
 .ops-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; }
 .ops-sec { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }
 .ops-chips { display: flex; gap: var(--sp-2); }
