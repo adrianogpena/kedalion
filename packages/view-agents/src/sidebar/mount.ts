@@ -9,7 +9,7 @@ import { agentsPanesStrings as PS, agentsSidebarStrings as S } from "@kedalion/s
 import { pickAndAddProject } from "../tree/add-project";
 import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
-import { goNextWaiting, multiSelect } from "./commands";
+import { goNextWaiting, moveRow, multiSelect } from "./commands";
 import {
   archivedCount,
   bucketCounts,
@@ -26,6 +26,7 @@ import {
   type FilterResult,
   type TimeMode,
 } from "./filters";
+import { interact } from "../actions/commands";
 import { rangeIds, reselect } from "./navigation";
 import { LIST_FOCUS, remember, rowElements, selectedSessionId, stateFor } from "./state";
 import { bindUiState, type UiStateDeps } from "./ui-state";
@@ -440,19 +441,16 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
         e.preventDefault();
         e.stopPropagation();
         multiSelect(ctx);
-      } else if (e.shiftKey && (e.key === "ArrowDown" || e.key === "ArrowUp") && sessionOf(row)) {
+      } else if (e.key === "Enter" && !e.shiftKey && row.dataset.key?.startsWith("s:")) {
         e.preventDefault();
         e.stopPropagation();
-        const ids = shownSessionIds();
-        const at = ids.indexOf(sessionOf(row)!);
-        const nextId = ids[Math.max(0, Math.min(ids.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))];
-        if (nextId === undefined) return;
-        const anchor = st.anchor ?? sessionOf(row)!;
-        st.anchor = anchor;
-        ctx.selection.set(rangeIds(ids, anchor, nextId));
-        rowElements(st)
-          .find((r) => r.dataset.key === `s:${nextId}`)
-          ?.focus({ preventScroll: true });
+        void interact(ctx);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = e.key === "ArrowDown" ? 1 : -1;
+        if (e.shiftKey) st.reorder?.(dir);
+        else moveRow(ctx, dir);
       } else if (e.key === "Escape") {
         const sel = ctx.selection.get();
         if (sel.length > 1 || (sel.length === 1 && sel[0] !== selectedSessionId(ctx))) {
@@ -463,7 +461,6 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
     },
     true,
   );
-  const sessionOf = (row: HTMLElement): string | undefined => (row.dataset.key?.startsWith("s:") ? row.dataset.key.slice(2) : undefined);
 
   input.addEventListener("keydown", (e) => {
     if (e.key === "*" && !e.ctrlKey && !e.metaKey && !e.altKey) {

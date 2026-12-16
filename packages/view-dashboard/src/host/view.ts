@@ -1,3 +1,4 @@
+import { registerCommand } from "../../../ui/src/core/registry";
 import { go } from "../../../ui/src/core/router";
 import { ask, notify } from "../../../ui/src/core/services";
 import { el, icon, iconButton } from "../../../ui/src/overlays/dom";
@@ -113,13 +114,13 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   } catch {
     sideHost = undefined;
   }
-  const onSideKey = (e: KeyboardEvent): void => {
-    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "p") {
-      e.preventDefault();
-      sideHost?.toggle();
-    }
-  };
-  document.addEventListener("keydown", onSideKey);
+  const offSideCommand = registerCommand({
+    id: "dashboard.toggleSidePanel",
+    title: S.cmdToggleSidePanel,
+    scope: "dashboard",
+    keys: ["Ctrl+Alt+P"],
+    run: () => sideHost?.toggle(),
+  });
 
   const notice = (t: string): void => notify.notice(t);
   const say = (t: string): void => {
@@ -673,7 +674,7 @@ export function mountView(host: HTMLElement, opts: { dialogs: DialogsApi; kinds?
   return () => {
     dead = true;
     document.removeEventListener("keydown", onUndoKey);
-    document.removeEventListener("keydown", onSideKey);
+    offSideCommand();
     closeMenu();
     io?.disconnect();
     ro?.disconnect();

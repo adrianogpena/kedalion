@@ -4,6 +4,7 @@ import type { KeyCommand } from "../../../ui/src/keys/bindings";
 import type { AgentsCtx } from "../ctx";
 import { agentsActionsStrings as S } from "@kedalion/strings";
 import { go } from "../../../ui/src/core/router";
+import { liveTerminals } from "../panes/terminals";
 import { pickAndAddProject } from "../tree/add-project";
 import { pickChoice } from "./prompt";
 import { sessionActions } from "./session";
@@ -18,6 +19,38 @@ function focusedIds(ctx: AgentsCtx): string[] {
   if (f?.kind === "project") return [`project:${f.key}`];
   if (f?.kind === "folder") return [`folder:${f.id}`];
   return [];
+}
+
+/** `I` and Enter on a session: starts it when it has no process, then focuses its terminal (40 tries, 50 ms apart). */
+export async function interact(ctx: AgentsCtx): Promise<void> {
+  const f = ctx.focus.get();
+  if (f?.kind !== "session") {
+    notify.notice(S.selectToInteract);
+    return;
+  }
+  const r = await sessionActions(ctx).run("interact", [f.id]);
+  if (!r.ok) return;
+  for (let i = 0; i < 40; i++) {
+    const t = liveTerminals(ctx).get(f.id);
+    if (t) {
+      t.focus();
+      return;
+    }
+    await new Promise((res) => setTimeout(res, 50));
+  }
+}
+
+/** Ctrl+L: submits `/clear` to the selected session's terminal when it is idle, done or errored. */
+export function clearContext(ctx: AgentsCtx): void {
+  const f = ctx.focus.get();
+  const s = f?.kind === "session" ? ctx.store.sessions.get().find((x) => x.id === f.id) : undefined;
+  if (!s) return void notify.notice(S.clearSelect);
+  if (s.external) return void notify.notice(S.openElsewhere);
+  const term = liveTerminals(ctx).get(s.id);
+  if (!s.live || !term?.submit) return void notify.notice(S.clearNotRunning);
+  if (s.status !== "idle" && s.status !== "done" && s.status !== "error") return void notify.notice(S.clearBusy);
+  term.submit("/clear");
+  notify.notice(S.clearDone);
 }
 
 /** Registers the action keys and palette commands of the agents view. Returns the cleanup. */
@@ -54,6 +87,9 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
   add("copyResponse", S.cmdCopyResponse, "copyResponse", ["C"]);
   add("copyId", S.cmdCopyId, "copyId");
   add("newSession", S.cmdNewSession, "newSession", ["N"]);
+  const interactCmd: KeyCommand = { id: "agents.interact", title: S.cmdInteract, scope: "agents", keys: ["I"], focus: LIST_FOCUS, run: () => interact(ctx) };
+  off.push(registerCommand(interactCmd));
+  off.push(registerCommand({ id: "agents.clearContext", title: S.cmdClearContext, scope: "agents", keys: ["Ctrl+L"], run: () => clearContext(ctx) } satisfies KeyCommand));
 
   const MANAGE = "\u0000manage";
   const pickAccount = async (): Promise<void> => {

@@ -18,6 +18,8 @@ export interface SidebarState {
   visible: Signal<ReadonlySet<string> | null>;
   previous: PreviousState;
   anchor?: string;
+  /** Moves the selected row one place among its siblings; set by the tree. */
+  reorder?: (dir: 1 | -1) => void;
   refs: { search?: HTMLInputElement; list?: HTMLElement };
 }
 

@@ -6,6 +6,8 @@ export type InsightTarget = Extract<PaneTarget, { kind: "insight" }>;
 
 export interface TerminalLike {
   focus(): void;
+  /** Sends `text` and Enter to the process. */
+  submit?(text: string): void;
   destroy(): void;
 }
 

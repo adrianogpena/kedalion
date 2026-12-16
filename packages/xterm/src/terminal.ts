@@ -71,6 +71,8 @@ export type TerminalHandle = {
   onFindResults(cb: (hit: FindHit) => void): void;
   clearFind(): void;
   paste(text: string): void;
+  /** Sends `text` and Enter straight to the process, as typed. */
+  submit(text: string): void;
   setSettings(s: TerminalSettings): void;
   runCommand(id: PaneCommand): void;
   scrollToPrompt(dir: 1 | -1): boolean;
@@ -605,6 +607,7 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
       term.clearSelection();
     },
     paste: (text) => void paste(text),
+    submit: (text) => void conn.sendInput(encoder.encode(`${text}\r`)),
     setSettings: (s) => {
       settings = s;
       applySettings();

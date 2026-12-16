@@ -8,6 +8,7 @@ import { effect, signal, type Signal } from "../../../ui/src/core/signal";
 import { noAccounts, PROJECTS_CHANGED } from "../actions/model";
 import type { AgentsCtx } from "../ctx";
 import { agentsPanesStrings as P, agentsTreeStrings as S } from "@kedalion/strings";
+import { stateFor } from "../sidebar/state";
 import { addProjectAt } from "./add-project";
 import { buildRows, dropPatches, statusKey, statusLabel, statusTip, type StatusKey, type TreeProject, type TreeRow, type TreeSessionRow } from "./model";
 
@@ -312,7 +313,11 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     box.replaceChildren(...out);
     if (focusKey) {
       const again = [...box.querySelectorAll<HTMLElement>(".nc-tree-row")].find((x) => x.dataset.key === focusKey);
-      again?.focus({ preventScroll: true });
+      if (again) {
+        // The roving tabindex is set by a MutationObserver, after this point: a row without one cannot take focus.
+        again.tabIndex = 0;
+        again.focus({ preventScroll: true });
+      }
     }
   };
 
@@ -463,6 +468,19 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     }
   };
 
+  const idOf = (r: TreeRow): string | undefined => (r.kind === "session" ? r.id : r.kind === "project" ? r.projectKey : r.kind === "folder" ? r.id : undefined);
+  const reorder = (dir: 1 | -1): void => {
+    const key = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>(".nc-tree-row")?.dataset.key ?? box.querySelector<HTMLElement>(".nc-tree-row[aria-selected='true']")?.dataset.key;
+    const r = key ? rowOf(key) : undefined;
+    if (!r || (r.kind !== "session" && r.kind !== "project" && r.kind !== "folder")) return;
+    const at = r.displayed.indexOf(idOf(r)!);
+    const neighbour = at < 0 ? undefined : r.displayed[at + dir];
+    const target = neighbour === undefined ? undefined : rows.find((x) => x.kind === r.kind && idOf(x) === neighbour && (x.kind !== "session" || r.kind !== "session" || x.node === r.node));
+    if (target && "rowKey" in target) void drop(r.rowKey, target.rowKey);
+  };
+  const st = stateFor(ctx);
+  st.reorder = reorder;
+
   const stop = effect(render);
   // A session of a project missing from the list: reload the list once per new project key.
   const known = new Set<string>();
@@ -477,6 +495,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
 
   return () => {
     alive = false;
+    if (st.reorder === reorder) st.reorder = undefined;
     window.removeEventListener(PROJECTS_CHANGED, load);
     stop();
     offSessions();

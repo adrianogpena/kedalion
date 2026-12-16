@@ -9,6 +9,7 @@ import { setting } from "../../../ui/src/core/config";
 import { badge, button, h, icon } from "./dom";
 import { createHead } from "./head";
 import { gitText, relTime, shortCwd, statusLabel, statusTone } from "./model";
+import { liveTerminals } from "./terminals";
 import type { Pane, PaneParts, SessionPaneEnv, TerminalLike, TerminalOptionsLike } from "./types";
 
 const ERROR_KEY = "agents.pane";
@@ -113,12 +114,14 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
       settings: {},
       autoFocus: false,
       onExit: (code) => {
+        if (term && liveTerminals(ctx).get(id) === term) liveTerminals(ctx).delete(id);
         ended = true;
         exitCode = code;
         paintExit();
         paintHead();
       },
     });
+    liveTerminals(ctx).set(id, term);
   });
 
   return {
@@ -126,6 +129,7 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
     update: paintHead,
     destroy() {
       destroyed = true;
+      if (term && liveTerminals(ctx).get(id) === term) liveTerminals(ctx).delete(id);
       term?.destroy();
       term = undefined;
       el.replaceChildren();
