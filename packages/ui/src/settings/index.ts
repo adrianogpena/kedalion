@@ -21,6 +21,8 @@ import {
 import { icon, rowHtml, type RenderState } from "./render";
 import type { ApprovalItem } from "./row-extras";
 
+const BANNER_MS = 5000;
+
 export { registerRowExtras, rowExtras, approvalHook, approvalPrefix } from "./row-extras";
 export type { RowExtra, RowKind, CustomContext } from "./row-extras";
 export { parseQuery, searchRows } from "./model";
@@ -58,6 +60,7 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
   let page = "";
   let inflight = 0;
   let banner = false;
+  let bannerTimer: ReturnType<typeof setTimeout> | undefined;
   let hostCleanup: (() => void) | undefined;
   let customCleanups: (() => void)[] = [];
   let dead = false;
@@ -303,6 +306,13 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
 
   function renderBanner(): void {
     bannersEl.innerHTML = banner ? String(html`<div class="nc-banner">${icon("info")}<div class="nc-banner-text">${S.configChangedBanner}</div></div>`) : "";
+    clearTimeout(bannerTimer);
+    if (banner) {
+      bannerTimer = setTimeout(() => {
+        banner = false;
+        renderBanner();
+      }, BANNER_MS);
+    }
   }
 
   function syncConfigError(): void {
@@ -526,6 +536,7 @@ export function mountSettings(root: HTMLElement, opts: { onlyView?: boolean } = 
 
   return () => {
     dead = true;
+    clearTimeout(bannerTimer);
     root.removeEventListener("click", onClick);
     root.removeEventListener("change", onChange);
     root.removeEventListener("input", onInput);

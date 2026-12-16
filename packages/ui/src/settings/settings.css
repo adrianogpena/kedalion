@@ -30,3 +30,7 @@
 .st-chips{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center}
 .st-err{color:var(--crit);font-size:var(--t-sm)}
 @media (max-width:760px){.st-page{grid-template:"head" auto "nav" auto "body" minmax(0,1fr) / minmax(0,1fr)}.st-nav{border:0;border-bottom:1px solid var(--line);max-height:30%}}
+#st-banners{position:fixed;inset-block-start:var(--sp-4);inset-inline:0;margin-inline:auto;inline-size:max-content;max-inline-size:min(90vw,calc(var(--u) * 100));z-index:var(--z-toast,50);pointer-events:none}
+#st-banners:not(:empty){animation:st-banner-in .2s ease-out}
+#st-banners .nc-banner{box-shadow:var(--shadow-3,0 4px 16px rgb(0 0 0 / .4));background:var(--s2,var(--bg))}
+@keyframes st-banner-in{from{opacity:0;transform:translateY(calc(var(--sp-4) * -1))}}
