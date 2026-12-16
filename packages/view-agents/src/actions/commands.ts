@@ -8,6 +8,8 @@ import { liveTerminals } from "../panes/terminals";
 import { pickAndAddProject } from "../tree/add-project";
 import { pickChoice } from "./prompt";
 import { sessionActions } from "./session";
+import { PROJECTS_CHANGED, restoreRefusal } from "./model";
+import { undoStack } from "./undo-stack";
 
 /** The data-focus-scope the sidebar list must carry for the single-letter keys to fire. */
 export const LIST_FOCUS = "agents-list";
@@ -53,6 +55,24 @@ export function clearContext(ctx: AgentsCtx): void {
   notify.notice(S.clearDone);
 }
 
+/** Ctrl+Z: restores the most recently deleted session of this run. */
+export async function undoDelete(ctx: AgentsCtx): Promise<void> {
+  const id = undoStack.top();
+  if (id === undefined) return void notify.notice(S.undoEmpty);
+  try {
+    const r = await ctx.call("trash.restore", { id });
+    if (r.ok !== true) {
+      if ((r as { error: string }).error === "gone") undoStack.remove(id);
+      return void notify.notice(restoreRefusal((r as { error: string }).error));
+    }
+    undoStack.remove(id);
+    notify.notice(S.trashRestored(r.title || r.id));
+    ctx.open({ kind: "session", id: r.id });
+  } catch {
+    notify.notice(S.actionFailed);
+  }
+}
+
 /** Registers the action keys and palette commands of the agents view. Returns the cleanup. */
 export function registerActionCommands(ctx: AgentsCtx): () => void {
   const actions = sessionActions(ctx);
@@ -90,6 +110,21 @@ export function registerActionCommands(ctx: AgentsCtx): () => void {
   const interactCmd: KeyCommand = { id: "agents.interact", title: S.cmdInteract, scope: "agents", keys: ["I"], focus: LIST_FOCUS, run: () => interact(ctx) };
   off.push(registerCommand(interactCmd));
   off.push(registerCommand({ id: "agents.clearContext", title: S.cmdClearContext, scope: "agents", keys: ["Ctrl+L"], run: () => clearContext(ctx) } satisfies KeyCommand));
+
+  const undoCmd: KeyCommand = { id: "agents.undoDelete", title: S.cmdUndoDelete, scope: "agents", keys: ["Ctrl+Z"], focus: LIST_FOCUS, run: () => undoDelete(ctx) };
+  off.push(registerCommand(undoCmd));
+  const refreshCmd: KeyCommand = {
+    id: "agents.refresh",
+    title: S.cmdRefresh,
+    scope: "agents",
+    keys: ["R"],
+    focus: LIST_FOCUS,
+    run: () => {
+      window.dispatchEvent(new Event(PROJECTS_CHANGED));
+      notify.notice(S.refreshed);
+    },
+  };
+  off.push(registerCommand(refreshCmd));
 
   const MANAGE = "\u0000manage";
   const pickAccount = async (): Promise<void> => {

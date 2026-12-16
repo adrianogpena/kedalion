@@ -1,3 +1,4 @@
+import { undoStack } from "./undo-stack";
 import type { TrashEntry } from "@kedalion/contract/agents";
 import { setting } from "../../../ui/src/core/config";
 import { ask, notify } from "../../../ui/src/core/services";
@@ -107,6 +108,7 @@ export function mountTrash(el: HTMLElement, ctx: AgentsCtx): () => void {
         notify.notice(restoreRefusal((r as { error: string }).error));
         return;
       }
+      undoStack.remove(r.id);
       notify.notice(S.trashRestored(r.title || e.title || e.id));
       ctx.open({ kind: "session", id: r.id });
     } catch (err) {

@@ -1,3 +1,4 @@
+import { undoStack } from "./undo-stack";
 import type { AgentSessionView, PrepareReply } from "@kedalion/contract/agents";
 import { ask, notify } from "../../../ui/src/core/services";
 import type { AgentsCtx } from "../ctx";
@@ -189,6 +190,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
     const r = await ctx.call("session.delete", { id: s.id });
     const skipped = r.skipped[0];
     if (skipped) return refuse(skipText(skipped.error));
+    undoStack.push(r.deleted);
     dropFromSelection([s.id]);
     return done(S.movedToTrash);
   }
@@ -373,6 +375,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       try {
         const r = await ctx.call("session.delete", { ids: eligible.map((s) => s.id) });
         n = r.deleted.length;
+        undoStack.push(r.deleted);
         k += r.skipped.length;
       } catch (e) {
         notify.errorBar(ERROR_KEY, errText(e));
