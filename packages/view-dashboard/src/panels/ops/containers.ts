@@ -106,7 +106,7 @@ export const containersRenderer: PanelRenderer = {
           "div",
           { class: "ops-main" },
           h("b", { class: "ops-title" }, c.name),
-          h("div", { class: "ops-meta" }, h("span", {}, c.image), c.ports ? h("span", { class: "ops-mono" }, c.ports) : false, h("span", {}, c.status)),
+          h("div", { class: "ops-meta" }, h("span", {}, c.state)),
         ),
         busy.has(c.name)
           ? h("span", { class: "nc-spin", "aria-label": S.ctrWorking })
