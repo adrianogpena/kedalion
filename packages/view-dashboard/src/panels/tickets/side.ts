@@ -158,6 +158,7 @@ export const sideRenderer: SideRenderer = {
 
     const overview = (box: HTMLElement, tk: Ticket): void => {
       const l = link();
+      const jiraUrl = data.jiraBaseUrl ? `${data.jiraBaseUrl.replace(/\/$/, "")}/browse/${tk.key}` : "";
       const dr = data.drift?.[tk.id];
       const jira = data.jira?.[tk.key.toUpperCase()];
       const sel = h("select", { class: "nc-input", "data-move": "", "aria-label": S.column }, ...data.statuses.map((c) => h("option", { value: c }, c)));
@@ -179,11 +180,11 @@ export const sideRenderer: SideRenderer = {
         h(
           "div",
           { class: "tk-side-sec" },
-          h("div", { class: "tk-chips" }, chip(columnOf(tk, data.statuses)), dr && !dr.muted && chip(S.driftFlag(dr.direction, dr.expected), "warn"), tk.reference && chip(`${referenceSetting().label} ${tk.reference}`)),
+          h("div", { class: "tk-chips" }, dr && !dr.muted && chip(S.driftFlag(dr.direction, dr.expected), "warn"), tk.reference && chip(`${referenceSetting().label} ${tk.reference}`)),
           h("b", {}, `${tk.key} ${tk.description}`.trim()),
           h("div", { class: "tk-pairs" }, pair(S.status, jira?.status ?? S.noJira), jira?.priority ? pair(S.priority, jira.priority) : "", jira?.assignee ? pair(S.assignee, jira.assignee) : "", pair(S.column, sel), pair(S.autoMoveSetting, auto)),
           h("div", { class: "tk-pair" }, h("span", { class: "tk-faint" }, S.description), tk.description || S.noDescription),
-          h("div", { class: "tk-chips" }, btn(S.edit, { "data-edit": "" }, () => editTicketDialog(tk, act, patch)), btn(S.remove, { "data-variant": "danger", "data-remove": "" }, () => removeDialog(tk, act, () => {
+          h("div", { class: "tk-chips" }, jiraUrl && btn(S.openInBrowser, { "data-open": "" }, () => globalThis.window?.open(jiraUrl, "_blank", "noopener")), btn(S.edit, { "data-edit": "" }, () => editTicketDialog(tk, act, patch)), btn(S.remove, { "data-variant": "danger", "data-remove": "" }, () => removeDialog(tk, act, () => {
             removed = true;
             ctx.close();
           }))),

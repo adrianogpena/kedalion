@@ -12,7 +12,7 @@ export const DASHBOARD_SETTINGS_DEFAULTS: DashboardSettings = {
     autoMoveColumns: { openPr: "In Review", readyToMerge: "", merged: "Done" },
     jiraStatusMap: {},
     referencePattern: "",
-    referenceLabel: "Ref",
+    referenceLabel: "PCR",
   },
   endpoints: {
     weatherGeocode: "https://geocoding-api.open-meteo.com/v1",

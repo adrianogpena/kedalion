@@ -31,8 +31,13 @@ export function addTicketDialog(act: Act, done: () => void): void {
 export function editTicketDialog(t: Ticket, act: Act, done: (reply: unknown) => void): void {
   const desc = input("e-d", { maxlength: "5000", value: t.description });
   const aliases = input("e-a", { value: t.aliases.join(", ") });
-  form(S.editTitle(t.key), S.save, [field("e-d", S.descriptionLabel, desc), field("e-a", S.aliasesLabel, aliases, S.aliasesHint)], async () => {
-    done(await act("update", { id: t.id, description: desc.value.trim().slice(0, 5000), aliases: parseAliases(aliases.value) }));
+  const { on: hasReference, label: referenceLabel } = referenceSetting();
+  const ref = input("e-r", { value: t.reference ?? "", placeholder: S.referencePlaceholder });
+  const fields = [field("e-d", S.descriptionLabel, desc)];
+  if (hasReference) fields.push(field("e-r", referenceLabel, ref));
+  fields.push(field("e-a", S.aliasesLabel, aliases, S.aliasesHint));
+  form(S.editTitle(t.key), S.save, fields, async () => {
+    done(await act("update", { id: t.id, description: desc.value.trim().slice(0, 5000), aliases: parseAliases(aliases.value), ...(hasReference ? { reference: ref.value.trim() } : {}) }));
   });
 }
 

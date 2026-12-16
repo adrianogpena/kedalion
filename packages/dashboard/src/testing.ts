@@ -11,7 +11,7 @@ export const TEST_SETTINGS: DashboardSettings = {
     autoMoveColumns: { openPr: "In Review", readyToMerge: "", merged: "Done" },
     jiraStatusMap: {},
     referencePattern: "",
-    referenceLabel: "Ref",
+    referenceLabel: "PCR",
   },
   endpoints: {
     weatherGeocode: "https://geo.test/v1",
