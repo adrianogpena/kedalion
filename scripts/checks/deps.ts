@@ -17,6 +17,7 @@ const allowed = [
   /^7z-wasm$/,
   /^dompurify$/,
   /^re2js$/,
+  /^@fontsource\/geist-mono$/,
   /^@kedalion\//,
 ];
 

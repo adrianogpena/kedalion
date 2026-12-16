@@ -96,7 +96,7 @@ test("dropping a card on a column calls move with that column", async () => {
 
 test("clicking a card opens the ticket side panel", () => {
   uiFake();
-  const { body, sides } = mountBoard(dataset());
+  const { body, sides } = mountBoard(dataset(), { layout: "board" });
   (body.querySelector('[data-ticket="t4"]') as HTMLElement).click();
   expect(sides[0]?.type).toBe("ticket");
   expect(sides[0]?.arg.id).toBe("t4");

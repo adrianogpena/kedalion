@@ -2,7 +2,7 @@
   "name": "kedalion",
   "private": true,
   "type": "module",
-  "version": "2.0.0-dev",
+  "version": "2.0.0",
   "workspaces": ["packages/*", "app"],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && bun scripts/check.ts",

@@ -18,7 +18,7 @@ describe("undoDelete", () => {
 
   test("restores the newest id, opens it and pops it", async () => {
     undoStack.push(["a", "b"]);
-    const h = harness([], { "trash.restore": (i: { id: string }) => ({ ok: true, id: i.id, title: "T" }) });
+    const h = harness([], { "trash.restore": (i: unknown) => ({ ok: true, id: (i as { id: string }).id, title: "T" }) });
     await undoDelete(h.ctx);
     expect(h.calls).toEqual([{ name: "trash.restore", input: { id: "b" } }]);
     expect(h.opened).toEqual([{ kind: "session", id: "b" }]);
