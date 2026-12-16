@@ -112,7 +112,7 @@ export function trackDialog(act: Act, done: () => void): void {
 export function clearColumnDialog(column: string, tickets: Ticket[], act: Act, done: () => void): void {
   form(S.clearColumnTitle(tickets.length, column), S.remove, [h("p", {}, S.clearColumnBody)], async () => {
     try {
-      for (const t of tickets) await act("remove", { id: t.id });
+      await act("remove-many", { ids: tickets.map((t) => t.id) });
     } finally {
       done();
     }

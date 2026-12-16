@@ -133,6 +133,23 @@ function fileKind(payload: unknown): "sql" | "rest" {
   return kind;
 }
 
+async function removeTicket(id: unknown, config: TicketsConfig, ctx: SourceCtx): Promise<void> {
+  const ticket = ticketIn(store(ctx).read(), id);
+  if (ticket.notes && SAFE_KEY.test(ticket.key)) {
+    const target = await targetOf(config, ctx, true);
+    if (target) {
+      const rel = fileRel(target, `${ticket.key}.md`);
+      if (!(await readText(target, rel, NOTE_TEXTS))) await writeText(target, rel, ticket.notes, undefined, NOTE_TEXTS);
+    }
+  }
+  store(ctx).update((board) => {
+    const at = board.tickets.findIndex((t) => t.id === ticket.id);
+    if (at < 0) return;
+    board.tickets.splice(at, 1);
+    for (const k of Object.keys(board.autoMoveMemory)) if (k.toUpperCase() === ticket.key.toUpperCase()) delete board.autoMoveMemory[k];
+  });
+}
+
 export function ticketActions(): Record<string, SourceAction> {
   const { pr, rc } = githubPrActions();
   const actions: Record<string, SourceAction> = {
@@ -188,21 +205,20 @@ export function ticketActions(): Record<string, SourceAction> {
       });
     },
     async remove(payload, config: TicketsConfig, ctx) {
-      const p = obj(payload);
-      const ticket = ticketIn(store(ctx).read(), p.id);
-      if (ticket.notes && SAFE_KEY.test(ticket.key)) {
-        const target = await targetOf(config, ctx, true);
-        if (target) {
-          const rel = fileRel(target, `${ticket.key}.md`);
-          if (!(await readText(target, rel, NOTE_TEXTS))) await writeText(target, rel, ticket.notes, undefined, NOTE_TEXTS);
+      await removeTicket(obj(payload).id, config, ctx);
+      return null;
+    },
+    async "remove-many"(payload, config: TicketsConfig, ctx) {
+      const ids = Array.isArray(obj(payload).ids) ? (obj(payload).ids as unknown[]) : [];
+      const failed: string[] = [];
+      for (const id of ids.slice(0, TICKET_LIMITS.tickets)) {
+        try {
+          await removeTicket(id, config, ctx);
+        } catch (e) {
+          failed.push(e instanceof Error ? e.message : String(e));
         }
       }
-      store(ctx).update((board) => {
-        const at = board.tickets.findIndex((t) => t.id === ticket.id);
-        if (at < 0) return;
-        board.tickets.splice(at, 1);
-        for (const k of Object.keys(board.autoMoveMemory)) if (k.toUpperCase() === ticket.key.toUpperCase()) delete board.autoMoveMemory[k];
-      });
+      if (failed.length) throw dashboardInvalid(failed[0]!);
       return null;
     },
     ignore(payload, config: TicketsConfig, ctx) {

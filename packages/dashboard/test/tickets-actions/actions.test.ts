@@ -186,7 +186,7 @@ describe("board actions", () => {
 
   test("every action of the spec exists", () => {
     const names = [
-      "add", "move", "update", "remove", "ignore", "unignore", "link-key", "link-pod", "set-auto-move", "set-auto-move-all", "set-jira-muted",
+      "add", "move", "update", "remove", "remove-many", "ignore", "unignore", "link-key", "link-pod", "set-auto-move", "set-auto-move-all", "set-jira-muted",
       "pr", "rc", "notes-get", "notes-set", "file-get", "file-set", "templates-get", "templates-set",
     ];
     expect(Object.keys(actions).sort()).toEqual(names.sort());

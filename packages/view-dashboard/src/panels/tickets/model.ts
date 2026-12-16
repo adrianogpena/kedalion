@@ -116,3 +116,25 @@ export function parseAliases(text: string): string[] {
 
 /** Chip tone of a PR, from its state alone, as the GitHub panels do: merged ok, closed neutral (""), open info. Only a failed check on an open PR overrides it. */
 export const prTone = (p: LinkPr): string => (p.state === "merged" ? "ok" : p.state === "closed" ? "" : p.checks.state === "failed" ? "crit" : "info");
+
+/** The server's `move` on the local copy, so the board shows it before the slow refetch (Jira, GitHub) answers. */
+export function moveLocal(data: TicketsData, id: string, status: string, index: number, now = Date.now()): void {
+  const all = sortedTickets(data.tickets);
+  const t = all.find((x) => x.id === id);
+  if (!t) return;
+  const rest = all.filter((x) => x.id !== id);
+  if (t.status !== status) t.movedAt = now;
+  t.status = status;
+  const inColumn = rest.filter((x) => x.status === status);
+  const before = inColumn[Math.max(0, Math.min(index, inColumn.length))];
+  const last = inColumn[inColumn.length - 1];
+  rest.splice(before ? rest.indexOf(before) : last ? rest.indexOf(last) + 1 : rest.length, 0, t);
+  rest.forEach((x, i) => {
+    x.order = i;
+  });
+  data.tickets = rest;
+}
+
+export function removeLocal(data: TicketsData, ids: readonly string[]): void {
+  data.tickets = data.tickets.filter((t) => !ids.includes(t.id));
+}

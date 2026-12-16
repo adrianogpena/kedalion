@@ -40,6 +40,8 @@ export interface TicketsDeps {
   prPool: typeof realPrPool;
   jiraSearchKeys: typeof realSearchKeys;
   jiraProjectKeys: typeof realProjectKeys;
+  /** How long a GitHub or Jira answer is reused; default 20 s. */
+  remoteCacheMs?: number;
 }
 
 const defaultDeps = (): TicketsDeps => ({ prPool: realPrPool, jiraSearchKeys: realSearchKeys, jiraProjectKeys: realProjectKeys });
@@ -89,7 +91,12 @@ function jiraEvents(key: string, prevSig: string | undefined, now: JiraIssue): {
   return fields.filter(([, before, after]) => before !== after).map(([heading, before, after, empty]) => ({ heading, line: `${key}: ${shown(before, empty)} -> ${shown(after, empty)}` }));
 }
 
+/** Remote answers are reused this long, so a refetch after a board action stays local; the 60 s poll still sees fresh data. */
+const REMOTE_CACHE_MS = 20_000;
+
 export function createTicketsSource(deps: TicketsDeps = defaultDeps()): DashboardSource<TicketsConfig, TicketsData> {
+  const cacheMs = deps.remoteCacheMs ?? REMOTE_CACHE_MS;
+  const remote = { prs: new Map<string, { at: number; value: TrackedPr[] }>(), jira: new Map<string, { at: number; value: { jira: Record<string, JiraIssue>; baseUrl: string } }>() };
   return {
     id: "tickets",
     fields: ticketFields(),
@@ -106,41 +113,54 @@ export function createTicketsSource(deps: TicketsDeps = defaultDeps()): Dashboar
       const readyLabel = labelsOf(config.readyLabel);
       const pattern = typeof config.ticketPattern === "string" ? config.ticketPattern : "";
 
-      let prError = false;
-      let prs: TrackedPr[] = [];
       const hasGithub = ctx.hasConnection("github");
-      if (hasGithub) {
+      const ticketKeys = board0.tickets.flatMap((t) => [t.key, ...t.aliases]);
+      const jiraKeys = board0.tickets.map((t) => t.key).filter((k) => KEY_RE.test(k));
+
+      const loadPrs = async (): Promise<{ prs: TrackedPr[]; prError: boolean }> => {
+        if (!hasGithub) return { prs: [], prError: false };
+        const cacheKey = JSON.stringify([ticketKeys, readyLabel]);
+        const hit = remote.prs.get(cacheKey);
+        if (hit && ctx.now() - hit.at < cacheMs) return { prs: hit.value, prError: false };
         try {
           const conn = await ctx.connection("github");
-          prs = await deps.prPool(ctx, conn, board0.tickets.flatMap((t) => [t.key, ...t.aliases]), { readyLabel });
+          const prs = await deps.prPool(ctx, conn, ticketKeys, { readyLabel });
+          remote.prs.clear();
+          remote.prs.set(cacheKey, { at: ctx.now(), value: prs });
+          return { prs, prError: false };
         } catch (err) {
           if (err instanceof Error && err.name === "AbortError") throw err;
           if (ctx.signal.aborted) throw err;
-          prError = true;
-          prs = [];
           const wait = holdOf(err);
           if (wait !== undefined) ctx.hold(wait);
+          return { prs: [], prError: true };
         }
-      }
+      };
 
-      const jira: Record<string, JiraIssue> = {};
-      let jiraBaseUrl = "";
-      let jiraOk = false;
-      if (ctx.hasConnection("jira")) {
+      const loadJira = async (): Promise<{ jira: Record<string, JiraIssue>; baseUrl: string; ok: boolean }> => {
+        if (!ctx.hasConnection("jira")) return { jira: {}, baseUrl: "", ok: false };
+        const cacheKey = JSON.stringify(jiraKeys);
+        const hit = remote.jira.get(cacheKey);
+        if (hit && ctx.now() - hit.at < cacheMs) return { ...hit.value, ok: jiraKeys.length > 0 };
+        let baseUrl = "";
         try {
           const conn = await ctx.connection("jira");
-          jiraBaseUrl = conn.baseUrl.trim().replace(/\/+$/, "");
-          const keys = board0.tickets.map((t) => t.key).filter((k) => KEY_RE.test(k));
-          const raw = keys.length ? await deps.jiraSearchKeys(ctx, conn, keys, JIRA_FIELDS) : [];
-          for (const r of raw) jira[String(r.key).toUpperCase()] = mapJiraIssue(r, jiraBaseUrl);
-          jiraOk = keys.length > 0;
+          baseUrl = conn.baseUrl.trim().replace(/\/+$/, "");
+          const raw = jiraKeys.length ? await deps.jiraSearchKeys(ctx, conn, jiraKeys, JIRA_FIELDS) : [];
+          const jira: Record<string, JiraIssue> = {};
+          for (const r of raw) jira[String(r.key).toUpperCase()] = mapJiraIssue(r, baseUrl);
+          remote.jira.clear();
+          remote.jira.set(cacheKey, { at: ctx.now(), value: { jira, baseUrl } });
+          return { jira, baseUrl, ok: jiraKeys.length > 0 };
         } catch (err) {
           if (ctx.signal.aborted) throw err;
-          for (const k of Object.keys(jira)) delete jira[k];
           const wait = holdOf(err);
           if (wait !== undefined) ctx.hold(wait);
+          return { jira: {}, baseUrl, ok: false };
         }
-      }
+      };
+
+      const [{ prs, prError }, { jira, baseUrl: jiraBaseUrl, ok: jiraOk }] = await Promise.all([loadPrs(), loadJira()]);
 
       if (jiraOk) {
         const withJira = board0.tickets.filter((t) => jira[t.key.toUpperCase()]);

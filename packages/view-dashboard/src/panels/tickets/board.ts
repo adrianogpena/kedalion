@@ -3,7 +3,7 @@ import type { MenuItem, PanelCtx, PanelRenderer } from "../../types";
 import type { PodSideArg } from "../ops/pod-side";
 import { aliasDialog, addTicketDialog, clearColumnDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
 import { btn, chip, clear, fold, h, iconChip, loadFolds, saveFold } from "./dom";
-import { byColumn, columnOf, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
+import { byColumn, columnOf, EMPTY_LINK, moveLocal, recentlyAutoMoved, removeLocal, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
 
 type Layout = "board" | "list" | "progress" | "lanes" | "compact" | "columns";
 
@@ -35,7 +35,11 @@ export const panelRenderer: PanelRenderer = {
       if (data) ctx.openSide("ticket", { id: t.id, data } satisfies TicketArg);
     };
     const move = (id: string, status: string, index: number): void => {
-      void act("move", { id, status, index }).then(refresh).catch(() => {});
+      if (data) {
+        moveLocal(data, id, status, index);
+        render();
+      }
+      void act("move", { id, status, index }).then(refresh, refresh);
     };
 
     const card = (t: Ticket, compact = false): HTMLElement => {
@@ -139,7 +143,11 @@ export const panelRenderer: PanelRenderer = {
         head?.addEventListener("click", toggle);
         let top: HTMLElement | undefined = head;
         if (head && isOpen && col === last && list.length) {
-          const clear = btn("", { "data-variant": "quiet", "data-icon": "", "data-clear": col, title: S.clearColumn(col), "aria-label": S.clearColumn(col) }, () => clearColumnDialog(col, list, act, refresh));
+          const clear = btn("", { "data-variant": "quiet", "data-icon": "", "data-clear": col, title: S.clearColumn(col), "aria-label": S.clearColumn(col) }, () => clearColumnDialog(col, list, act, () => {
+            if (data) removeLocal(data, list.map((t) => t.id));
+            render();
+            refresh();
+          }));
           clear.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-trash"/></svg>';
           top = h("div", { class: "tk-col-top" }, head, clear);
         }

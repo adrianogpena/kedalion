@@ -184,6 +184,7 @@ export const routeIds = [
   "dashboard.tickets.rc",
   "dashboard.tickets.refresh",
   "dashboard.tickets.remove",
+  "dashboard.tickets.remove-many",
   "dashboard.tickets.set-auto-move",
   "dashboard.tickets.set-auto-move-all",
   "dashboard.tickets.set-jira-muted",

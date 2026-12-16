@@ -58,7 +58,7 @@ function setup(o: { github?: boolean; jira?: boolean; tickets?: Ticket[]; pods?:
 const podsData = (...names: string[]) => [{ key: "k", data: { clusters: [], pods: names.map((name) => ({ context: "c", namespace: "n", name, healthy: true })) } }];
 
 function deps(over: Partial<TicketsDeps> = {}): TicketsDeps {
-  return { prPool: async () => [], jiraSearchKeys: async () => [], jiraProjectKeys: async () => [], ...over };
+  return { prPool: async () => [], jiraSearchKeys: async () => [], jiraProjectKeys: async () => [], remoteCacheMs: 0, ...over };
 }
 
 const run = (source: ReturnType<typeof createTicketsSource>, ctx: TestSourceCtx, config = {}) => source.fetch!({ ticketPattern: "[A-Z][A-Z0-9]+-\\d+", autoMove: true, readyLabel: [], notify: true, ...config }, ctx);
