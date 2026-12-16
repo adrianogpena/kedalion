@@ -33,6 +33,16 @@ const snap = (): UsageSnapshot => ({
 });
 
 describe("ingestSpool", () => {
+  test("the newest reported context window size per model is stored", () => {
+    const s = setup();
+    const rec = (ts: number, size: number) => JSON.stringify({ account: ".claude", claude_session_id: "s1", ts, seq: String(ts), model: { id: "claude-x", display_name: "X" }, context_window: { used_percentage: 10, context_window_size: size } });
+    writeFileSync(join(s.dir, "spool-1.ingesting"), `${rec(2000, 400000)}\n${rec(1000, 1000000)}\n`);
+    const r = ingestSpool(s.db, s.home, 3000);
+    expect(r.latest[0]?.contextWindow).toBe(400000);
+    expect(s.db.all("SELECT model, size FROM model_window")).toEqual([{ model: "claude-x", size: 400000 }]);
+    s.done();
+  });
+
   test("a leftover .ingesting file is ingested once and deleted; limit samples written on change", () => {
     const s = setup();
     copyFileSync(fixture, join(s.dir, "spool-1796900999000.ingesting"));

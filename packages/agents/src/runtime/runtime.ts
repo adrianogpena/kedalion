@@ -19,6 +19,7 @@ import { CLAUDE_LAUNCHER_KIND, createClaudeLauncher, createPendingLaunches } fro
 import { CLAUDE_NOT_FOUND, createLaunchPreparer } from "../launch/prepare";
 import { agentsSettings, resolveThresholds } from "../routes/settings";
 import { agentsTopics } from "../routes/topics";
+import { MODEL_WINDOW_DDL } from "../state/migration";
 import { createLaunchStore } from "../state/launches";
 import { createLifecycle } from "../state/lifecycle";
 import { scanPidFiles, type PidDeps } from "../state/pid-files";
@@ -339,6 +340,14 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
 
   // usage
   const costOf: CostOf = (model, t) => cost(model, t, dayOf(now()));
+
+  const windows = new Map<string, number>();
+  const loadWindows = (): void => {
+    db.exec(MODEL_WINDOW_DDL);
+    for (const r of db.all<{ model: string; size: number }>("SELECT model, size FROM model_window")) windows.set(r.model, r.size);
+  };
+  loadWindows();
+  const windowOf = (model: string): number | undefined => windows.get(model);
   let usageTimer: unknown;
   const usageSnapshot = (): UsageSnapshot => {
     const c = settings();
@@ -525,6 +534,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         screenErrors,
         latest,
         accountLatest,
+        windowOf,
         facts,
         projects: agentsProjects.list(),
         tracker,
@@ -620,6 +630,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         return;
       case "statusline":
         for (const x of msg.latest) latest.set(x.claudeSessionId, x);
+        loadWindows();
         scheduleUsage();
         void refresh("statusline");
         return;
@@ -667,7 +678,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     for (const [id, m] of lastMeta) {
       if (!m.path || subscribers(topicName(traceTopic, id)) === 0) continue;
       try {
-        const { steps, cwd } = traceCache.get(m.path, { costOf });
+        const { steps, cwd } = traceCache.get(m.path, { costOf, windowOf });
         const stamp = `${steps.length}:${m.path}`;
         if (tracePushed.get(id) === stamp) continue;
         tracePushed.set(id, stamp);
@@ -870,7 +881,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
       const path = row ? lastMeta.get(row.id)?.path : null;
       if (row && path && row.external) {
         tailer = createTailer(path, {
-          parser: () => createTraceParser({ costOf }),
+          parser: () => createTraceParser({ costOf, windowOf }),
           onSteps: (events) => publish("agents.tail", { sessionId: row.id, events }),
         });
       }
@@ -952,9 +963,9 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     trace: (i) => {
       const meta = lastMeta.get(String(i.sessionId));
       if (!meta?.path) return unknownSession;
-      const { steps, cwd } = traceCache.get(meta.path, { costOf });
+      const { steps, cwd } = traceCache.get(meta.path, { costOf, windowOf });
       const row = rowOf(i.sessionId);
-      const subagents = subagentsOf(meta.path, { sessionRunning: row?.status === "running" || row?.status === "needs-you", costOf });
+      const subagents = subagentsOf(meta.path, { sessionRunning: row?.status === "running" || row?.status === "needs-you", costOf, windowOf });
       return { steps, ...(cwd ? { cwd } : {}), ...(subagents.length ? { subagents } : {}) };
     },
     "trace.agent": (i) => {
@@ -962,7 +973,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
       if (!meta?.path) return unknownSession;
       const file = subagentFile(meta.path, String(i.agentId), i.runId);
       if (!file) return { steps: [] };
-      const { steps, cwd } = readTraceFull(file, { costOf });
+      const { steps, cwd } = readTraceFull(file, { costOf, windowOf });
       return { steps, ...(cwd ? { cwd } : {}) };
     },
     "trace.shot": (i) => {
@@ -980,7 +991,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     "trace.files": async (i) => {
       const meta = lastMeta.get(String(i.sessionId));
       if (!meta?.path) return unknownSession;
-      const { steps, cwd } = traceCache.get(meta.path, { costOf });
+      const { steps, cwd } = traceCache.get(meta.path, { costOf, windowOf });
       return fileStatus(steps, cwd ?? rowOf(i.sessionId)?.cwd ?? undefined, {
         git: (opts.git ?? getGit()) as unknown as { status(o: { cwd: string }): Promise<{ files: { path: string; index: string; worktree: string; group: string }[] }> },
       });

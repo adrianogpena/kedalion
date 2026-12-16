@@ -20,6 +20,7 @@ interface StoredRow {
   size: number;
   mtime: number;
   tokens: string | null;
+  model: string | null;
 }
 
 type StoredTally = Tally & { size: number };
@@ -69,7 +70,7 @@ export async function runScan(
   opts: { accounts: { id: string; dir: string }[]; projects: { path: string }[]; quick: boolean; limit?: number; keep?: ReadonlySet<string>; now(): number },
 ): Promise<ScanResult> {
   const stored = new Map<string, StoredRow>();
-  for (const r of db.all<StoredRow>("SELECT id, account, path, size, mtime, tokens FROM session")) stored.set(`${r.account}\0${r.id}`, r);
+  for (const r of db.all<StoredRow>("SELECT id, account, path, size, mtime, tokens, model FROM session")) stored.set(`${r.account}\0${r.id}`, r);
   const accountIds = new Set(opts.accounts.map((a) => a.id));
 
   const work: { file: TranscriptFile; account: string; prev: StoredRow | undefined }[] = [];
@@ -81,7 +82,8 @@ export async function runScan(
       listed.add(key);
       const prev = stored.get(key);
       const changed = !prev || prev.size !== file.size || prev.mtime !== file.mtime || prev.path !== file.path;
-      const needsTally = !opts.quick && readTally(prev?.tokens ?? null)?.size !== file.size;
+      const prevT = readTally(prev?.tokens ?? null);
+      const needsTally = !opts.quick && (prevT?.size !== file.size || (prev?.model == null && prevT?.lastContext !== undefined && prevT.model === undefined));
       if (changed || needsTally) work.push({ file, account: acc.id, prev });
     }
   }
@@ -103,12 +105,14 @@ export async function runScan(
       let tokens: string | null = prev?.tokens ?? null;
       let offset = 0;
       let ledger: LedgerRecord[] | undefined;
-      const prevTally = readTally(prev?.tokens ?? null);
+      let prevTally = readTally(prev?.tokens ?? null);
+      if (prevTally && prev?.model == null && prevTally.lastContext !== undefined && prevTally.model === undefined) prevTally = null;
       if (prevTally) offset = prevTally.offset;
       if (!opts.quick) {
         try {
           const t = updateTally(file.path, file.size, prevTally);
           offset = t.offset;
+          info.model ??= t.model ?? null;
           tokens = JSON.stringify({ ...t, size: file.size });
           ledger = ledgerRecordsOf(file.path, info.cwd ?? "");
           for (const sub of subagentFiles(file.path)) ledger.push(...ledgerRecordsOf(sub, info.cwd ?? ""));

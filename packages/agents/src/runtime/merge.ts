@@ -32,6 +32,8 @@ export interface MergeInput {
   /** Latest statusline record by Claude session id. */
   latest: ReadonlyMap<string, Latest>;
   accountLatest(account: string): Latest | undefined;
+  /** Context window size of a model id as the statusline last reported it. */
+  windowOf?(model: string): number | undefined;
   /** Tail facts posted by the Worker, by session id. */
   facts: ReadonlyMap<string, { agentsPending: boolean }>;
   projects: readonly { key: string; name: string }[];
@@ -127,7 +129,7 @@ export function mergeSessions(input: MergeInput): Merged {
     const account = row?.account ?? launch?.account ?? entry?.account ?? stale?.account ?? "";
     const startup = latest?.startupContextPercent ?? (row ? null : (input.accountLatest(account)?.startupContextPercent ?? null));
     const model = latest?.model ?? row?.model ?? null;
-    const contextPercent = latest?.contextPercent ?? (row?.lastContext ? contextPercentOf(row.model, row.lastContext) : null);
+    const contextPercent = latest?.contextPercent ?? (row?.lastContext ? contextPercentOf(row.model, row.lastContext, row.model ? input.windowOf?.(row.model) : undefined) : null);
     const title = row?.title ?? su?.snapshot?.title ?? null;
     const firstPrompt = row?.firstPrompt ?? su?.snapshot?.firstPrompt ?? null;
     const shown = title ?? (firstPrompt ? collapse(firstPrompt, 80) : "");

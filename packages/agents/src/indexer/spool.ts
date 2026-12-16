@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync } from "n
 import { join } from "node:path";
 import type { Db } from "@kedalion/core";
 import type { Latest } from "../types";
+import { MODEL_WINDOW_DDL } from "../state/migration";
 
 export interface SpoolResult {
   latest: Latest[];
@@ -26,6 +27,8 @@ interface Rec {
   effort: string | null;
   version: string | null;
   context: number | null;
+  modelId: string | null;
+  window: number | null;
   limits: { window: "5h" | "7d"; percent: number; resetsAt: number | null }[];
   email: string | null;
 }
@@ -80,6 +83,8 @@ function parseRecord(line: string): Rec | null {
     effort: str(o.effort),
     version: str(o.version),
     context: isObj(cw) && isNum(cw.used_percentage) ? cw.used_percentage : null,
+    modelId: isObj(m) ? str(m.id) : null,
+    window: isObj(cw) && isNum(cw.context_window_size) && cw.context_window_size > 0 ? Math.round(cw.context_window_size) : null,
     limits,
     email: str(o.email),
   };
@@ -145,6 +150,16 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
     });
   }
 
+  if (records.some((r) => r.modelId && r.window)) db.exec(MODEL_WINDOW_DDL);
+  for (const r of records) {
+    if (r.modelId && r.window) {
+      db.run(
+        "INSERT INTO model_window (model, size, ts) VALUES (?, ?, ?) ON CONFLICT(model) DO UPDATE SET size = excluded.size, ts = excluded.ts WHERE excluded.ts >= model_window.ts",
+        [r.modelId, r.window, r.ts],
+      );
+    }
+  }
+
   const latest = new Map<string, Latest>();
   const maps = new Map<string, { launchId: string; sessionId: string; account: string }>();
   for (const r of records) {
@@ -157,6 +172,7 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
       effort: r.effort,
       version: r.version,
       contextPercent: r.context,
+      contextWindow: r.window,
       startupContextPercent: startupPercent.get(key) ?? null,
       ts: r.ts,
     });

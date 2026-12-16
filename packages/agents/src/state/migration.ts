@@ -2,6 +2,9 @@ import type { Db, Migration } from "@kedalion/core";
 import { TIMESHEET_SLOT_DDL } from "@kedalion/contract/timesheet";
 
 /** Every table of agents.md § Tables (column types and keys of its Types line). */
+/** Context window size the statusline last reported per model id; the newest reading wins. Created on use (`IF NOT EXISTS`), not by a migration, so a database at any version gets it. */
+export const MODEL_WINDOW_DDL = `CREATE TABLE IF NOT EXISTS model_window (model TEXT PRIMARY KEY, size INTEGER NOT NULL, ts INTEGER NOT NULL)`;
+
 export const AGENTS_TABLES_DDL: string[] = [
   `CREATE TABLE IF NOT EXISTS session_user (
     session_id TEXT PRIMARY KEY, archived INTEGER NULL, seen INTEGER NULL, pinned TEXT NULL, name TEXT NULL,

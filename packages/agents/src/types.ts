@@ -116,6 +116,8 @@ export interface Latest {
   effort: string | null;
   version: string | null;
   contextPercent: number | null;
+  /** Context window size of the model as the statusline reported it. */
+  contextWindow: number | null;
   startupContextPercent: number | null;
   ts: number;
 }

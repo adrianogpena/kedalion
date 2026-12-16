@@ -160,24 +160,29 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     row.style.setProperty("--d", String(r.depth));
     if (checked) row.setAttribute("data-checked", "");
     row.append(mk("span", "nc-tree-chev", { "aria-hidden": "true" }));
+    if (r.external) {
+      const link = markSpan("link", S.externalMark);
+      link.classList.add("ag-lead");
+      row.append(link);
+    }
     row.append(statusMark(statusKey(s), statusLabel(s)));
     row.append(mk("span", `nc-tree-name${r.name === S.newSession ? " ag-new" : ""}`, {}, r.name));
+    let ctxNum: HTMLElement | undefined;
     const pct = s.contextPercent;
-    if (s.status === "running" && typeof pct === "number") {
+    if (typeof pct === "number" && s.status !== "stopped" && s.status !== "exited") {
       const warn = setting<number | undefined>("usage.context.warn") ?? 20;
       const crit = setting<number | undefined>("usage.context.crit") ?? 50;
-      const bar = mk("span", "ag-ctxbar", { role: "img", "aria-label": fillTip(S.contextTitle, { n: Math.round(pct) }), title: fillTip(S.contextTitle, { n: Math.round(pct) }) });
-      bar.style.setProperty("--p", String(Math.max(0, Math.min(100, pct))));
-      if (pct >= crit) bar.setAttribute("data-tone", "crit");
-      else if (pct >= warn) bar.setAttribute("data-tone", "warn");
-      bar.append(mk("i"));
-      row.append(bar);
+      const shown = Math.round(Math.max(0, Math.min(100, pct)));
+      const num = mk("span", "ag-ctxnum", { title: fillTip(S.contextTitle, { n: shown }) }, `${shown}%`);
+      if (pct >= crit) num.setAttribute("data-tone", "crit");
+      else if (pct >= warn) num.setAttribute("data-tone", "warn");
+      ctxNum = num;
     }
-    if (r.external) row.append(markSpan("link", S.externalMark));
     if (r.hanging) row.append(markSpan("alert", S.hangingMark));
     if (r.pin) row.append(markSpan("pin", r.pin === "top" ? S.pinTop : S.pinBottom));
     if (r.owner) row.append(mk("small", "nc-tree-end", {}, r.owner));
     if (checked) row.append(icon("check"));
+    if (ctxNum) row.append(ctxNum);
     return row;
   };
 
@@ -185,6 +190,19 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     const m = mk("span", "nc-tree-mark", { title });
     m.append(icon(name));
     return m;
+  };
+
+  const frozen = new Map<string, string>();
+  /** Manual mode freezes positions, as in 1.x: record what each expanded project shows (the server prepends only missing ids). */
+  const freezeShown = (): void => {
+    const shown = new Map<string, string[]>();
+    for (const r of rows) if (r.kind === "session" && r.id) shown.set(r.projectKey, [...(shown.get(r.projectKey) ?? []), r.id]);
+    for (const [key, ids] of shown) {
+      const sig = ids.join("\n");
+      if (frozen.get(key) === sig) continue;
+      frozen.set(key, sig);
+      void ctx.store.patchTree({ op: "freeze", node: key, ids }).catch(() => undefined);
+    }
   };
 
   const render = (): void => {
@@ -228,6 +246,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       visible: filter?.ids ?? null,
       snippets: filter?.snippets,
     });
+    if (tree.sort === "manual" && !filter) freezeShown();
 
     const active = document.activeElement as HTMLElement | null;
     const focusKey = active && box.contains(active) ? active.closest<HTMLElement>(".nc-tree-row")?.dataset.key : undefined;

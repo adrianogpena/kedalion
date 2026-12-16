@@ -9,6 +9,8 @@ export interface Tally {
   seen: Record<string, number>;
   /** Input + cache tokens of the last non-sidechain assistant turn. */
   lastContext?: number;
+  /** Model of the last non-sidechain assistant turn; the head/tail scan misses it when the file's ends hold no assistant turn. */
+  model?: string;
 }
 
 const CHUNK = 1024 * 1024;
@@ -49,7 +51,11 @@ export function updateTally(file: string, size: number, prev: Tally | null): Tal
           t.tokens += total - (t.seen[id] ?? 0);
           t.seen[id] = total;
         } else t.tokens += total;
-        if (e.isSidechain !== true) t.lastContext = input + cc + cr;
+        if (e.isSidechain !== true) {
+          t.lastContext = input + cc + cr;
+          const m = e.message?.model;
+          if (typeof m === "string" && m && m !== "<synthetic>") t.model = m;
+        }
       }
       t.offset += nl + 1;
       rest = buf.subarray(nl + 1);

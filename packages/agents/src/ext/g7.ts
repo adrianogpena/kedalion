@@ -69,7 +69,7 @@ export function subagentFile(sessionFile: string, agentId: string, runId?: strin
 }
 
 export interface TraceCache {
-  get(path: string, opts?: { costOf?: CostOf }): { steps: TraceStep[]; cwd?: string };
+  get(path: string, opts?: { costOf?: CostOf; windowOf?: (model: string) => number | undefined }): { steps: TraceStep[]; cwd?: string };
 }
 
 export function createTraceCache(maxBytes: number = TRACE_CACHE_BYTES): TraceCache {

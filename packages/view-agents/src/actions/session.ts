@@ -234,7 +234,11 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       if (!c.ok) return silent();
     }
     const res = afterPrepare(r);
-    if (res.ok && res.prepared) await ctx.store.patchTree({ op: "newSession", project: project.node, id: res.prepared.sessionId });
+    if (res.ok && res.prepared) {
+      const shown = ctx.store.tree.get()?.sessionOrder[project.key] ?? [];
+      if (shown.length) await ctx.store.patchTree({ op: "freeze", node: project.key, ids: shown });
+      await ctx.store.patchTree({ op: "newSession", project: project.node, id: res.prepared.sessionId });
+    }
     return res;
   }
 

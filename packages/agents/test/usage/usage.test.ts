@@ -282,7 +282,7 @@ describe("buildUsage", () => {
     msg(db, { ts: NOW - 2 * HOUR, output: 100, model: "mystery-model", session: "s4" });
     db.run("INSERT INTO session (id, account, path, cache_state) VALUES ('c1', 'a', 'p', ?)", [JSON.stringify({ state: "warm" })]);
     const latest = new Map<string, Latest>([
-      ["c1", { account: "a", claudeSessionId: "c1", model: "m", effort: "high", version: "2", contextPercent: 12, startupContextPercent: 5, ts: NOW - 5000 }],
+      ["c1", { account: "a", claudeSessionId: "c1", model: "m", effort: "high", version: "2", contextPercent: 12, contextWindow: null, startupContextPercent: 5, ts: NOW - 5000 }],
     ]);
     const s = snap({ calibrations: [{ account: "a", effectiveFrom: "2026-12-10", factor: 2 }], budgets: [] });
     const u = buildUsage(db, { snap: s, latest, now: NOW, projectKeys: ["C:/work/app"] });
