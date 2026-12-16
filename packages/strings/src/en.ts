@@ -3146,13 +3146,14 @@ export const explorerSettingsStrings = {
     cursorStyle: "Shape of the cursor.",
     cursorBlink: "Blink rate 1200 ms; 0 when off.",
     fontSize: "Pixels (8-32).",
-    syntaxTheme: "Colours of code in editors, viewers and diffs. Light and dark variants follow the app theme.",
+    syntaxTheme: "Colours of code in editors, viewers and diffs. Light and dark variants follow the app theme. Nocturne Tinted Atmosphere also tints the whole app.",
   },
   optionLabels: {
     sortOrder: { default: "Folders first", mixed: "Mixed", filesFirst: "Files first", type: "By type", modified: "By date modified" },
     autoSave: { off: "Off", afterDelay: "After a delay", onFocusChange: "On focus change" },
     syntaxTheme: {
       nocturne: "Nocturne",
+      "nocturne-tinted": "Nocturne Tinted Atmosphere",
       monokai: "Monokai",
       "monokai-dimmed": "Monokai Dimmed",
       "monokai-pro": "Monokai Pro",

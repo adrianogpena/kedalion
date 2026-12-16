@@ -10,7 +10,7 @@
   color-scheme:dark;
   /* ---------- depth steps (dusk, the default dark) ---------- */
   --l0:.17;--l1:.205;--l2:.24;--l3:.275;--l4:.31;
-  --fg-l:.94;--muted-l:.77;--faint-l:.67;
+  --fg-l:.94;--muted-l:.77;--faint-l:.734;
   /* ---------- neutral and moon knobs ---------- */
   --n-hue:260;--n-c:.012;            /* neutral greys: cool by default; Night shift sets 60 / .02 */
   --moon-hue:260;--moon-c:0;         /* primary fill: pure moonlight; a brand may tint it up to .06 */
@@ -29,7 +29,7 @@
   --rim:light-dark(transparent,oklch(1 0 0 / .045));      /* top inner highlight on raised surfaces, dark only */
   --fg:light-dark(oklch(.22 .012 var(--n-hue)),oklch(var(--fg-l) var(--n-c) var(--n-hue)));
   --fg-muted:light-dark(oklch(.42 .012 var(--n-hue)),oklch(var(--muted-l) var(--n-c) var(--n-hue)));
-  --fg-faint:light-dark(oklch(.50 .012 var(--n-hue)),oklch(var(--faint-l) var(--n-c) var(--n-hue)));
+  --fg-faint:light-dark(oklch(.496 .012 var(--n-hue)),oklch(var(--faint-l) var(--n-c) var(--n-hue)));
   --veil-hover:light-dark(oklch(.2 .02 var(--n-hue) / .05),oklch(1 0 0 / .05));
   --veil-press:light-dark(oklch(.2 .02 var(--n-hue) / .09),oklch(1 0 0 / .09));
   --veil-select:light-dark(oklch(.2 .02 var(--n-hue) / .08),oklch(1 0 0 / .10));
@@ -40,25 +40,25 @@
   --on-moon:light-dark(oklch(.98 .005 var(--moon-hue)),oklch(.18 .01 var(--moon-hue)));
   --focus:light-dark(oklch(.45 .18 250),oklch(.86 .09 230));   /* the ring: the only blue in the chrome */
 
-  /* ---------- state tones (text-safe on s0..s3 at every depth, see Colour system) ---------- */
-  --ok:light-dark(oklch(.50 .13 155),oklch(.80 .14 155));
-  --warn:light-dark(oklch(.52 .13 70),oklch(.85 .14 85));
-  --crit:light-dark(oklch(.52 .18 25),oklch(.76 .16 25));
-  --info:light-dark(oklch(.50 .13 245),oklch(.79 .11 240));
+  /* ---------- state tones: light-dark(Paper, Dusk); Ink and Slate have their own in Themes and depths ---------- */
+  --ok:light-dark(oklch(.493 .073 166),oklch(.894 .17 166));
+  --warn:light-dark(oklch(.34 .076 66.3),oklch(.857 .175 88.7));
+  --crit:light-dark(oklch(.523 .19 33),oklch(.753 .149 17));
+  --info:light-dark(oklch(.355 .109 254.6),oklch(.772 .119 246.8));
   --idle:var(--fg-faint);
   --ok-soft:color-mix(in oklch,var(--ok) 14%,var(--s1));
   --warn-soft:color-mix(in oklch,var(--warn) 14%,var(--s1));
   --crit-soft:color-mix(in oklch,var(--crit) 16%,var(--s1));
   --info-soft:color-mix(in oklch,var(--info) 14%,var(--s1));
   --idle-soft:color-mix(in oklch,var(--fg) 7%,var(--s1));
-  --glow-crit:light-dark(transparent,oklch(.76 .16 25 / .35));  /* dark only: a critical thing may softly emit */
+  --glow-crit:light-dark(transparent,color-mix(in oklch,var(--crit) 35%,transparent));  /* dark only: a critical thing may softly emit */
 
-  /* ---------- data colours: categorical, equal lightness in dark ---------- */
-  --d1:light-dark(oklch(.55 .12 240),oklch(.78 .10 240));
-  --d2:light-dark(oklch(.55 .12 300),oklch(.78 .10 300));
-  --d3:light-dark(oklch(.55 .12 180),oklch(.78 .10 180));
-  --d4:light-dark(oklch(.58 .12 80), oklch(.80 .10 80));
-  --d5:light-dark(oklch(.55 .12 20), oklch(.78 .10 20));
+  /* ---------- data colours: as far apart as 4.5:1 allows, also with red-green colour blindness ---------- */
+  --d1:light-dark(oklch(.495 .148 268.6),oklch(.826 .12 221.1));
+  --d2:light-dark(oklch(.34 .141 300.5),oklch(.746 .129 284.7));
+  --d3:light-dark(oklch(.377 .064 198),oklch(.744 .144 153.2));
+  --d4:light-dark(oklch(.492 .106 107),oklch(.754 .15 75.6));
+  --d5:light-dark(oklch(.385 .131 36),oklch(.826 .099 4.2));
   --d6:light-dark(oklch(.55 .04 260),oklch(.75 .03 260));
   --heat-0:var(--sunk);--heat-1:color-mix(in oklch,var(--fg) 18%,var(--sunk));
   --heat-2:color-mix(in oklch,var(--fg) 38%,var(--sunk));--heat-3:color-mix(in oklch,var(--fg) 62%,var(--sunk));
@@ -66,8 +66,8 @@
 
   /* ---------- code and logs ---------- */
   --code-bg:var(--sunk);--code-fg:var(--fg);
-  --mark-bg:light-dark(oklch(.92 .12 95),oklch(.85 .14 85 / .28));--mark-fg:var(--fg);
-  --selection:light-dark(oklch(.45 .18 250 / .18),oklch(.86 .09 230 / .28));
+  --mark-bg:light-dark(oklch(.92 .12 95),oklch(.85 .14 85 / .27));--mark-fg:var(--fg);
+  --selection:light-dark(oklch(.45 .128 250 / .1),oklch(.86 .09 230 / .26));
 
   /* ---------- elevation: dark lifts by lightness + rim (Paper by shadow, see the block below) ---------- */
   --lift-1:inset 0 1px 0 var(--rim);
@@ -122,13 +122,56 @@
 /* ---- entries/foundations/themes-and-depths.md (css block 1) ---- */
 @layer nc.tokens{
 :root[data-theme="ink"]{   /* OLED: true black ground, panels float on it */
-  --l0:0;--l1:.16;--l2:.20;--l3:.24;--l4:.28;--fg-l:.90;--muted-l:.76;--faint-l:.66}
+  --l0:0;--l1:.16;--l2:.20;--l3:.24;--l4:.28;--fg-l:.9;--muted-l:.76;--faint-l:.7;
+  --ok:oklch(.887 .183 166);--warn:oklch(.847 .173 86.5);--crit:oklch(.721 .168 17);--info:oklch(.739 .111 251.2);
+  --d1:oklch(.796 .13 227.2);--d2:oklch(.712 .15 291.4);--d3:oklch(.83 .146 147.7);--d4:oklch(.716 .141 94.9);--d5:oklch(.727 .085 8.6);
+  --selection:oklch(.86 .09 230 / .25);--mark-bg:oklch(.85 .14 85 / .26);}
 :root[data-theme="dusk"]{  /* default: deep blue-grey */
-  --l0:.17;--l1:.205;--l2:.24;--l3:.275;--l4:.31;--fg-l:.94;--muted-l:.77;--faint-l:.67}
+  --l0:.17;--l1:.205;--l2:.24;--l3:.275;--l4:.31;--fg-l:.94;--muted-l:.77;--faint-l:.734}
 :root[data-theme="slate"]{ /* soft dark for a bright room or long reading */
-  --l0:.25;--l1:.285;--l2:.32;--l3:.355;--l4:.39;--fg-l:.97;--muted-l:.82;--faint-l:.73}
+  --l0:.25;--l1:.285;--l2:.32;--l3:.355;--l4:.39;--fg-l:.97;--muted-l:.875;--faint-l:.816;
+  --ok:oklch(.919 .156 142.7);--warn:oklch(.82 .168 92.4);--crit:oklch(.828 .096 17);--info:oklch(.851 .083 234.3);
+  --d1:oklch(.817 .09 263.9);--d2:oklch(.905 .084 325.2);--d3:oklch(.804 .148 146);--d4:oklch(.912 .139 107);--d5:oklch(.863 .074 37.2);
+  --selection:oklch(.86 .09 230 / .28);--mark-bg:oklch(.85 .14 85 / .28);}
 :root[data-theme="paper"]{color-scheme:light}
 :root[data-theme="auto"]{color-scheme:light dark}   /* the UA picks; light-dark() follows */
+/* Tinted atmosphere: the second palette of the family. Each theme gets its own light (Ink violet, Dusk deep blue,
+   Slate steel-teal, Paper cream) and the tones lean towards it. data-palette="tinted" on <html>; none = Nocturne. */
+:root[data-palette="tinted"]{
+  --fg-l:.922;--muted-l:.81;--faint-l:.73;
+  --bg:light-dark(oklch(.975 .011 85),oklch(var(--l0) var(--n-c) var(--n-hue)));
+  --s1:light-dark(oklch(.994 .006 85),oklch(var(--l1) var(--n-c) var(--n-hue)));
+  --s2:light-dark(oklch(.965 .014 85),oklch(var(--l2) var(--n-c) var(--n-hue)));
+  --s3:light-dark(oklch(.998 .002 85),oklch(var(--l3) var(--n-c) var(--n-hue)));
+  --s4:light-dark(oklch(.94 .017 85),oklch(var(--l4) var(--n-c) var(--n-hue)));
+  --sunk:light-dark(oklch(.95 .014 85),oklch(calc(var(--l0) - .03) var(--n-c) var(--n-hue)));
+  --fg:light-dark(oklch(.246 .02 85),oklch(var(--fg-l) min(var(--n-c),.02) var(--n-hue)));
+  --fg-muted:light-dark(oklch(.4 .02 85),oklch(var(--muted-l) min(var(--n-c),.02) var(--n-hue)));
+  --fg-faint:light-dark(oklch(.482 .02 85),oklch(var(--faint-l) min(var(--n-c),.02) var(--n-hue)));
+  --ok:light-dark(oklch(.471 .127 150.8),oklch(.781 .14 160));
+  --warn:light-dark(oklch(.494 .107 70.9),oklch(.8 .14 80));
+  --crit:light-dark(oklch(.499 .18 28.6),oklch(.81 .107 20));
+  --info:light-dark(oklch(.482 .11 240),oklch(.794 .11 241.5));
+  --d1:light-dark(oklch(.463 .087 224),oklch(.793 .1 244.5));
+  --d2:light-dark(oklch(.484 .12 316),oklch(.807 .1 293.7));
+  --d3:light-dark(oklch(.458 .098 164),oklch(.785 .1 195.3));
+  --d4:light-dark(oklch(.476 .098 80.9),oklch(.804 .1 64));
+  --d5:light-dark(oklch(.481 .12 31.7),oklch(.811 .1 4));
+  --selection:light-dark(oklch(.45 .128 250 / .13),oklch(.86 .09 230 / .25));
+  --mark-bg:light-dark(oklch(.92 .12 95),oklch(.85 .14 85 / .26));}
+:root[data-palette="tinted"][data-theme="ink"]{
+  --fg-l:.917;--muted-l:.806;--faint-l:.726;
+  --ok:oklch(.776 .14 160);--warn:oklch(.797 .14 80);--crit:oklch(.806 .11 20);--info:oklch(.791 .11 242.4);
+  --d1:oklch(.792 .1 247.2);--d2:oklch(.803 .1 296.4);--d3:oklch(.781 .1 196);--d4:oklch(.799 .1 64);--d5:oklch(.807 .1 4);
+  --selection:oklch(.86 .09 230 / .28);--mark-bg:oklch(.85 .14 85 / .28);}
+:root[data-palette="tinted"][data-theme="slate"]{
+  --fg-l:.935;--muted-l:.871;--faint-l:.812;
+  --ok:oklch(.796 .14 159.2);--warn:oklch(.815 .14 90);--crit:oklch(.826 .097 20);--info:oklch(.81 .107 239.1);
+  --d1:oklch(.81 .1 237.3);--d2:oklch(.821 .094 286.5);--d3:oklch(.8 .1 188.1);--d4:oklch(.813 .1 96);--d5:oklch(.827 .1 4);
+  --selection:oklch(.86 .09 230 / .28);--mark-bg:oklch(.85 .14 85 / .28);}
+:root[data-palette="tinted"]:not([data-nightshift]){--n-hue:265;--n-c:.03}   /* Night shift keeps its own warm greys */
+:root[data-palette="tinted"][data-theme="ink"]:not([data-nightshift]){--n-hue:280;--n-c:.012}
+:root[data-palette="tinted"][data-theme="slate"]:not([data-nightshift]){--n-hue:225;--n-c:.022}
 :root[data-nightshift]{--n-hue:60;--n-c:.02;--focus:light-dark(oklch(.45 .14 60),oklch(.86 .09 75))}
 @media (prefers-contrast:more){:root{--fg-l:.98;--muted-l:.86;--faint-l:.78;
   --line:light-dark(oklch(.2 .02 var(--n-hue) / .4),oklch(1 0 0 / .3))}}

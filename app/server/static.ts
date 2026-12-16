@@ -27,6 +27,8 @@ export interface Appearance {
   nightShift?: unknown;
   menuLabels?: unknown;
   reduceMotion?: unknown;
+  /** `editor.syntaxTheme`: the Nocturne family re-colours the whole app. */
+  syntaxTheme?: unknown;
 }
 
 export interface StaticOptions {
@@ -56,12 +58,13 @@ export function csp(port: number): string {
 const notFound = (text = "Not found") =>
   new Response(text, { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" } });
 
-/** The theme before first paint: depth and density as attributes of `<html>` and a `color-scheme` style. */
+/** The theme before first paint: depth, palette and density as attributes of `<html>` and a `color-scheme` style. */
 export function themeIndex(html: string, appearance: Appearance | undefined): string {
   const depth = typeof appearance?.depth === "string" && DEPTHS.has(appearance.depth) ? appearance.depth : "auto";
   const density = typeof appearance?.density === "string" && DENSITIES.has(appearance.density) ? appearance.density : "cozy";
   const scheme = depth === "auto" ? "light dark" : depth === "paper" ? "light" : "dark";
   let attrs = ` data-theme="${depth}"`;
+  if (appearance?.syntaxTheme === "nocturne-tinted") attrs += ` data-palette="tinted"`;
   if (density !== "cozy") attrs += ` data-density="${density}"`;
   if (appearance?.nightShift === true) attrs += ` data-nightshift=""`;
   if (appearance?.reduceMotion === "on") attrs += ` data-motion="reduce"`;

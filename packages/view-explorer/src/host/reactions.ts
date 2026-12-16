@@ -28,11 +28,14 @@ export function autoReveal(state: Pick<ExplorerState, "deps" | "workspace">, rev
   });
 }
 
-/** Sets `data-syntax` on the document from `editor.syntaxTheme`; the colours are CSS variables, so open editors follow at once. Returns the cleanup. */
+/**
+ * Sets `data-syntax` on the document from `editor.syntaxTheme`; the colours are CSS variables, so open editors follow at once.
+ * The Nocturne family sets none: its tokens apply, and the shell picks the palette (`mountAppearance`). Returns the cleanup.
+ */
 export function syntaxTheme(state: Pick<ExplorerState, "deps">, root: HTMLElement): () => void {
   const off = effect(() => {
     const id = state.deps.setting<string | undefined>("editor.syntaxTheme") ?? "nocturne";
-    if (id === "nocturne") root.removeAttribute("data-syntax");
+    if (id === "nocturne" || id === "nocturne-tinted") root.removeAttribute("data-syntax");
     else root.setAttribute("data-syntax", id);
   });
   return () => {

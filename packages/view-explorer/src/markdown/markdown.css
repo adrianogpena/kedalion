@@ -11,19 +11,19 @@
 .ex-prose a{color:var(--info)}
 .ex-prose strong{color:var(--moon)}
 .ex-prose h1{padding-block-end:var(--sp-2);border-block-end:1px solid var(--line)}
-.ex-prose h2{color:var(--warn)}
-.ex-prose h3{color:var(--syn-key)}
-.ex-prose :is(h4,h5,h6){color:var(--syn-meta)}
-.ex-prose blockquote{margin-inline:0;padding-inline:var(--sp-3);border-inline-start:3px solid var(--syn-meta);color:var(--fg-muted)}
-.ex-prose li::marker{color:var(--syn-kw)}
+.ex-prose h2{padding-block-end:var(--sp-1);border-block-end:1px solid var(--line-strong)}
+.ex-prose h3{padding-inline-start:var(--sp-2);border-inline-start:3px solid var(--syn-keyword,var(--d2))}
+.ex-prose :is(h4,h5,h6){color:var(--fg-muted)}
+.ex-prose blockquote{margin-inline:0;padding-inline:var(--sp-3);border-inline-start:3px solid var(--line-strong);color:var(--fg-muted)}
+.ex-prose li::marker{color:var(--fg-muted)}
 .ex-prose hr{border:0;border-block-start:1px solid var(--line-strong)}
 .ex-prose img{max-inline-size:100%}
 .ex-prose pre{overflow:auto;padding:var(--sp-3);background:var(--sunk);font-family:var(--font-mono)}
 .ex-prose :not(pre) > code{color:var(--ok)}
 .ex-prose table{border-collapse:collapse;margin-block:var(--sp-3)}
 .ex-prose :is(th,td){padding:var(--sp-1) var(--sp-3);border:1px solid var(--line);text-align:start}
-.ex-prose th{color:var(--warn)}
+.ex-prose th{background:var(--s2)}
 .ex-prose .md-frontmatter{font-size:var(--t-sm)}
-.ex-prose .md-frontmatter th{color:var(--fg-muted);font-family:var(--font-mono);font-weight:normal}
+.ex-prose .md-frontmatter th{background:none;color:var(--fg-muted);font-family:var(--font-mono);font-weight:normal}
 .ex-prose .md-img-blocked{padding:0 var(--sp-2);border:1px dashed var(--line-strong);color:var(--fg-muted);font-size:var(--t-sm)}
 .ex-prose .md-mermaid-error-message{color:var(--crit)}

@@ -253,8 +253,9 @@ describe("appearance", () => {
   test("config changes apply live to <html>", async () => {
     addView("a");
     await start();
-    config.set({ appearance: { depth: "paper", density: "compact", nightShift: true, reduceMotion: "on", menuLabels: true } });
+    config.set({ appearance: { depth: "paper", density: "compact", nightShift: true, reduceMotion: "on", menuLabels: true }, editor: { syntaxTheme: "nocturne-tinted" } });
     const h = document.documentElement;
+    expect(h.getAttribute("data-palette")).toBe("tinted");
     expect(h.getAttribute("data-theme")).toBe("paper");
     expect(h.getAttribute("data-density")).toBe("compact");
     expect(h.hasAttribute("data-nightshift")).toBe(true);
@@ -262,6 +263,7 @@ describe("appearance", () => {
     expect(h.hasAttribute("data-rail")).toBe(false);
     config.set({ appearance: { depth: "ink" } });
     expect(h.getAttribute("data-theme")).toBe("ink");
+    expect(h.hasAttribute("data-palette")).toBe(false);
     expect(h.hasAttribute("data-density")).toBe(false);
     expect(h.getAttribute("data-rail")).toBe("mini");
   });

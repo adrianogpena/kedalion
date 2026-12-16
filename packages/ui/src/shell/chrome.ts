@@ -134,7 +134,7 @@ export function mountConnection(root: HTMLElement): () => void {
 
 const DEPTHS = new Set(["ink", "dusk", "slate", "paper"]);
 
-/** Applies `appearance.*` to `<html>`; runs now and on every config change. */
+/** Applies `appearance.*` and the Nocturne palette of `editor.syntaxTheme` to `<html>`; runs now and on every config change. */
 export function mountAppearance(): () => void {
   const root = document.documentElement;
   return effect(() => {
@@ -146,6 +146,8 @@ export function mountAppearance(): () => void {
     };
     const depth = get<string>("depth", "auto");
     root.setAttribute("data-theme", DEPTHS.has(depth) ? depth : "auto");
+    if (setting<unknown>("editor.syntaxTheme") === "nocturne-tinted") root.setAttribute("data-palette", "tinted");
+    else root.removeAttribute("data-palette");
     const density = get<string>("density", "cozy");
     if (density === "cozy") root.removeAttribute("data-density");
     else root.setAttribute("data-density", density);

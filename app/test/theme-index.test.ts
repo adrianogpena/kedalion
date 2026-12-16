@@ -10,10 +10,12 @@ describe("themeIndex", () => {
     expect(out).not.toContain("data-density");
     expect(out).not.toContain("data-nightshift");
     expect(out).not.toContain("data-motion");
+    expect(out).not.toContain("data-palette");
   });
 
   test("emits Nocturne attributes from the appearance settings", () => {
-    const out = themeIndex(HTML, { depth: "ink", density: "compact", nightShift: true, reduceMotion: "on", menuLabels: true });
+    const out = themeIndex(HTML, { depth: "ink", density: "compact", nightShift: true, reduceMotion: "on", menuLabels: true, syntaxTheme: "nocturne-tinted" });
+    expect(out).toContain('data-palette="tinted"');
     expect(out).toContain('data-theme="ink"');
     expect(out).toContain('data-density="compact"');
     expect(out).toContain('data-nightshift=""');

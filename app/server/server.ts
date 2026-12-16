@@ -96,7 +96,7 @@ export function createAppServer(app: App): AppServer {
     static: createStatic({
       dir: join(app.opts.root, "app", "web", "dist"),
       port: () => app.port(),
-      appearance: () => asRecord(app.config.get().appearance),
+      appearance: () => ({ ...asRecord(app.config.get().appearance), syntaxTheme: asRecord(app.config.get().editor).syntaxTheme }),
     }),
     ...(app.flags.dev === undefined ? {} : { dev: app.flags.dev }),
     log: { error: (m) => log.error(m) },
