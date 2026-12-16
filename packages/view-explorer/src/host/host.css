@@ -12,7 +12,11 @@
 
 /* Syntax themes: `editor.syntaxTheme` sets data-syntax on the document; editor/src/theme.ts reads these variables.
    Nocturne sets none, so its own tokens apply. light-dark(paper, dark). Monokai variants: dark palettes of VS Code's
-   built-in Monokai and Monokai Dimmed and of the Monokai Pro filters; on paper they use the Monokai Pro Light palette. */
+   built-in Monokai and Monokai Dimmed and of the Monokai Pro filters; on paper they use the Monokai Pro Light palette.
+   Dracula variants: dracula is the official Dracula palette (draculatheme.com/spec, dracula/dracula-theme README) and
+   dracula-soft is that palette desaturated by 20 as dracula/visual-studio-code scripts/generate.js does (orange is
+   not touched there; not used by the mapping); both use the official Alucard palette on paper. Numbers and constants
+   are purple as in the VS Code theme source (dracula.yml), not orange as the spec text says. */
 :root[data-syntax="monokai"] {
   --syn-keyword: light-dark(#e14775, #f92672);
   --syn-operator: light-dark(#e14775, #f92672);
@@ -102,6 +106,42 @@
   --syn-heading: light-dark(#269d69, #bad761);
   --syn-invalid: light-dark(#d62c2c, #f44747);
   --syn-punctuation: light-dark(#29242a, #eaf2f1);
+}
+:root[data-syntax="dracula"] {
+  --syn-keyword: light-dark(#a3144d, #ff79c6);
+  --syn-operator: light-dark(#a3144d, #ff79c6);
+  --syn-tag: light-dark(#a3144d, #ff79c6);
+  --syn-attribute: light-dark(#14710a, #50fa7b);
+  --syn-function: light-dark(#14710a, #50fa7b);
+  --syn-type: light-dark(#036a96, #8be9fd);
+  --syn-class: light-dark(#036a96, #8be9fd);
+  --syn-builtin: light-dark(#036a96, #8be9fd);
+  --syn-property: light-dark(#1f1f1f, #f8f8f2);
+  --syn-string: light-dark(#846e15, #f1fa8c);
+  --syn-number: light-dark(#644ac9, #bd93f9);
+  --syn-atom: light-dark(#644ac9, #bd93f9);
+  --syn-comment: light-dark(#6c664b, #6272a4);
+  --syn-heading: light-dark(#644ac9, #bd93f9);
+  --syn-invalid: light-dark(#cb3a2a, #ff5555);
+  --syn-punctuation: light-dark(#1f1f1f, #f8f8f2);
+}
+:root[data-syntax="dracula-soft"] {
+  --syn-keyword: light-dark(#a3144d, #f286c4);
+  --syn-operator: light-dark(#a3144d, #f286c4);
+  --syn-tag: light-dark(#a3144d, #f286c4);
+  --syn-attribute: light-dark(#14710a, #62e884);
+  --syn-function: light-dark(#14710a, #62e884);
+  --syn-type: light-dark(#036a96, #97e1f1);
+  --syn-class: light-dark(#036a96, #97e1f1);
+  --syn-builtin: light-dark(#036a96, #97e1f1);
+  --syn-property: light-dark(#1f1f1f, #f6f6f4);
+  --syn-string: light-dark(#846e15, #e7ee98);
+  --syn-number: light-dark(#644ac9, #bf9eee);
+  --syn-atom: light-dark(#644ac9, #bf9eee);
+  --syn-comment: light-dark(#6c664b, #7b7f8b);
+  --syn-heading: light-dark(#644ac9, #bf9eee);
+  --syn-invalid: light-dark(#cb3a2a, #ee6666);
+  --syn-punctuation: light-dark(#1f1f1f, #f6f6f4);
 }
 :root[data-syntax="classic"] {
   --syn-keyword: light-dark(#0000ff, #569cd6);

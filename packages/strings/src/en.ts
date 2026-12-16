@@ -3159,6 +3159,8 @@ export const explorerSettingsStrings = {
       "monokai-pro": "Monokai Pro",
       "monokai-machine": "Monokai Pro Machine",
       "monokai-octagon": "Monokai Pro Octagon",
+      dracula: "Dracula",
+      "dracula-soft": "Dracula Soft",
       classic: "Classic (Dark+)",
       solarized: "Solarized",
     },
