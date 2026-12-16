@@ -109,6 +109,16 @@ export function trackDialog(act: Act, done: () => void): void {
   ref.focus();
 }
 
+export function clearColumnDialog(column: string, tickets: Ticket[], act: Act, done: () => void): void {
+  form(S.clearColumnTitle(tickets.length, column), S.remove, [h("p", {}, S.clearColumnBody)], async () => {
+    try {
+      for (const t of tickets) await act("remove", { id: t.id });
+    } finally {
+      done();
+    }
+  }, true);
+}
+
 export function removeDialog(t: Ticket, act: Act, done: () => void): void {
   form(S.removeTitle(t.key), S.remove, [h("p", {}, S.removeBody)], async () => {
     await act("remove", { id: t.id });

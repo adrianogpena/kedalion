@@ -215,7 +215,7 @@ describe("settings", () => {
 
   test("defaults", () => {
     const s = readDashboardSettings({});
-    expect(s.tickets.columns).toEqual(["Open", "In Progress", "In Review", "Done"]);
+    expect(s.tickets.columns).toEqual(["Open", "In Progress", "In Review", "In Test", "Ready to Merge", "Done"]);
     expect(s.tickets.autoMoveColumns).toEqual({ openPr: "In Review", readyToMerge: "", merged: "Done" });
     expect(s.endpoints.fxDaily).toBe("https://api.frankfurter.app");
     expect(s.spellcheck.server).toBe("");
@@ -229,7 +229,7 @@ describe("settings", () => {
     expect(r.success).toBe(true);
     if (r.success) {
       const d = (r.data as Record<string, any>).dashboard;
-      expect(d.tickets.columns).toEqual(["Open", "In Progress", "In Review", "Done"]);
+      expect(d.tickets.columns).toEqual(["Open", "In Progress", "In Review", "In Test", "Ready to Merge", "Done"]);
       expect(d.tickets.autoMoveColumns.merged).toBe("Done");
       expect(d.endpoints.fxLive).toBe("https://api.twelvedata.com");
     }
@@ -262,7 +262,7 @@ describe("settings", () => {
     expect(s.endpoints.fxDaily).toBe("https://fx.example");
     expect(s.endpoints.fxLive).toBe("https://api.twelvedata.com");
     expect(s.endpoints.weatherGeocode).toBe("https://geocoding-api.open-meteo.com/v1");
-    expect(s.tickets.columns).toEqual(["Open", "In Progress", "In Review", "Done"]);
+    expect(s.tickets.columns).toEqual(["Open", "In Progress", "In Review", "In Test", "Ready to Merge", "Done"]);
     expect(s.tickets.referencePattern).toBe("");
     expect(s.tickets.referenceLabel).toBe("Change");
     expect(s.tickets.jiraStatusMap).toEqual({ Done: "Done" });

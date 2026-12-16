@@ -8,7 +8,7 @@ import { validRegex } from "./config";
 export const DASHBOARD_SETTINGS_DEFAULTS: DashboardSettings = {
   github: { botLogin: "", rcMarker: "", keepApprovalsRepos: [], policyCheckPattern: "" },
   tickets: {
-    columns: ["Open", "In Progress", "In Review", "Done"],
+    columns: ["Open", "In Progress", "In Review", "In Test", "Ready to Merge", "Done"],
     autoMoveColumns: { openPr: "In Review", readyToMerge: "", merged: "Done" },
     jiraStatusMap: {},
     referencePattern: "",

@@ -106,7 +106,7 @@ export function jiraDrift(
 /** Config fields of the `tickets` kind (L147). */
 export function ticketFields(): PanelField[] {
   return [
-    { key: "layout", type: "enum", default: "board", values: ["board", "list", "progress", "lanes", "compact"] },
+    { key: "layout", type: "enum", default: "columns", values: ["columns", "board", "list", "progress", "lanes", "compact"] },
     ticketPatternField(),
     { key: "autoMove", type: "boolean", default: true },
     { key: "readyLabel", type: "labels", default: [] },

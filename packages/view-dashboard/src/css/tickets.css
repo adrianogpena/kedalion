@@ -1,4 +1,4 @@
-.tk-body { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.tk-body { display: flex; flex-direction: column; min-height: 0; flex: 1; height: 100%; box-sizing: border-box; }
 .tk-scroll { min-height: 0; overflow: auto; flex: 1; }
 .tk-bar { display: flex; padding: var(--sp-1) var(--sp-2); }
 .tk-end { margin-inline-start: auto; }
@@ -16,6 +16,20 @@
 .nc-tcard-chips .nc-icon { width: 11px; height: 11px; }
 .nc-tcard header .tk-end { display: inline-flex; }
 .nc-board-unl .tk-fold { border-top: 0; }
+.tk-body > .nc-board-unl { flex: none; max-height: 40%; overflow: auto; }
+.nc-board.tk-cols { display: flex; align-items: stretch; gap: var(--sp-2); padding: var(--sp-2); }
+.nc-board.tk-cols { height: auto; min-height: 100%; box-sizing: border-box; overflow: visible; }
+.tk-cols > .nc-board-col { flex: 1 1 0; min-width: 150px; gap: var(--sp-1); padding: var(--sp-1); min-height: 0; }
+.tk-cols .nc-tcard { gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); }
+.tk-cols .nc-tcard > p { -webkit-line-clamp: 1; font-size: var(--t-xs); }
+.tk-col-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-1) var(--sp-2); border: 0; background: none; font: inherit; font-size: var(--t-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-muted); cursor: pointer; }
+.tk-col-top { display: flex; align-items: center; }
+.tk-col-top .tk-col-head { flex: 1; width: auto; min-width: 0; padding-inline-end: var(--sp-1); }
+.tk-col-top .nc-btn { flex: none; width: 18px; min-width: 0; height: 18px; min-height: 0; padding: 0; opacity: 0.45; }
+.tk-col-top .nc-btn .nc-icon { width: 11px; height: 11px; }
+.tk-col-top .nc-btn:hover, .tk-col-top .nc-btn:focus-visible { opacity: 1; }
+.tk-cols > .tk-col-rail { flex: 0 0 32px; min-width: 0; padding: 0; }
+.tk-col-rail .tk-col-head { flex-direction: row; justify-content: flex-start; flex: 1; height: auto; min-height: 0; writing-mode: vertical-rl; padding: var(--sp-2) 0; }
 .tk-prog { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-3); cursor: pointer; }
 .tk-lane { padding: var(--sp-1) var(--sp-3); }
 .tk-unl-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; }

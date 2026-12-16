@@ -1,13 +1,13 @@
 import { dashboardTicketsStrings as S } from "@kedalion/strings";
 import type { MenuItem, PanelCtx, PanelRenderer } from "../../types";
 import type { PodSideArg } from "../ops/pod-side";
-import { aliasDialog, addTicketDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
-import { btn, chip, clear, fold, h, iconChip, loadFolds } from "./dom";
+import { aliasDialog, addTicketDialog, clearColumnDialog, ignoredDialog, referenceSetting, trackDialog } from "./dialogs";
+import { btn, chip, clear, fold, h, iconChip, loadFolds, saveFold } from "./dom";
 import { byColumn, columnOf, EMPTY_LINK, recentlyAutoMoved, sortedTickets, prTone, type Link, type Ticket, type TicketArg, type TicketsData } from "./model";
 
-type Layout = "board" | "list" | "progress" | "lanes" | "compact";
+type Layout = "board" | "list" | "progress" | "lanes" | "compact" | "columns";
 
-const LAYOUTS: readonly string[] = ["board", "list", "progress", "lanes", "compact"];
+const LAYOUTS: readonly string[] = ["board", "list", "progress", "lanes", "compact", "columns"];
 
 const linkOf =(d: TicketsData, t: Ticket): Link => d.links?.[t.id] ?? EMPTY_LINK;
 
@@ -28,7 +28,7 @@ export const panelRenderer: PanelRenderer = {
     let data: TicketsData | undefined;
     let folds: Record<string, boolean> = {};
     let dragId = "";
-    const layout = (): Layout => (LAYOUTS.includes(String(ctx.config.layout)) ? (ctx.config.layout as Layout) : "board");
+    const layout = (): Layout => (LAYOUTS.includes(String(ctx.config.layout)) ? (ctx.config.layout as Layout) : "columns");
     const refresh = (): void => void ctx.refresh().catch(() => {});
     const act = (a: string, p?: unknown, s?: string): Promise<unknown> => ctx.act(a, p, s);
     const open = (t: Ticket): void => {
@@ -121,11 +121,34 @@ export const panelRenderer: PanelRenderer = {
       return n;
     };
 
-    const boardView = (d: TicketsData): HTMLElement => {
+    const boardView = (d: TicketsData, foldable = false): HTMLElement => {
       const groups = byColumn(d);
-      const root = h("div", { class: "nc-board" });
+      const root = h("div", { class: foldable ? "nc-board tk-cols" : "nc-board" });
+      const last = [...groups.keys()].pop();
       for (const [col, list] of groups) {
-        const sec = h("section", { class: "nc-board-col", "data-col": col }, h("h4", { class: "nc-label" }, h("span", {}, col), h("span", { class: "nc-board-n" }, String(list.length))), ...list.map((t) => card(t)));
+        const id = `col:${col}`;
+        const isOpen = !foldable || (folds[id] ?? col !== last);
+        const toggle = (): void => {
+          folds[id] = !isOpen;
+          void saveFold(id, !isOpen);
+          render();
+        };
+        const label = h("span", {}, col);
+        const count = h("span", { class: "nc-board-n" }, String(list.length));
+        const head = foldable ? h("button", { type: "button", class: "tk-col-head", title: isOpen ? S.collapseColumn(col) : S.expandColumn(col) }, label, count) : undefined;
+        head?.addEventListener("click", toggle);
+        let top: HTMLElement | undefined = head;
+        if (head && isOpen && col === last && list.length) {
+          const clear = btn("", { "data-variant": "quiet", "data-icon": "", "data-clear": col, title: S.clearColumn(col), "aria-label": S.clearColumn(col) }, () => clearColumnDialog(col, list, act, refresh));
+          clear.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-trash"/></svg>';
+          top = h("div", { class: "tk-col-top" }, head, clear);
+        }
+        const sec = h(
+          "section",
+          { class: foldable && !isOpen ? "nc-board-col tk-col-rail" : "nc-board-col", "data-col": col },
+          top ?? h("h4", { class: "nc-label" }, label, count),
+          ...(isOpen ? list.map((t) => card(t)) : []),
+        );
         sec.addEventListener("dragover", (e) => {
           if (!dragId) return;
           e.preventDefault();
@@ -218,11 +241,11 @@ export const panelRenderer: PanelRenderer = {
       if (!d.tickets.length) scroll.append(h("div", { class: "tk-hint" }, h("b", {}, S.empty), h("span", { class: "tk-faint" }, S.emptyHint)));
       else {
         const l = layout();
-        scroll.append(l === "board" ? boardView(d) : l === "list" || l === "compact" ? rowView(d, l === "compact") : l === "progress" ? progressView(d) : lanesView(d));
+        scroll.append(l === "board" || l === "columns" ? boardView(d, l === "columns") : l === "list" || l === "compact" ? rowView(d, l === "compact") : l === "progress" ? progressView(d) : lanesView(d));
       }
-      const unl = unlinkedView(d);
-      if (unl) scroll.append(unl);
       body.append(scroll);
+      const unl = unlinkedView(d);
+      if (unl) body.append(unl);
     };
 
     void loadFolds().then((f) => {
