@@ -18,6 +18,15 @@
 .fd-chip[data-t="warn"] { color: var(--warn); }
 
 .fd-wnow { display: flex; align-items: center; gap: var(--sp-3); }
+.fd-today { justify-items: center; text-align: center; gap: var(--sp-1); padding-block: var(--sp-4); }
+.fd-today-main { display: flex; align-items: center; gap: var(--sp-3); }
+.fd-today-main .nc-icon { width: 48px; height: 48px; color: var(--info); }
+.fd-huge { font-size: 48px; line-height: 1; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; color: var(--info); }
+.fd-today-text { font-size: var(--t-lg, 1.1em); }
+.fd-compact .fd-tile { min-width: 40px; padding: var(--sp-1) var(--sp-2); gap: 0; }
+.fd-compact .fd-tile small { font-size: 10px; }
+.fd-compact .fd-tile b { font-size: var(--t-xs); }
+.fd-compact .fd-tile .nc-icon { width: 14px; height: 14px; }
 .fd-hours { display: flex; gap: var(--sp-2); overflow: auto; }
 .fd-tilegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: var(--sp-2); padding: 0; }
 .fd-tile { display: grid; justify-items: center; gap: 2px; padding: var(--sp-2) var(--sp-3); text-align: center; min-width: 56px; background: var(--s2); border-radius: var(--r-2); }

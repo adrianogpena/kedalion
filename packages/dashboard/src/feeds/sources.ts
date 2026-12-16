@@ -19,7 +19,7 @@ const WEATHER_KIND_FIELDS: readonly PanelField[] = [
   UNITS,
   { key: "show", type: "list", default: ["now", "daily"], values: ["now", "hourly", "daily"] },
   DAYS,
-  { key: "layout", type: "enum", default: "full", values: ["full", "current", "forecastRow", "forecastColumn"] },
+  { key: "layout", type: "enum", default: "today", values: ["today", "full", "current", "forecastRow", "forecastColumn"] },
 ];
 
 interface Place {

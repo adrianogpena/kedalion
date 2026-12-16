@@ -78,10 +78,10 @@ function nowBlock(w: WeatherData): HTMLElement | null {
   );
 }
 
-function hourlyBlock(w: WeatherData): HTMLElement {
+function hourlyBlock(w: WeatherData, compact = false): HTMLElement {
   return h(
     "div",
-    { class: "fd-sec" },
+    { class: compact ? "fd-sec fd-compact" : "fd-sec" },
     h("h4", {}, S.weatherNext12),
     h("div", { class: "fd-hours" }, ...w.hourly.slice(0, 12).map((x) => h("span", { class: "fd-tile" }, h("small", {}, `${x.time.slice(11, 13)}:00`), glyph(x.code), h("b", {}, deg(x.temp, w.units))))),
   );
@@ -92,8 +92,22 @@ const weekday = (date: string): string => {
   return Number.isNaN(d.getTime()) ? date : (S.weekdays[d.getDay()] ?? date);
 };
 
-function dailyBlock(w: WeatherData, days: number, column: boolean): HTMLElement {
-  const list = w.daily.slice(0, days);
+function todayBlock(w: WeatherData): HTMLElement | null {
+  const n = w.now;
+  if (!n) return null;
+  const t = w.daily[0];
+  return h(
+    "div",
+    { class: "fd-sec fd-today" },
+    h("small", { class: "fd-faint" }, w.place),
+    h("div", { class: "fd-today-main" }, glyph(n.code, n.isDay), h("span", { class: "fd-huge" }, deg(n.temp, w.units))),
+    h("div", { class: "fd-today-text" }, wmoText(n.code)),
+    h("small", { class: "fd-faint" }, [t ? `${deg(t.max, w.units)} / ${deg(t.min, w.units)}` : "", S.weatherFeels(deg(n.feels, w.units)), S.weatherHumidity(n.humidity), S.weatherWind(n.wind, w.units === "imperial")].filter(Boolean).join(" · ")),
+  );
+}
+
+function dailyBlock(w: WeatherData, days: number, column: boolean, from = 0): HTMLElement {
+  const list = w.daily.slice(from, from + days);
   if (column) {
     return h(
       "div",
@@ -116,11 +130,13 @@ export function renderWeather(cfg: PanelConfig, data: unknown): HTMLElement {
   const root = h("div", { class: "fd-weather" });
   if (!isWeather(data)) return root;
   if (!data.found) return hint(S.weatherNotFound, S.weatherNotFoundHint(location));
-  const layout = cfgStr(cfg, "layout", "full");
+  const layout = cfgStr(cfg, "layout", "today");
   const days = Math.max(1, Math.min(7, cfgNum(cfg, "days", 5)));
   const show = cfgList(cfg, "show");
   const parts: (HTMLElement | null)[] =
-    layout === "current"
+    layout === "today"
+      ? [todayBlock(data), hourlyBlock(data, true), dailyBlock(data, 4, true, 1)]
+      : layout === "current"
       ? [nowBlock(data)]
       : layout === "forecastRow" || layout === "forecastColumn"
         ? [dailyBlock(data, days, layout === "forecastColumn")]
