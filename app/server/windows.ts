@@ -18,6 +18,8 @@ export const CRASH_REOPEN_MAX = 3;
 export const CRASH_WINDOW_MS = 60_000;
 export const CRASH_TEXT = "The window keeps failing and was closed.";
 const FLUSH_ASK_MS = 2000;
+/** Per-window wait for its close event during shutdown; a window that never reports it must not block the exit. */
+export const CLOSE_ALL_MS = 1500;
 const VIEW_RE = /^[\w.-]+$/;
 
 export interface WindowTimers {
@@ -314,22 +316,35 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
     },
     async closeAll() {
       closingAll = true;
-      const all = [...entries.values()];
-      for (const e of all) {
-        if (e.closed) continue;
-        savePlacement(e);
-        e.quiet = true;
-        e.cancelPoll?.();
-        await new Promise<void>((resolve) => {
-          e.handle.onClose(resolve);
-          e.handle.close();
-        });
-        e.closed = true;
-        entries.delete(e.id);
-      }
+      const all = [...entries.values()].filter((e) => !e.closed);
+      await Promise.all(
+        all.map(async (e) => {
+          savePlacement(e, 0);
+          e.quiet = true;
+          e.cancelPoll?.();
+          e.handle.hide?.();
+          const t0 = now();
+          const reported = await new Promise<boolean>((resolve) => {
+            const cancel = timers.setTimer(() => resolve(false), CLOSE_ALL_MS);
+            e.handle.onClose(() => {
+              cancel();
+              resolve(true);
+            });
+            e.handle.close();
+          });
+          if (!reported || now() - t0 >= 200) log.info(`window ${e.id} ${reported ? "closed" : "did not report its close"} after ${now() - t0} ms`);
+          e.closed = true;
+          entries.delete(e.id);
+        }),
+      );
+    },
+    hideAll() {
+      for (const e of entries.values()) if (!e.closed) e.handle.hide?.();
     },
     focusMain() {
-      entries.get("main")?.handle.focus();
+      const main = entries.get("main");
+      if (main && !main.closed) main.handle.focus();
+      else if (!closingAll) self.openMain();
     },
   };
 

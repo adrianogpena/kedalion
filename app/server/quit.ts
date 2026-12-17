@@ -104,6 +104,7 @@ export function createQuit(deps: QuitDeps, extras: QuitExtras = {}): Quit {
   }
 
   async function shutdown(): Promise<void> {
+    deps.windows.hideAll?.();
     await step("onQuit", () => app.quitModules());
     await step("windows", () => deps.windows.closeAll());
     if (deps.flushWorker) await within(step("worker flush", () => deps.flushWorker?.()), WORKER_FLUSH_MS, setTimer);

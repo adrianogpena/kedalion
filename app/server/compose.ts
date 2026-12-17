@@ -339,8 +339,11 @@ export function compose(opts: AppOptions): App {
         .map((x) => x.m);
       for (const m of order) {
         if (!m.onQuit) continue;
+        const t0 = Date.now();
         try {
           await m.onQuit();
+          const ms = Date.now() - t0;
+          if (ms >= 200) log(m.id).info(`onQuit took ${ms} ms`);
         } catch (e) {
           log(m.id).error(`onQuit failed: ${e instanceof Error ? e.message : String(e)}`);
         }

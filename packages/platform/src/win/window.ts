@@ -14,6 +14,7 @@ export const CRASH_FALLBACK_MS = 10_000;
 
 export interface WindowNative {
   show(hwnd: bigint): void;
+  hide?(hwnd: bigint): void;
   focus(hwnd: bigint): void;
   isWindow(hwnd: bigint): boolean;
   /** Posts WM_CLOSE (the same path as the close button). */
@@ -69,6 +70,7 @@ export function realNative(): WindowNative {
   }
   cached = {
     show: (h) => void user.ShowWindow(h, SW_SHOW),
+    hide: (h) => void user.ShowWindow(h, 0),
     focus: (h) => void user.SetForegroundWindow(h),
     isWindow: (h) => user.IsWindow(h) !== 0,
     close: (h) => void user.PostMessageW(h, WM_CLOSE, 0n, 0n),
@@ -246,6 +248,7 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
     id: opts.id,
     focus: () => hwnd && native.focus(hwnd),
     show: () => hwnd && native.show(hwnd),
+    hide: () => hwnd && native.hide?.(hwnd),
     close() {
       if (closed) return;
       forced = true;

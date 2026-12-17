@@ -36,6 +36,8 @@ export interface WindowHandle {
   /** Brings the window to the front. No-op until the native window exists. */
   focus(): void;
   show(): void;
+  /** Hides the window at once; used while shutting down so closing looks instant. Windows only. */
+  hide?(): void;
   /** Closes the window (also a `guardClose` one); onClose fires once it is gone. */
   close(): void;
   setTitle(title: string): void;

@@ -203,7 +203,7 @@ describe("windows", () => {
     expect(t.asked).toHaveLength(1);
   });
 
-  test("restoreOpenSet reopens open pop-outs at their placement; closeAll keeps the open flags", async () => {
+  test("restoreOpenSet reopens open pop-outs at their placement; closeAll clears the open flags", async () => {
     const t = setup();
     t.db.run("insert into window_state (id, kind, view, x, y, w, h, open) values ('popout-agents', 'popout', 'agents', 1, 2, 300, 200, 1)");
     t.db.run("insert into window_state (id, kind, view, open) values ('popout-browser', 'popout', 'browser', 0)");
@@ -214,7 +214,7 @@ describe("windows", () => {
     t.shell.windows[0]!.setPlacement(P);
     await t.windows.closeAll();
     expect(t.shell.windows.every((w) => w.closed)).toBe(true);
-    expect(t.db.get("select open, x from window_state where id = 'popout-agents'")).toEqual({ open: 1, x: 10 });
+    expect(t.db.get("select open, x from window_state where id = 'popout-agents'")).toEqual({ open: 0, x: 10 });
     expect(t.windows.list()).toEqual([]);
   });
 

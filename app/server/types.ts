@@ -108,8 +108,10 @@ export interface AppWindows {
   list(): { id: string; view: string }[];
   /** Reopens the pop-outs whose `window_state.open` is 1. */
   restoreOpenSet(): void;
-  /** Saves placements, closes every window without touching `open`, resolves when all are gone. */
+  /** Saves placements, closes every window and clears `open` (a clean quit restores no pop-outs; a crash leaves them open), resolves when all are gone. */
   closeAll(): Promise<void>;
+  /** Hides every window at once (shutdown started); they are closed later by `closeAll`. */
+  hideAll?(): void;
   focusMain(): void;
 }
 

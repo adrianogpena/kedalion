@@ -130,7 +130,7 @@ interface Cfg {
 }
 
 const NINETY_DAYS_MS = 90 * 24 * 3600 * 1000;
-const FLUSH_WAIT_MS = 5000;
+const FLUSH_WAIT_MS = 1000;
 const SESSION_ID = /^[\w][\w.-]*$/;
 
 interface DbSession {
