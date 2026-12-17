@@ -843,7 +843,6 @@ export const agentsSidebarStrings = {
   filterTimeCycle: "Time range (*)",
   chipsLabel: "Active filters",
   chipRemove: "Remove filter {label}",
-  archivedCount: "Archived: {n}",
   sessionsCard: "Sessions",
   usageCard: "Usage",
   cardMenu: "{card} menu",

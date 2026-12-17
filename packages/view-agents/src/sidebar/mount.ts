@@ -11,7 +11,6 @@ import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
 import { moveRow, multiSelect } from "./commands";
 import {
-  archivedCount,
   bucketCounts,
   BUCKETS,
   filterCount,
@@ -91,7 +90,7 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   wrap.innerHTML = icon("search");
   const input = mk("input", "nc-input", { type: "search", placeholder: S.searchPlaceholder, "aria-label": S.searchLabel, autocomplete: "off", "data-ag-search": "" });
   wrap.append(input);
-  const fltBtn = mk("button", "nc-btn ag-flt-btn", { type: "button", "data-variant": "quiet", "data-icon": "", popovertarget: fltId, "aria-label": S.filterLabel });
+  const fltBtn = mk("button", "nc-btn ag-flt-btn", { type: "button", "data-variant": "quiet", "data-icon": "", popovertarget: fltId, "aria-label": S.filterLabel, title: S.filterLabel });
   fltBtn.innerHTML = icon("filter");
   const badge = mk("span", "nc-count ag-flt-count");
   badge.hidden = true;
@@ -112,8 +111,6 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
   menu.append(mk("span", "nc-label", {}, S.filterTime));
   const timeBtn = mk("button", "nc-menu-item ag-time", { type: "button", "data-keep": "" });
   menu.append(timeBtn);
-  const archivedNote = mk("span", "nc-scards-num ag-archived");
-  menu.append(archivedNote);
   initMenu(menu);
 
   const chips = mk("div", "nc-chips", { "aria-label": S.chipsLabel });
@@ -252,13 +249,12 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
         r.box.checked = f.status.has(b);
       }
       timeBtn.textContent = `${S.filterTimeCycle}: ${TIME_LABEL[f.time]}`;
-      const arch = archivedCount(ctx.store.sessions.get());
-      archivedNote.textContent = S.archivedCount.replace("{n}", String(arch));
-      archivedNote.hidden = arch === 0;
       const n = filterCount(f);
       badge.hidden = n === 0;
       badge.textContent = String(n);
-      fltBtn.setAttribute("aria-label", n ? S.filterActive.replace("{n}", String(n)) : S.filterLabel);
+      const flabel = n ? S.filterActive.replace("{n}", String(n)) : S.filterLabel;
+      fltBtn.setAttribute("aria-label", flabel);
+      fltBtn.title = flabel;
       const out: HTMLElement[] = [];
       const chip = (label: string, v: string): void => {
         const b = mk("button", "nc-chip", { type: "button", "data-v": v, "aria-label": S.chipRemove.replace("{label}", label) }, label);

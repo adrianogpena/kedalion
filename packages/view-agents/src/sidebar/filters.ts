@@ -151,7 +151,6 @@ export function bucketCounts(sessions: readonly AgentSessionView[]): BucketCount
   return c;
 }
 
-export const archivedCount = (sessions: readonly AgentSessionView[]): number => sessions.filter((s) => s.archived).length;
 
 /** The status filters the menu lists: only those with a count above 0 or turned on. */
 export const listedBuckets = (counts: BucketCounts, f: Filters): Bucket[] => BUCKETS.filter((b) => counts[b] > 0 || f.status.has(b));
