@@ -65,7 +65,7 @@ export function placeholderAt(text: string, col: number): { n: number; lines: nu
 }
 
 /** The last reviewed pastes of a pane, numbered #1.. in order of paste. */
-export function createPasteHistory(): { add(text: string): number; get(n: number): string | undefined } {
+export function createPasteHistory(): { add(text: string): number; get(n: number): string | undefined; set(n: number, text: string): void; last(): number | undefined } {
   const items: { n: number; text: string }[] = [];
   let counter = 0;
   return {
@@ -76,5 +76,10 @@ export function createPasteHistory(): { add(text: string): number; get(n: number
       return counter;
     },
     get: (n) => items.find((i) => i.n === n)?.text,
+    set(n, text) {
+      const it = items.find((i) => i.n === n);
+      if (it) it.text = text;
+    },
+    last: () => items[items.length - 1]?.n,
   };
 }

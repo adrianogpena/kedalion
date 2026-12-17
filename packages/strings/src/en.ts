@@ -3672,7 +3672,10 @@ export const xtermTerminalStrings = {
   pasteReview: "Review the text before pasting it.",
   pasteSanitize: "Sanitize",
   pastePlain: "Paste",
-  pasteEditNone: "No pasted text placeholder found.",
+  pasteEditNone: "No pasted text to review yet.",
+  pasteReviewTitle: "Pasted text #{n}",
+  pasteReviewHint: "Edit the stored copy of this paste. Update keeps your changes for the next review; the text already in the program stays as it is.",
+  pasteUpdate: "Update",
   copied: "Copied",
   status: {
     connecting: "Connecting",

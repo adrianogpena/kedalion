@@ -53,7 +53,8 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
 
   function render(item: Item): HTMLDialogElement {
     const q = item.q;
-    const dlg = el("dialog", "nc-dialog", { "data-size": "sm", "aria-labelledby": `ov-t-${item.id}`, "aria-describedby": `ov-d-${item.id}` });
+    const preview = typeof q.input === "object" && q.input.multiline === true;
+    const dlg = el("dialog", preview ? "nc-dialog ov-wide" : "nc-dialog", { "data-size": preview ? "lg" : "sm", "aria-labelledby": `ov-t-${item.id}`, "aria-describedby": `ov-d-${item.id}` });
     const form = el("form", "", { method: "dialog" });
     const head = el("header", "nc-dialog-head");
     head.append(el("h2", "", { id: `ov-t-${item.id}` }, q.title));
@@ -166,7 +167,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     const target = dlg.dataset.focus === "cancel" ? '[data-act="cancel"]' : dlg.dataset.focus === "input" ? ".nc-input" : '[data-act="ok"]';
     const focused = dlg.querySelector<HTMLElement>(target);
     focused?.focus();
-    if (dlg.dataset.focus === "input") (focused as HTMLInputElement).select();
+    if (dlg.dataset.focus === "input" && !dlg.classList.contains("ov-wide")) (focused as HTMLInputElement).select();
   }
 
   function enqueue(item: Item): void {

@@ -374,17 +374,23 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
     void navigator.clipboard?.readText().then((t) => paste(t), () => {});
   };
 
-  const pasteEdit = () => {
+  const pasteEdit = async (): Promise<void> => {
     const b = term.buffer.active;
-    const text = b.getLine(b.baseY + b.cursorY)?.translateToString(true) ?? "";
-    const ph = placeholderAt(text, b.cursorX);
-    const original = ph ? pasteHistory.get(ph.n) : undefined;
-    if (!original) {
+    const row = term.hasSelection() ? term.getSelection() : (b.getLine(b.baseY + b.cursorY)?.translateToString(true) ?? "");
+    const ph = placeholderAt(row, term.hasSelection() ? 0 : b.cursorX);
+    const n = ph && pasteHistory.get(ph.n) !== undefined ? ph.n : pasteHistory.last();
+    const original = n === undefined ? undefined : pasteHistory.get(n);
+    if (n === undefined || original === undefined) {
       notify.notice(S.pasteEditNone);
       return;
     }
-    const sum = pasteSummary(original, 20, 200);
-    void confirm({ title: fill(S.pasteTitleLines, { n: sum.lines }), message: sum.preview, ok: S.pasteSanitize });
+    const res = await confirm({
+      title: fill(S.pasteReviewTitle, { n }),
+      message: S.pasteReviewHint,
+      input: { value: original, multiline: true },
+      ok: S.pasteUpdate,
+    });
+    if (res.ok && res.value !== undefined) pasteHistory.set(n, res.value);
   };
 
   const runCommand = (id: PaneCommand) => {
@@ -425,7 +431,7 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
         conn.sendControl({ type: "clear" });
         break;
       case "terminal.pasteEdit":
-        pasteEdit();
+        void pasteEdit();
         break;
     }
   };
