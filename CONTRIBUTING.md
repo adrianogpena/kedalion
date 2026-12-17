@@ -21,7 +21,7 @@ Run at the repo root.
 | `bun test` | All unit and integration tests. |
 | `bun run doctor` | Reports Bun, WebView2, Edge/Chrome, `git`, `claude`, `gh`, `kubectl`, container tools, the archive Worker, a skipped import, stale lock files, the last crash marker and the toast registration. Changes nothing; exit 1 only on FAIL. |
 | `bun run install-app` / `uninstall-app` | Shortcuts, `kedalion://` handler, toast registration; recorded in a manifest so it is reversible. A non-default home needs `--register`. |
-| `bun run import [--from <home>] [--final] [--force]` | Marks an import from the 1.x data pending; the next start runs it. See [docs/CUTOVER.md](docs/CUTOVER.md). |
+| `bun run import [--from <home>] [--final] [--force]` | Marks an import from the 1.x data pending; the next start runs it. |
 | `bun scripts/gen-client.ts` | Regenerates `packages/core/src/generated/client.ts` (route, topic and tool lists) from the modules. |
 | `bun scripts/sync-nocturne.ts [--check]` | Regenerates `packages/nocturne/src` from the Nocturne package. See [docs/NOCTURNE.md](docs/NOCTURNE.md). |
 | `bun scripts/screenshot.ts --out <folder>` | One PNG per view and theme in headless Edge/Chrome, with its own temp home and port. Flags: `--views`, `--themes`, `--seed`, `--profile`, `--sql`, `--prep`, `--size`, `--wait`, `--eval`, `--no-build`, `--port`. Never run it without the owner's OK. |
@@ -106,4 +106,4 @@ Dashboard panels are smaller: `registerPanel({ kind, ... })` in `packages/view-d
 
 ## Releases
 
-Kedalion is not compiled and has no release assets. A release is a git tag `kedalion-v<version>` (the first of this line is `kedalion-v2.0.0`), with the version in the root `package.json` matching. There is no in-app updater: users `git pull`, `bun install`, `bun start`. Before tagging, `bun run typecheck`, `bun test` and `bun start --smoke` pass and the acceptance list in [docs/CUTOVER.md](docs/CUTOVER.md) was checked.
+Kedalion is not compiled and has no release assets. A release is a git tag `kedalion-v<version>` (the first of this line is `kedalion-v2.0.0`), with the version in the root `package.json` matching. There is no in-app updater: users `git pull`, `bun install`, `bun start`. Before tagging, `bun run typecheck`, `bun test` and `bun start --smoke` pass.

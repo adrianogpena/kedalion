@@ -16,6 +16,50 @@ Windows first. macOS is built to the same interfaces and checked in CI, but only
 
 The app also serves two MCP servers to the Claude sessions it launches: `kedalion-data` (SQL, REST, Kubernetes read-only) and `kedalion-browser`. `~/.kedalion/mcp.json` holds their URLs with placeholders for the token and session id, never a secret.
 
+## MCP tools for sessions
+
+Both servers listen on the app's port with a per-start token. A session launched from the Agents view receives the token and its session id through the environment, so its Claude Code finds the tools without setup. Sessions started outside the app have no token and no tools. The app must be running.
+
+### kedalion-data
+
+Works on the connections saved in Settings > Data. Output is compact text and capped; narrow it with the options below instead of asking for everything.
+
+| Tool | Use |
+|---|---|
+| `data_sources` | Lists SQL connections, REST environments and Kubernetes contexts (`kind` lists one). Run it first. |
+| `sql_schema`, `sql_table` | Find tables by name, then read indexes, constraints and DDL. |
+| `sql_run` | Read-only `SELECT` and `WITH`, one statement, no trailing semicolon. Rows come back as a tab-separated table; `maxRows`, `maxCell` and fewer columns shorten it. |
+| `sql_explain` | Shows the plan without running the statement. |
+| `sql_write` | The only way to change data. Pass `expectRows` when the row count is known, and roll back test changes. |
+| `rest_send` | Sends an HTTP request from the Kedalion server. `{{name}}` is filled from the chosen environment, so secrets are used but never shown. `select` (JSON path), `grep`, `offset`/`limit` and `saveTo` trim long bodies; `rest_body` re-reads one by its id. |
+| `kube_get`, `kube_logs`, `kube_secret` | Read-only: list or read objects, tail pod logs, read a Secret's decoded keys for test credentials. |
+| `data_recent` | Lists the SQL and HTTP calls this session already made, to recover state after a context compaction. |
+
+Rules a session keeps: it never picks a connection, environment, context or namespace the user did not name; it never prints secret values; `sql_run` cannot write.
+
+Reading results: a SQL result is a header row plus tab-separated rows, with a note when it was cut at the row cap. A REST result shows status, timing, headers and body, and ends with `ASSERT PASS` or `ASSERT FAIL` when the call carried `expectStatus`, `expectBody` or `expectJson`; a failed assertion is an error, so a session can use `rest_send` as a test.
+
+Typical uses: check what a feature wrote to the database, compare data before and after a change, explain a slow query, run an API smoke test with assertions, and read pod logs for the failing request.
+
+### kedalion-browser
+
+Drives the Chromium of the Browser view, with its own persistent profile, so logins and cookies survive restarts. The user sees every action live.
+
+Workflow: `browser_open <url>` (it waits for the load and reports the final URL, title, status and any bot check), then `browser_snapshot` (title, headings, form fields with selectors, clickable elements with refs `e1..`), then `browser_click`, `browser_type`, `browser_fill`, `browser_select` and `browser_wait_for`, then check the result with `browser_snapshot` or `browser_screenshot`. Refs stay valid until the next snapshot or navigation. Every tool takes an optional tab id (`browser_tabs` lists them); a session works in the tabs it opened and closes them with `browser_close` when done.
+
+| Group | Tools |
+|---|---|
+| Read a page | `browser_snapshot` (scope, section, limit, offset; `section=grid` returns grids as TSV), `browser_extract` (main content as Markdown), `browser_screenshot`, `browser_image`, `browser_download`, `browser_crawl` |
+| Act | `browser_click` (by text, ref, selector, icon, grid row or coordinates), `browser_type`, `browser_fill`, `browser_select`, `browser_expand`, `browser_wait_for` (also `eval=<js>`) |
+| Debug | `browser_console`, `browser_network`, `browser_network_detail`, `browser_export_har`, `browser_eval`, debugger and breakpoint tools, `browser_storage`, `browser_cookies`, `browser_emulate`, `browser_intercept` |
+| Record | `browser_steps` and `browser_steps_export` for the action log, `browser_trace_start` and `browser_trace_stop`, `browser_notes` |
+
+Reading results: each action returns what changed (new URL, title, status) or an error that names the cause, such as the element covering the target or an ambiguous match with a list of candidates and refs. Large output can be written to a file with `saveTo`.
+
+Typical uses: open a local dev server and test a flow end to end, reproduce a bug and read the console and failed requests, compare network calls with the data tools, read documentation pages as Markdown, and record the steps of a manual test as a repeatable script.
+
+Both servers can be combined: drive a form in the browser, then verify the row it created with `sql_run` and the request it sent with `browser_network_detail`.
+
 ## Screenshots
 
 All images use invented demo data.
@@ -72,7 +116,19 @@ bun start
 
 `bun start` builds the web bundle, then starts the server and the window detached. A second `bun start` hands off to the running app. Closing the main window quits everything; there is no tray or autostart.
 
-To update: `git pull`, `bun install`, `bun start`. `bun run dev:window` runs a separate copy against `~/.kedalion-dev` (port 27611), leaving your real data alone.
+To update:
+
+```
+git pull
+bun install
+bun start
+```
+
+To try changes without touching your real data, run a separate copy against `~/.kedalion-dev` (port 27611):
+
+```
+bun run dev:window
+```
 
 ### Start menu and pinning
 
@@ -87,13 +143,10 @@ To update: `git pull`, `bun install`, `bun start`. `bun run dev:window` runs a s
 
 Everything lives in `~/.kedalion` (override with `KEDALION_HOME`): `kedalion.db`, `config.json`, the vault for secrets, logs and `browser-profile`. The default port is 27610 (`KEDALION_PORT` or `--port` overrides it). Secrets are never logged.
 
-To bring data over from the 1.x app, see [docs/CUTOVER.md](docs/CUTOVER.md).
-
 ## More
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): commands, layout, adding a view or module, Nocturne sync, releases.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the server, modules and views fit together.
 - [docs/NOCTURNE.md](docs/NOCTURNE.md): the design system package and how it is synced.
-- [docs/CUTOVER.md](docs/CUTOVER.md): import from 1.x, registrations, rollback.
 
 MIT licence, see [LICENSE.md](LICENSE.md).
