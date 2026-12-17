@@ -30,6 +30,8 @@
 .nc-main .nc-shead,.nc-main .ag-head,.nc-main .ag-sumhead,.nc-main .br-strip,.nc-main .db-head,.nc-main .mk-head,.nc-main .ex-work .nc-tabstrip{padding-inline-end:calc(var(--top-w) + var(--sp-2))}
 .nc-main .ex-work .ex-pane .nc-tabstrip{padding-inline-end:calc(var(--top-w) - var(--sp-1))}
 .nc-main:has(.mk-head,.db-head) .nc-top{height:41px;padding-block:0;align-items:center}
+.nc-main:has(.br-strip) .nc-top{height:calc(var(--h-md) + 1px);padding-block:0;align-items:center}
+.nc-main .br-strip{min-height:calc(var(--h-md) + 1px);box-sizing:border-box}
 .nc-top-end > [aria-label$="settings" i]{order:9}
 .nc-top-end > [data-sh="minimize"],.nc-top-end > [data-sh="maximize"],.nc-top-end > [data-sh="close"]{order:10}
 .nc-shell[data-popout],:root[data-rail-side="end"] .nc-shell[data-popout]{grid-template-columns:minmax(0,1fr);grid-template-areas:"main"}

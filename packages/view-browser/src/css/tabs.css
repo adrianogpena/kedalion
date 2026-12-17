@@ -3,3 +3,38 @@
 .br-strip .nc-tab{max-width:15rem;min-width:0}
 .br-strip .nc-tab .nc-tab-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .br-strip .nc-tab-owner[data-ended]{border-style:dashed}
+
+/* The selected tab rises out of the address bar: flared shoulders and no baseline under it. */
+.br-strip{--fl:var(--sp-2);gap:1px}
+.br-strip .nc-tabstrip-list{padding:0 var(--fl) 1px;margin:0 calc(var(--fl) * -1) -1px}
+.br-strip .nc-tab{border-radius:var(--fl) var(--fl) 0 0}
+.br-strip .nc-tab:not([aria-selected="true"]){
+  background:color-mix(in srgb,var(--s1) 45%,var(--bg));
+  border-color:color-mix(in srgb,var(--line) 45%,transparent);
+  color:var(--fg-faint);
+}
+.br-strip .nc-tab:not([aria-selected="true"]):hover{
+  background:color-mix(in srgb,var(--s1) 80%,var(--bg));
+  border-color:color-mix(in srgb,var(--line) 80%,transparent);
+  color:var(--fg);
+}
+.br-strip .br-plus{
+  --h:var(--h-md);height:var(--h-md);min-height:var(--h-md);width:calc(var(--h-md) + var(--sp-1));min-width:0;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-bottom:0;
+  border-radius:var(--sp-2) var(--sp-2) 0 0;
+  background:color-mix(in srgb,var(--s1) 70%,var(--bg));color:var(--fg-muted);
+}
+.br-strip .br-plus:hover{
+  background:color-mix(in srgb,var(--s1) 80%,var(--bg));
+  border-color:color-mix(in srgb,var(--line) 80%,transparent);color:var(--fg);
+}
+.br-strip .nc-tab[aria-selected="true"]{
+  z-index:1;
+}
+.br-strip .nc-tab[aria-selected="true"]::before{
+  inset:auto calc(var(--fl) * -1 - 1px) 0;height:calc(var(--fl) + 1px);background:
+    radial-gradient(circle at 0 0,transparent var(--fl),var(--line) var(--fl),var(--line) calc(var(--fl) + 1px),var(--s1) calc(var(--fl) + 1px)) left bottom / calc(var(--fl) + 1px) 100% no-repeat,
+    radial-gradient(circle at 100% 0,transparent var(--fl),var(--line) var(--fl),var(--line) calc(var(--fl) + 1px),var(--s1) calc(var(--fl) + 1px)) right bottom / calc(var(--fl) + 1px) 100% no-repeat;
+  border-radius:0;
+}

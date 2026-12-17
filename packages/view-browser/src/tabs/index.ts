@@ -34,7 +34,7 @@ export function mountTabs(el: HTMLElement, ctx: BrowserCtx): () => void {
 
   const plus = document.createElement("button");
   plus.type = "button";
-  plus.className = "nc-btn";
+  plus.className = "nc-btn br-plus";
   plus.dataset.variant = "quiet";
   plus.dataset.icon = "";
   plus.dataset.size = "sm";
