@@ -182,7 +182,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     row.append(statusMark(statusKey(s), statusLabel(s)));
     row.append(mk("span", `nc-tree-name${r.name === S.newSession ? " ag-new" : ""}`, {}, r.name));
     let ctxNum: HTMLElement | undefined;
-    const pct = s.contextPercent;
+    const pct = s.contextPercent ?? s.startupContextPercent ?? undefined;
     if (typeof pct === "number" && s.status !== "stopped" && s.status !== "exited") {
       const warn = setting<number | undefined>("usage.context.warn") ?? 20;
       const crit = setting<number | undefined>("usage.context.crit") ?? 50;
@@ -360,7 +360,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       opts.newSession?.(add.dataset.add!);
       return;
     }
-    viaClick = true;
+    viaClick = e.detail > 0;
     modCtrl = e.ctrlKey || e.metaKey;
     // The tree rebuilds its rows on the first click, so a native dblclick lands on a detached row: count clicks here.
     if (e.detail === 2 && !modCtrl && !e.shiftKey) {
@@ -397,9 +397,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       if (r.kind !== "folder" && r.kind !== "project") return;
       ctx.selection.set([]);
       ctx.open(r.kind === "folder" ? { kind: "folder", id: r.id } : { kind: "project", key: r.projectKey });
-      if (clicked) {
-        if (r.collapsed) toggle(r, true);
-      } else toggle(r, r.collapsed);
+      if (clicked && r.collapsed) toggle(r, true);
     },
     onToggle(row: HTMLElement, open: boolean) {
       const r = rowOf(row.dataset.key ?? "");
