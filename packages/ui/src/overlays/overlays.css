@@ -8,6 +8,7 @@
   .ov-toast-bar { flex-basis: 100%; inline-size: 100%; block-size: var(--sp-1); accent-color: var(--moon); }
   .ov-files-filter { width: auto; flex: none; }
   .nc-dialog.ov-wide[data-size] { --dlg-w: 900px; }
+  .ov-keyhint { margin-inline-end: auto; color: var(--fg-muted); font-size: var(--t-sm); }
   .ov-message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .ov-files { height: min(calc(var(--u) * 160), 100% - var(--sp-12)); }
   .ov-files > form { display: flex; flex-direction: column; flex: 1; min-height: 0; }

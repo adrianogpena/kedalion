@@ -43,6 +43,7 @@ export const uiKeysStrings = {
 // ---- packages/ui/src/strings/overlays.ts
 export const uiOverlaysStrings = {
   ok: "OK",
+  acceptKey: (label: string) => `Ctrl+Enter: ${label}`,
   cancel: "Cancel",
   close: "Close",
   dismiss: "Dismiss",
@@ -3674,8 +3675,8 @@ export const xtermTerminalStrings = {
   pastePlain: "Paste",
   pasteEditNone: "No pasted text to review yet.",
   pasteReviewTitle: "Pasted text #{n}",
-  pasteReviewHint: "Edit the stored copy of this paste. Update keeps your changes for the next review; the text already in the program stays as it is.",
-  pasteUpdate: "Update",
+  pasteReviewHint: "Edit this paste. Update and paste adds the edited text to the program as a new paste; delete the old [Pasted text] placeholder there yourself.",
+  pasteUpdate: "Update and paste",
   copied: "Copied",
   status: {
     connecting: "Connecting",

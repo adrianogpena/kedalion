@@ -390,7 +390,10 @@ export function createTerminal(el: HTMLElement, o: CreateTerminalOptions): Termi
       input: { value: original, multiline: true },
       ok: S.pasteUpdate,
     });
-    if (res.ok && res.value !== undefined) pasteHistory.set(n, res.value);
+    if (!res.ok || res.value === undefined) return;
+    pasteHistory.set(n, res.value);
+    const clean = sanitizePaste(res.value, { bracketed: term.modes.bracketedPasteMode, shell: o.shell });
+    if (clean) term.paste(clean);
   };
 
   const runCommand = (id: PaneCommand) => {

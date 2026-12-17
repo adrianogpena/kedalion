@@ -98,6 +98,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
       mayBeEmpty = q.input.required === false;
     }
     const foot = el("footer", "nc-dialog-foot");
+    if (preview) foot.append(el("span", "ov-keyhint", {}, S.acceptKey(q.ok ?? S.ok)));
     const cancel = el("button", "nc-btn", { type: "button", "data-act": "cancel" }, q.cancel ?? S.cancel);
     cancel.addEventListener("click", () => finish(item, { ok: false }));
     foot.append(cancel);
