@@ -41,6 +41,7 @@ function harness(over: { settings?: Partial<BrowserConfig>; existing?: { id: str
     ignoreLocalCertErrors: false,
     agentTools: true,
     knowledgeSites: [],
+    profiles: [],
     searchUrl: "https://example.test/?q={q}",
     ...over.settings,
   };

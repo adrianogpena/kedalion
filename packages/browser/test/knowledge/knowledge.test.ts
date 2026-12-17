@@ -75,10 +75,11 @@ describe("site patterns", () => {
 });
 
 describe("browser_notes", () => {
-  test("both tools are not read-only", () => {
+  test("all three tools are not read-only", () => {
     expect(tools().list.map((t) => [t.name, t.annotations.readOnlyHint])).toEqual([
       ["browser_notes", false],
       ["browser_extractor", false],
+      ["browser_profile", false],
     ]);
   });
 

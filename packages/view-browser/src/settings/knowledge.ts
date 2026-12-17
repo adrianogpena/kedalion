@@ -377,7 +377,7 @@ export function mountSiteKnowledge(el: HTMLElement, deps: KnowledgeDeps = {}): (
     const summary = make("summary");
     summary.innerHTML = '<svg class="nc-icon" aria-hidden="true"><use href="#i-chevron-right"/></svg>';
     const counts = make("span", "nc-fold-note");
-    summary.append(make("h3", "br-kn-origin", origin), counts);
+    summary.append(make("h3", "br-kn-origin", origin.startsWith("profile:") ? origin.slice(8) : origin), counts);
     const body = make("div", "nc-fold-body");
     const off = make("p", "br-kn-muted br-kn-off", S.offList);
     const section = (title: string) => {

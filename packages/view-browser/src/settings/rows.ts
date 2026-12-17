@@ -1,6 +1,7 @@
 import { approvalPrefix, type RowExtra } from "../../../ui/src/settings/row-extras";
 import { browserSettingsStrings as S } from "@kedalion/strings";
 import type { BrowserSettingsDeps } from "./deps";
+import { profilesControl } from "./profiles";
 import { sameScopes, scopesControl, systemBrowserControl } from "./links";
 
 export const BROWSER_PAGE = "browser";
@@ -16,6 +17,7 @@ export const BROWSER_KEYS = [
   "browser.agentTools",
   "browser.searchUrl",
   "browser.knowledgeSites",
+  "browser.profiles",
 ] as const;
 
 export const LINKS_KEYS = ["links.openIn", "links.scopes", "general.browser"] as const;
@@ -50,6 +52,14 @@ export function browserExtras(deps: BrowserSettingsDeps = {}): Record<string, Ro
     "browser.agentTools": browser(D.agentTools),
     "browser.searchUrl": browser(D.searchUrl),
     "browser.knowledgeSites": { page: BROWSER_PAGE, group: G.knowledge, description: D.knowledgeSites },
+    "browser.profiles": {
+      page: BROWSER_PAGE,
+      group: G.knowledge,
+      kind: "custom",
+      description: D.profiles,
+      custom: profilesControl(),
+      modified: (value) => !Array.isArray(value) || value.length > 0,
+    },
     "links.openIn": { page: LINKS_PAGE, group: G.links, kind: "select", optionLabels: S.openInLabels, description: D.openIn },
     "links.scopes": {
       page: LINKS_PAGE,

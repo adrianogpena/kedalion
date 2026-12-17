@@ -227,6 +227,6 @@ describe("browser_open and browser_navigate", () => {
   test("knowledge hint is appended for web pages", async () => {
     fakeService({ tabs: [rec({ id: "t1" })], session: readySession() });
     const out = await run("browser_open", "L1", { url: "https://example.test/x" }, deps({ knowledgeHint: (_c, origin) => `Notes for ${origin}` }));
-    expect(out.endsWith("\n\nNotes for https://example.test")).toBe(true);
+    expect(out.endsWith("\n\nNotes for https://example.test/x")).toBe(true);
   });
 });

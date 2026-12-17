@@ -15,5 +15,7 @@ export interface RouteDeps {
   confirm?: Confirm["ask"];
   /** `browser.knowledgeSites`; when given, `browser.site.set` refuses origins outside it like the tools do. */
   knowledgeSites?(): readonly string[];
+  /** Parsed `browser.profiles`; when given, `browser.site.set` also accepts `profile:<name>` keys of these. */
+  profiles?(): readonly { name: string }[];
   now?(): number;
 }

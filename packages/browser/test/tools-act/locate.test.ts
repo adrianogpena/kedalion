@@ -59,14 +59,14 @@ describe("locate", () => {
   });
 
   test("target fills only the locator the call did not give", async () => {
-    const targets = { get: (o: string, n: string) => (o === "https://example.test" && n === "ok" ? { selector: "#ok", text: null } : undefined) };
+    const targets = { get: (o: string, n: string) => (o === "https://example.test/" && n === "ok" ? { selector: "#ok", text: null } : undefined) };
     const p = pagePair((b) => (b.startsWith("kd.findSelector") ? { ref: "e5" } : undefined));
     expect((await locate(p.session, { target: "ok" }, { targets })).ref).toBe("e5");
     const q = pagePair((b) => (b.startsWith("kd.findSelector") ? { ref: "e5" } : undefined));
     expect((await locate(q.session, { target: "ok", ref: "e2" }, { targets })).ref).toBe("e2");
     expect(await rejects(locate(p.session, { target: "gone" }, { targets }))).toEqual({
       code: "not_found",
-      message: 'No saved target "gone" for https://example.test. Use browser_target list.',
+      message: 'No saved target "gone" for https://example.test/. Use browser_target list.',
     });
   });
 });

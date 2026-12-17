@@ -88,10 +88,10 @@ function started(extraHome = true) {
 }
 
 describe("tool set", () => {
-  test("50 unique names, 9 read-only, guard flags on the acting tools", () => {
+  test("51 unique names, 9 read-only, guard flags on the acting tools", () => {
     const names = browserModule.tools.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names.length).toBe(50);
+    expect(names.length).toBe(51);
     expect(browserModule.tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual([...READ_ONLY].sort());
     expect(browserModule.tools.filter((t) => t.quitGuard).map((t) => t.name).sort()).toEqual([...GUARDED].sort());
     for (const n of ["browser_close", "browser_notes", "browser_target", "browser_extractor", "browser_steps", "jira_attachments"]) {

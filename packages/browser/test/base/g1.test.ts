@@ -119,6 +119,7 @@ describe("settings", () => {
       ignoreLocalCertErrors: false,
       agentTools: true,
       knowledgeSites: [],
+      profiles: [],
       searchUrl: "https://duckduckgo.com/?q=",
     });
   });
@@ -151,7 +152,7 @@ describe("settings", () => {
     const g = browserSettings().browser!;
     const d = g.parse({}) as Record<string, unknown>;
     expect(d.maxTabs).toBe(6);
-    expect(Object.keys(d).at(-1)).toBe("knowledgeSites");
+    expect(Object.keys(d).at(-1)).toBe("profiles");
     expect(d.searchUrl).toBe("https://duckduckgo.com/?q=");
     expect(g.safeParse({ maxTabs: 0 }).success).toBe(false);
     expect(g.safeParse({ searchUrl: "nope" }).success).toBe(false);

@@ -68,7 +68,7 @@ async function describe(session: CdpSession, ref: string): Promise<Located> {
 async function targetFill(session: CdpSession, by: Record<string, unknown>, targets?: TargetLookup): Promise<Record<string, unknown>> {
   const name = str(by.target);
   if (!name) return by;
-  const origin = (await callKd<string>(session, "location.origin")) ?? "";
+  const origin = (await callKd<string>(session, "location.href")) ?? "";
   const t = targets?.get(origin, name);
   if (!t) throw browserError("not_found", unknownTargetMessage(name, origin));
   if (str(by.ref) || str(by.selector) || str(by.text) || str(by.label) || str(by.icon) || str(by.row)) return by;

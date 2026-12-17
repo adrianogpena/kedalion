@@ -351,6 +351,7 @@ export const toolList = [
   { name: "browser_notes", readOnlyHint: false },
   { name: "browser_open", readOnlyHint: false },
   { name: "browser_preserve_logs", readOnlyHint: false },
+  { name: "browser_profile", readOnlyHint: false },
   { name: "browser_screenshot", readOnlyHint: false },
   { name: "browser_scripts", readOnlyHint: true },
   { name: "browser_select", readOnlyHint: false },

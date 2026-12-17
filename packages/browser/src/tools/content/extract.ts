@@ -40,6 +40,14 @@ return all ? els.slice(0, 200).map(val) : (els[0] ? val(els[0]) : null);`;
 const readIn = (els: string, attr: string, all: boolean): string => `(() => { const attr = ${q(attr)}; const all = ${all}; const els = ${els}; ${READ} })()`;
 
 /** Reads one recipe field in the page: the first match (all matches with `all`), attached but not required to be visible. */
+const siteOf = (url: string): string => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url;
+  }
+};
+
 async function readField(session: CdpSession, f: ExtractorField, stores: BrowserStores, origin: string): Promise<unknown> {
   let { selector, label, text } = f;
   if (f.target) {
@@ -101,7 +109,7 @@ export function createExtractTool(stores: BrowserStores) {
       if (a.recipe) {
         let origin = "";
         try {
-          origin = new URL(rec.url).origin;
+          origin = new URL(rec.url).href;
         } catch {
           // about:blank and the like have no origin
         }
@@ -109,9 +117,9 @@ export function createExtractTool(stores: BrowserStores) {
         if (!row) {
           const other = stores.extractors.list().find((r) => r.name === a.recipe);
           if (other && other.origin !== origin) {
-            throw browserError("invalid_args", `Extractor "${a.recipe}" belongs to ${other.origin}, the tab is on ${origin || "no site"}`);
+            throw browserError("invalid_args", `Extractor "${a.recipe}" belongs to ${other.origin}, the tab is on ${siteOf(origin) || "no site"}`);
           }
-          throw browserError("not_found", `No extractor "${a.recipe}" for ${origin || "this tab"}. Use browser_extractor list.`);
+          throw browserError("not_found", `No extractor "${a.recipe}" for ${siteOf(origin) || "this tab"}. Use browser_extractor list.`);
         }
         const fields = parseStoredFields(row.text);
         const out: Record<string, unknown> = {};

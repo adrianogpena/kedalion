@@ -143,7 +143,7 @@ export async function loadReport(service: BrowserService, tab: string, since: nu
 const originOf = (url: string): string | undefined => {
   if (!/^https?:/i.test(url)) return undefined;
   try {
-    return new URL(url).origin;
+    return new URL(url).href;
   } catch {
     return undefined;
   }

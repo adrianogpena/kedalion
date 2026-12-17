@@ -77,7 +77,7 @@ export function siteRoutes(deps: RouteDeps): RouteImpl[] {
       deps,
       (i) => {
         const stores = deps.stores();
-        if (pageOrigin(i.origin) !== i.origin) throw badRequest();
+        if (pageOrigin(i.origin) !== i.origin && !(i.origin.startsWith("profile:") && deps.profiles?.().some((p) => `profile:${p.name}` === i.origin))) throw badRequest();
         const name = checkName(i.name, "An entry");
         if (deps.knowledgeSites) assertLearningAllowed(deps.knowledgeSites(), i.origin);
         if (i.kind === "note") {

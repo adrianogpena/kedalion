@@ -5,7 +5,20 @@ import { type BrowserStores, browserError } from "../ext/g1";
 import { getBrowserService } from "../holder";
 import { ptool } from "../tools/common/tool";
 import type { BrowserConfig, PageToolDeps } from "../types";
-import { assertLearningAllowed, forbidden, originAllowed, pageOrigin } from "./sites";
+import {
+  assertLearningAllowed,
+  forbidden,
+  isProfileKey,
+  originAllowed,
+  PROFILE_MEMBERS_MAX,
+  PROFILE_NAME_MAX,
+  pageOrigin,
+  parseProfiles,
+  profileKey,
+  profileLine,
+  resolveKey,
+  type SiteProfile,
+} from "./sites";
 import { checkExtractor, checkName, checkNote, parseStoredFields } from "./validate";
 
 export interface KnowledgeToolOptions {
@@ -17,21 +30,24 @@ export interface KnowledgeToolOptions {
 
 const NO_ORIGIN = "Pass origin, or open a page first";
 
-function originFor(ctx: ToolCtx, given: string | undefined, allowAll: boolean): string {
+function originFor(ctx: ToolCtx, given: string | undefined, allowAll: boolean, profiles: readonly SiteProfile[]): string {
   const g = given?.trim();
   if (g === "*") {
     if (!allowAll) throw browserError("invalid_args", "origin * is only for list");
     return "*";
   }
   if (g) {
-    const o = pageOrigin(g) ?? (/^https?:\/\/[^/]+$/i.test(g) ? g.replace(/\/+$/, "") : undefined);
-    if (!o) throw browserError("invalid_args", `Not an origin: ${g}; use scheme://host[:port]`);
-    return o;
+    if (isProfileKey(g)) {
+      if (!profiles.some((p) => profileKey(p.name) === g)) throw browserError("invalid_args", `No profile ${g.slice(8)}; see browser_profile list`);
+      return g;
+    }
+    const o = /^https?:\/\/[^/]+$/i.test(g) ? g.replace(/\/+$/, "") : pageOrigin(g) ? g : undefined;
+    if (!o) throw browserError("invalid_args", `Not an origin or URL: ${g}; use scheme://host[:port][/path]`);
+    return resolveKey(profiles, o);
   }
   try {
     const rec = getBrowserService().resolveTab(ctx.caller.launchId, undefined, "read");
-    const o = pageOrigin(rec.url);
-    if (o) return o;
+    if (pageOrigin(rec.url)) return resolveKey(profiles, rec.url);
   } catch {
     // no tab: fall through
   }
@@ -47,6 +63,7 @@ export function createKnowledgeTools(
   const askTimeoutMs = opts.askTimeoutMs ?? 60_000;
   const askAgainMs = opts.askAgainMs ?? 10 * 60_000;
   const asked = new Map<string, number>();
+  const profilesNow = (): SiteProfile[] => parseProfiles(settings().profiles);
 
   async function allow(ctx: ToolCtx, origin: string): Promise<string> {
     if (originAllowed(settings().knowledgeSites, origin)) return `${origin} is already on the list.`;
@@ -98,7 +115,7 @@ export function createKnowledgeTools(
     async handler(ctx, a) {
       const action = a.action ?? "list";
       if (action === "list") {
-        const origin = originFor(ctx, a.origin, true);
+        const origin = originFor(ctx, a.origin, true, profilesNow());
         const rows = stores.notes.list(origin === "*" ? undefined : origin);
         if (!rows.length) return "No notes.";
         const byOrigin = new Map<string, typeof rows>();
@@ -108,7 +125,7 @@ export function createKnowledgeTools(
         );
         return blocks.join("\n");
       }
-      const origin = originFor(ctx, a.origin, false);
+      const origin = originFor(ctx, a.origin, false, profilesNow());
       if (action === "allow") return allow(ctx, origin);
       if (action === "remove") {
         const name = checkName(a.name, "A note");
@@ -140,12 +157,12 @@ export function createKnowledgeTools(
     handler(ctx, a) {
       const action = a.action ?? "list";
       if (action === "list") {
-        const origin = originFor(ctx, a.origin, true);
+        const origin = originFor(ctx, a.origin, true, profilesNow());
         const rows = stores.extractors.list(origin === "*" ? undefined : origin);
         if (!rows.length) return "No extractors.";
         return rows.map((r) => `${r.origin}  ${r.name}: ${JSON.stringify(parseStoredFields(r.text))}`).join("\n");
       }
-      const origin = originFor(ctx, a.origin, false);
+      const origin = originFor(ctx, a.origin, false, profilesNow());
       const name = checkName(a.name, "An extractor");
       if (action === "remove") {
         return stores.extractors.remove(origin, name) ? `Removed extractor ${name} (${origin})` : `No extractor ${name} for ${origin}`;
@@ -157,5 +174,61 @@ export function createKnowledgeTools(
     },
   });
 
-  return [notes, extractor];
+  const profile = ptool({
+    name: "browser_profile",
+    title: "Site profiles",
+    description:
+      "Site profiles: pages of several URLs that are the same site (e.g. the same app on other servers or databases) share one set of notes, targets and extractors. list shows them. join adds the current page (or url) to a profile, creating it if needed, and moves what was saved for that site's origin into it; the user is asked first, so use it only when asked to. leave removes a URL prefix. Members are URL prefixes: http://host:port/app/ covers every page under it.",
+    input: z.object({
+      action: z.enum(["list", "join", "leave"]).optional().describe("Default list."),
+      name: z.string().optional().describe(`Profile name, 1..${PROFILE_NAME_MAX} characters, no =.`),
+      url: z.string().optional().describe("URL prefix to add or remove; default the URL of the current page."),
+    }),
+    annotations: { readOnlyHint: false },
+    async handler(ctx, a) {
+      const action = a.action ?? "list";
+      const profiles = profilesNow();
+      if (action === "list") {
+        return profiles.length ? profiles.map((p) => `${p.name}: ${p.members.join(" ")}`).join("\n") : "No profiles.";
+      }
+      const name = a.name?.trim();
+      if (!name || name.length > PROFILE_NAME_MAX || name.includes("=")) throw browserError("invalid_args", `Pass name (1..${PROFILE_NAME_MAX} characters, no =)`);
+      let url = a.url?.trim();
+      if (!url) {
+        try {
+          url = getBrowserService().resolveTab(ctx.caller.launchId, undefined, "read").url;
+        } catch {
+          throw browserError("invalid_args", "Pass url, or open a page first");
+        }
+      }
+      if (!/^https?:\/\/\S+$/i.test(url)) throw browserError("invalid_args", `Not an http(s) URL: ${url}`);
+      const current = profiles.find((p) => p.name === name);
+      if (action === "leave") {
+        if (!current?.members.includes(url)) return `${url} is not a member of ${name}.`;
+        const members = current.members.filter((m) => m !== url);
+        const next = profiles.filter((p) => p.name !== name).map(profileLine);
+        if (members.length) next.push(profileLine({ name, members }));
+        await ctx.mctx.config.patch({ browser: { profiles: next } });
+        return members.length ? `Removed ${url} from ${name}.` : `Removed ${url}; profile ${name} is now empty and gone.`;
+      }
+      if (current?.members.includes(url)) return `${url} is already in ${name}.`;
+      const other = profiles.find((p) => p.name !== name && p.members.includes(url));
+      if (other) throw browserError("invalid_args", `${url} already belongs to profile ${other.name}; leave it first.`);
+      if (current && current.members.length >= PROFILE_MEMBERS_MAX) throw browserError("invalid_args", `A profile has at most ${PROFILE_MEMBERS_MAX} members.`);
+      const who = (ctx.caller.launchId ? deps.titleOf(ctx.caller.launchId) : undefined) ?? "A session";
+      const answer = await ctx.mctx.confirm.ask(
+        { title: "Site profile", message: `${who} wants to add ${url} to the site profile ${name}; its notes, targets and extractors would be shared.`, ok: "Add", cancel: "Not now" },
+        { signal: ctx.signal },
+      );
+      if (!answer.ok) throw forbidden(`The user did not allow adding ${url} to ${name}.`);
+      const members = [...(current?.members ?? []), url];
+      const next = [...profiles.filter((p) => p.name !== name).map(profileLine), profileLine({ name, members })];
+      await ctx.mctx.config.patch({ browser: { profiles: next } });
+      const key = profileKey(name);
+      const moved = stores.adopt(pageOrigin(url) ?? url, key);
+      return `Added ${url} to ${name}${moved ? `; moved ${moved} saved entries of ${pageOrigin(url)} into it` : ""}.`;
+    },
+  });
+
+  return [notes, extractor, profile];
 }

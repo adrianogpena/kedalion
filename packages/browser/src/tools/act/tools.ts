@@ -4,6 +4,7 @@ import { z } from "zod";
 import { type BrowserStores, browserError } from "../../ext/g1";
 import { callKd } from "../../ext/g6";
 import { assertLearningAllowed } from "../../ext/g10";
+import { pageOrigin } from "../../knowledge/sites";
 import { matchCandidates } from "../../ext/g7";
 import type { BrowserService, PageToolDeps } from "../../types";
 import { callerOf, clampInt, pageSession, sleep } from "../common/session";
@@ -14,10 +15,12 @@ import { actionableFor, candidatesOf, ElementGone, locate, type Located, type Lo
 
 let targetStore: BrowserStores["targets"] | undefined;
 let knowledgeSites: () => readonly string[] = () => [];
-/** The saved-target store of g1 (`createBrowserStores(db).targets`); g17 sets it before the tools run. */
-export function setTargetStore(store: BrowserStores["targets"] | undefined, sites?: () => readonly string[]): void {
+let resolveKnowledgeKey: (url: string) => string = (url) => pageOrigin(url) ?? url;
+/** The saved-target store of g1 (`createBrowserStores(db).targets`); g17 sets it before the tools run. `resolve` maps a page URL to its knowledge key (profile or origin). */
+export function setTargetStore(store: BrowserStores["targets"] | undefined, sites?: () => readonly string[], resolve?: (url: string) => string): void {
   targetStore = store;
   knowledgeSites = sites ?? (() => []);
+  resolveKnowledgeKey = resolve ?? ((url) => pageOrigin(url) ?? url);
 }
 const lookup: TargetLookup = {
   get: (origin, name) => {
@@ -270,8 +273,9 @@ export function createActTools(_deps: PageToolDeps): AnyTool[] {
       let origin = a.origin;
       if (!origin) {
         const { session } = await pageSession(ctx, a.tab, "read");
-        origin = (await callKd<string>(session, "location.origin")) ?? "";
+        origin = (await callKd<string>(session, "location.href")) ?? "";
       }
+      if (origin !== "all") origin = resolveKnowledgeKey(origin);
       if (a.action === "list") {
         const rows = origin === "all" ? store.list() : store.list(origin);
         const lines = rows.map((r) => `${r.origin}  ${r.name}: ${JSON.stringify({ ...(r.text ? { text: r.text } : {}), ...(r.selector ? { selector: r.selector } : {}), ...(r.label ? { label: r.label } : {}) })}`);

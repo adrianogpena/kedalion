@@ -20,3 +20,41 @@
 .br-set-program > input {
   flex: 1 1 16rem;
 }
+
+.br-set-profiles {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.br-set-profile-name {
+  font-weight: 600;
+}
+
+.br-set-profile-body {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.br-set-profile-url,
+.br-set-profile-new {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.br-set-profile-url > input,
+.br-set-profile-new > input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.br-set-profile-new {
+  margin-top: var(--sp-3);
+}
+
+.br-set-profile-body > .nc-btn:last-child {
+  justify-self: start;
+}
+
+.br-set-profile-error:empty {
+  display: none;
+}

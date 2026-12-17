@@ -4,6 +4,7 @@
 import { AppError, setting, settingsGroup, type ErrorKind, type GroupShape } from "@kedalion/contract";
 import type { Db, Migration } from "@kedalion/core";
 import { z } from "zod";
+import { resolveKey, type SiteProfile } from "../knowledge/sites";
 import { BROWSER_TABLES, type BrowserConfig, type BrowserErrorCode } from "../types";
 
 export interface TargetDef {
@@ -36,6 +37,8 @@ export interface BrowserStores {
   notes: KnowledgeStore;
   /** `text` holds the JSON of the extractor fields. */
   extractors: KnowledgeStore;
+  /** Moves the notes, targets and extractors saved under `origin` to the key of a profile; a name already there wins. Returns the rows moved. */
+  adopt(origin: string, key: string): number;
 }
 
 export const FAVORITES_MAX = 500;
@@ -45,6 +48,7 @@ export const NOTES_TOTAL = 1000;
 export const EXTRACTORS_PER_ORIGIN = 20;
 export const EXTRACTORS_TOTAL = 200;
 export const KNOWLEDGE_SITES_MAX = 50;
+export const PROFILES_MAX = 20;
 
 const KIND: Record<BrowserErrorCode, ErrorKind> = {
   no_tab: "notfound",
@@ -167,8 +171,46 @@ function knowledgeStore(db: Db, table: "browser_note" | "browser_extractor", col
   };
 }
 
-export function createBrowserStores(db: Db): BrowserStores {
+/** Stores whose origin arguments may be a page URL or a bare origin: both resolve to the key of the profile the URL belongs to, else the origin. */
+export function createBrowserStores(db: Db, profiles: () => readonly SiteProfile[] = () => []): BrowserStores {
+  const raw = createRawStores(db);
+  const key = (o: string): string => resolveKey(profiles(), o);
+  const opt = (o: string | undefined): string | undefined => (o === undefined ? undefined : key(o));
+  const knowledge = (s: KnowledgeStore): KnowledgeStore => ({
+    get: (o, n) => s.get(key(o), n),
+    list: (o) => s.list(opt(o)),
+    put: (o, n, t) => s.put(key(o), n, t),
+    remove: (o, n) => s.remove(key(o), n),
+    countFor: (o) => s.countFor(key(o)),
+    count: () => s.count(),
+  });
   return {
+    favorites: raw.favorites,
+    targets: {
+      get: (o, n) => raw.targets.get(key(o), n),
+      list: (o) => raw.targets.list(opt(o)),
+      set: (o, n, d) => raw.targets.set(key(o), n, d),
+      remove: (o, n) => raw.targets.remove(key(o), n),
+    },
+    notes: knowledge(raw.notes),
+    extractors: knowledge(raw.extractors),
+    adopt(origin, to) {
+      if (origin === to) return 0;
+      return db.transaction(() => {
+        let n = 0;
+        for (const t of ["browser_note", "browser_extractor", "browser_target"]) {
+          n += db.run(`update or ignore ${t} set origin = ? where origin = ?`, [to, origin]).changes;
+          db.run(`delete from ${t} where origin = ?`, [origin]);
+        }
+        return n;
+      });
+    },
+  };
+}
+
+function createRawStores(db: Db): BrowserStores {
+  return {
+    adopt: () => 0,
     favorites: {
       get() {
         return db.all<{ url: string }>("select url from browser_favorite order by position").map((r) => r.url);
@@ -231,6 +273,7 @@ const DEFAULTS: BrowserConfig = {
   ignoreLocalCertErrors: false,
   agentTools: true,
   knowledgeSites: [],
+  profiles: [],
   searchUrl: "https://duckduckgo.com/?q=",
 };
 
@@ -268,6 +311,10 @@ export function browserSettings(): GroupShape {
         label: "Sites where notes, targets and extractors may be saved",
         default: DEFAULTS.knowledgeSites,
       }),
+      profiles: setting(z.array(z.string().min(1)).max(PROFILES_MAX), {
+        label: "Site profiles",
+        default: DEFAULTS.profiles,
+      }),
     }),
   };
 }
@@ -294,6 +341,10 @@ export function readBrowserConfig(config: Record<string, unknown>): BrowserConfi
     ignoreLocalCertErrors: bool(g.ignoreLocalCertErrors, DEFAULTS.ignoreLocalCertErrors),
     agentTools: bool(g.agentTools, DEFAULTS.agentTools),
     knowledgeSites: sites,
+    profiles:
+      Array.isArray(g.profiles) && g.profiles.every((l) => typeof l === "string")
+        ? (g.profiles as string[]).slice(0, PROFILES_MAX)
+        : [],
     searchUrl: typeof g.searchUrl === "string" && isHttpUrl(g.searchUrl) ? g.searchUrl : DEFAULTS.searchUrl,
   };
 }

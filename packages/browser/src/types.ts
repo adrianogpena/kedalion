@@ -78,6 +78,8 @@ export interface BrowserConfig {
   ignoreLocalCertErrors: boolean;
   agentTools: boolean;
   knowledgeSites: string[];
+  /** Setting lines `Name = URL-prefix ...`; parse with `parseProfiles`. */
+  profiles: string[];
   searchUrl: string;
 }
 

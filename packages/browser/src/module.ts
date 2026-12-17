@@ -3,6 +3,7 @@ import { BROWSER_DEVTOOLS_ASSET_PREFIX } from "@kedalion/contract/browser-protoc
 import { defineModule, type ModuleContext, type SocketUpgrade, type UnauthHandler } from "@kedalion/core";
 import { setInstructions } from "@kedalion/mcp/status";
 import { downloads } from "@kedalion/platform/paths";
+import { parseProfiles, resolveKey } from "./knowledge/sites";
 import { getBrowserService, setBrowserService } from "./holder";
 import { browserMigrations, browserSettings, readBrowserConfig, type BrowserStores } from "./ext/g1";
 import { createKnowledgeHint, clearStepMarks, type KnowledgeHint, type StepLog } from "./ext/g10";
@@ -71,6 +72,7 @@ const routes = browserRoutes({
   sockets: () => need().sockets,
   confirm: ((...a: Parameters<ConfirmAsk>) => need().mctx.confirm.ask(...a)) as ConfirmAsk,
   knowledgeSites: () => (live ? readBrowserConfig(live.mctx.config.get()).knowledgeSites : []),
+  profiles: () => (live ? parseProfiles(readBrowserConfig(live.mctx.config.get()).profiles) : []),
 });
 
 /** Sockets for the app's server mux; undefined before `start`. */
@@ -90,10 +92,10 @@ export const browserModule = defineModule({
   migrations: browserMigrations(),
   tools: browserToolSet(deps),
   start(mctx: ModuleContext) {
-    const { stores, stepLog } = createRuntimeParts(mctx.db);
     const settings = () => readBrowserConfig(mctx.config.get());
+    const { stores, stepLog } = createRuntimeParts(mctx.db, () => parseProfiles(settings().profiles));
     bindBrowserRuntime({ stores, stepLog, config: () => mctx.config.get() });
-    setTargetStore(stores.targets, () => settings().knowledgeSites);
+    setTargetStore(stores.targets, () => settings().knowledgeSites, (url) => resolveKey(parseProfiles(settings().profiles), url));
 
     const service = createBrowserService({
       db: mctx.db,

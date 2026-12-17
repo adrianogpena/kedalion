@@ -17,6 +17,7 @@ const DEFAULTS = (body: string): unknown => {
   if (body.startsWith("!!kd.byRef")) return true;
   if (body.startsWith("kd.refs")) return (JSON.parse(body.slice(body.indexOf("(") + 1, -1)) as number[]).map((i) => `e${i + 1}`);
   if (body === "location.origin") return "https://example.test";
+  if (body === "location.href") return "https://example.test/";
   return null;
 };
 

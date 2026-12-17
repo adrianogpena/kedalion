@@ -134,6 +134,6 @@ export function browserToolSet(deps: PageToolDeps): AnyTool[] {
 }
 
 /** Stores and step log of a database: what `start` binds. */
-export function createRuntimeParts(db: Parameters<typeof createBrowserStores>[0]): { stores: BrowserStores; stepLog: StepLog } {
-  return { stores: createBrowserStores(db), stepLog: createStepLog(db) };
+export function createRuntimeParts(db: Parameters<typeof createBrowserStores>[0], profiles?: Parameters<typeof createBrowserStores>[1]): { stores: BrowserStores; stepLog: StepLog } {
+  return { stores: createBrowserStores(db, profiles), stepLog: createStepLog(db) };
 }
