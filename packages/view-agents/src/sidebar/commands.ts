@@ -9,6 +9,7 @@ import { noFilters } from "./filters";
 import { nextWaiting, startedCandidates, stepRow, stepStarted, toggleCheck, waitingCandidates } from "./navigation";
 import {
   currentRow,
+  focusRow,
   isShown,
   jumpTo,
   levelOf,
@@ -43,7 +44,9 @@ export function moveRow(ctx: AgentsCtx, delta: 1 | -1): void {
   if (!target || target === cur) return;
   target.focus({ preventScroll: true });
   target.click();
-  target.scrollIntoView?.({ block: "nearest" });
+  if (key === undefined) return;
+  focusRow(st, key);
+  setTimeout(() => focusRow(st, key), 0);
 }
 
 /** Space: checks the row and moves to the next one. */
