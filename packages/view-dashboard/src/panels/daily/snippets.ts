@@ -73,6 +73,11 @@ export const snippetsPanel: PanelRenderer = {
         if ((e.target as HTMLElement).closest("[data-sub]")) return;
         void copy(s);
       });
+      main.addEventListener("keydown", (e) => {
+        if (e.target !== main || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        void copy(s);
+      });
       const edit = h("button", { type: "button", class: "fd-x", "data-sub": "", "data-act": "sn-edit", title: S.snippetEdit, "aria-label": S.snippetEdit }, "✎");
       edit.addEventListener("click", () => {
         editing = s.id;

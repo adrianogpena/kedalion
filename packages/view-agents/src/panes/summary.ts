@@ -36,7 +36,7 @@ function sessionLine(ctx: AgentsCtx, s: AgentSessionView): HTMLElement {
   return li;
 }
 
-/** Project pane: its sessions and New session. `key` is a tree node key. */
+/** Project pane: its sessions. `key` is a tree node key. */
 export function mountProject(el: HTMLElement, ctx: AgentsCtx, key: string): Pane {
   let names: Names = new Map();
   const stop = loadNames(ctx, (n) => {
