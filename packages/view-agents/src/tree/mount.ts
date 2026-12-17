@@ -298,7 +298,7 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
         row.title = fillTip(S.projectTip, { path: r.path, state: r.rolled?.label ?? S.statusIdle, count: r.count });
       }
       row.append(name);
-      if (r.collapsed && r.rolled) {
+      if (r.collapsed && r.rolled && (r.rolled.key === "error" || r.rolled.key === "exited" || r.rolled.key === "waiting")) {
         const roll = mk("span", "nc-tree-roll");
         roll.append(statusMark(r.rolled.key, r.rolled.label));
         row.append(roll);

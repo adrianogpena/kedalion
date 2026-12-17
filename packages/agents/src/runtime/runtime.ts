@@ -617,7 +617,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     if (indexer.down()) return;
     const c = settings();
     const t = now();
-    const archived = c.agents.autoSettle ? sessionUser.autoArchive(lastRows.map((r) => ({ id: r.id, status: r.status, updatedAt: r.updatedAt })), t) : [];
+    const archived = c.agents.autoSettle ? sessionUser.autoArchive(lastRows.map((r) => ({ id: r.id, status: r.status, updatedAt: r.updatedAt, project: r.project, archived: r.archived })), t) : [];
     const existing = new Set<string>([...cacheList().map((r) => r.id), ...lastRows.map((r) => r.id)]);
     const pruned = sessionUser.pruneMarks(existing);
     if (archived.length > 0 || pruned > 0) void refresh("scanComplete");

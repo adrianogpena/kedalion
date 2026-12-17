@@ -154,7 +154,7 @@ test("focus changed elsewhere marks the row selected", async () => {
 test("clicking a collapsed project selects it and expands it; the chevron writes a collapse patch", async () => {
   await setup([sess("a")], { collapsed: { "project:p1": true } });
   expect(keys()).toEqual(["p:p1", "p:p2"]);
-  expect(row("p:p1").querySelector(".nc-tree-roll [data-status]")?.getAttribute("data-status")).toBe("idle");
+  expect(row("p:p1").querySelector(".nc-tree-roll")).toBeNull();
   row("p:p1").click();
   expect(ctx.focus.get()).toEqual({ kind: "project", key: "p1" });
   await flush();

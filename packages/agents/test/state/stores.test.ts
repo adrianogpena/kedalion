@@ -81,6 +81,20 @@ describe("session user store", () => {
     expect(s.get("old")!.archived).toBe(1);
     expect(s.get("touched")!.archived).toBe(0);
   });
+  test("autoArchive keeps the newest unarchived session of each project", () => {
+    const s = createSessionUserStore(fresh());
+    const now = 100 * 86400000;
+    const out = s.autoArchive(
+      [
+        { id: "a1", project: "a", status: "stopped", updatedAt: now - 30 * 86400000 },
+        { id: "a2", project: "a", status: "stopped", updatedAt: now - 20 * 86400000 },
+        { id: "b1", project: "b", status: "stopped", updatedAt: now - 30 * 86400000 },
+        { id: "b0", project: "b", status: "stopped", updatedAt: now - 40 * 86400000, archived: true },
+      ],
+      now,
+    );
+    expect(out).toEqual(["a1"]);
+  });
   test("pruneMarks drops marks of missing sessions without snapshot", () => {
     const s = createSessionUserStore(fresh());
     s.stampDone("gone", 1);

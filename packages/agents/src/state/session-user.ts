@@ -13,7 +13,8 @@ export interface SessionUserStore {
   clearStamps(id: string, which?: "done" | "error" | "both"): void;
   dropMarks(oldId: string): void;
   snapshot(id: string, s: SessionSnapshot): void;
-  autoArchive(rows: { id: string; status: AgentStatus; updatedAt: number }[], now: number): string[];
+  /** Archives stopped sessions untouched for a week, never the newest unarchived session of a project. */
+  autoArchive(rows: { id: string; status: AgentStatus; updatedAt: number; project?: string | null; archived?: boolean }[], now: number): string[];
   pruneMarks(existingIds: ReadonlySet<string>): number;
 }
 
@@ -109,8 +110,15 @@ export function createSessionUserStore(db: Db): SessionUserStore {
     },
     autoArchive(rows, now) {
       const out: string[] = [];
+      const last = new Map<string, { id: string; updatedAt: number }>();
       for (const r of rows) {
-        if (r.status !== "stopped" || r.updatedAt >= now - WEEK_MS) continue;
+        if (!r.project || r.archived) continue;
+        const cur = last.get(r.project);
+        if (!cur || r.updatedAt > cur.updatedAt) last.set(r.project, r);
+      }
+      const protectedIds = new Set([...last.values()].map((r) => r.id));
+      for (const r of rows) {
+        if (r.archived || r.status !== "stopped" || r.updatedAt >= now - WEEK_MS || protectedIds.has(r.id)) continue;
         const cur = db.get<{ archived: number | null }>("select archived from session_user where session_id = ?", [r.id]);
         if (cur && cur.archived !== null) continue;
         ensure(r.id);
