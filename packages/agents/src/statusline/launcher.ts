@@ -1,7 +1,10 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { STATUSLINE_SCRIPT, STATUSLINE_SCRIPT_FILE } from "./script-text";
+
+/** An empty Bun config beside the script: Bun reads it instead of the `bunfig.toml` of the current folder. */
+export const BUN_CONFIG_FILE = "bunfig.toml";
 
 export const launcherFile = (platform: NodeJS.Platform = process.platform) => (platform === "win32" ? "statusline.cmd" : "statusline.sh");
 
@@ -22,26 +25,32 @@ function cmdPath(file: string, home: string): string {
 
 /**
  * Launcher text: runs the script with the recorded runtime, else with bun or node from PATH; prints nothing and exits 0 without any.
- * The PATH lookup never takes a file from the current folder, which is the user's project.
+ * The PATH lookup never takes a file from the current folder, which is the user's project, and Bun runs without that folder's
+ * `.env` and `bunfig.toml`: a `preload` there would run project code, and `.env` values would reach the previous command.
  */
 export function launcherText(execPath: string, platform: NodeJS.Platform = process.platform, home: string = homedir()): string {
+  const recordedIsNode = /^node(?:\.exe)?$/i.test(basename(execPath.replace(/\\/g, "/")));
   if (platform === "win32") {
+    const bunFlags = `--no-env-file "--config=%~dp0${BUN_CONFIG_FILE}" `;
     const exe = cmdPath(execPath, home);
     const script = `"%~dp0${STATUSLINE_SCRIPT_FILE}" %*`;
     return [
       "@echo off",
-      `if exist "${exe}" "${exe}" ${script} & exit /b 0`,
-      `for %%I in (bun.exe node.exe) do if not "%%~$PATH:I"=="" "%%~$PATH:I" ${script} & exit /b 0`,
+      `if exist "${exe}" "${exe}" ${recordedIsNode ? "" : bunFlags}${script} & exit /b 0`,
+      `for %%I in (bun.exe) do if not "%%~$PATH:I"=="" "%%~$PATH:I" ${bunFlags}${script} & exit /b 0`,
+      `for %%I in (node.exe) do if not "%%~$PATH:I"=="" "%%~$PATH:I" ${script} & exit /b 0`,
       "exit /b 0",
       "",
     ].join("\r\n");
   }
+  const bunFlags = `--no-env-file "--config=$(dirname "$0")/${BUN_CONFIG_FILE}" `;
   const exe = execPath.replace(/[\\"$`]/g, "\\$&");
   const script = `"$(dirname "$0")/${STATUSLINE_SCRIPT_FILE}" "$@"`;
   return [
     "#!/bin/sh",
-    `[ -x "${exe}" ] && exec "${exe}" ${script}`,
-    `for r in bun node; do command -v "$r" >/dev/null 2>&1 && exec "$r" ${script}; done`,
+    `[ -x "${exe}" ] && exec "${exe}" ${recordedIsNode ? "" : bunFlags}${script}`,
+    `command -v bun >/dev/null 2>&1 && exec bun ${bunFlags}${script}`,
+    `command -v node >/dev/null 2>&1 && exec node ${script}`,
     "exit 0",
     "",
   ].join("\n");
@@ -69,10 +78,11 @@ function replaceFile(file: string, text: string, mode?: number): void {
   }
 }
 
-/** Writes the script and the launcher into `dir`; returns the launcher path. */
+/** Writes the script, the Bun config and the launcher into `dir`; returns the launcher path. */
 export function writeStatuslineFiles(dir: string, execPath: string, platform: NodeJS.Platform = process.platform): string {
   mkdirSync(dir, { recursive: true });
   replaceFile(join(dir, STATUSLINE_SCRIPT_FILE), STATUSLINE_SCRIPT);
+  replaceFile(join(dir, BUN_CONFIG_FILE), "");
   const launcher = join(dir, launcherFile(platform));
   replaceFile(launcher, launcherText(stableRuntime(execPath), platform), platform === "win32" ? undefined : 0o755);
   return launcher;

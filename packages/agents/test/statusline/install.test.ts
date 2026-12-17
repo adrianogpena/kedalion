@@ -185,3 +185,59 @@ test("two Kedalion homes installed in turn keep the user's own statusLine and ne
   expect(readdirSync(join(file, "..")).filter((f) => f.endsWith(".kd-tmp"))).toEqual([]);
   expect(existsSync(join(home, "statusline", "state.json"))).toBe(true);
 });
+
+const MINE = '{"statusLine":{"type":"command","command":"mine","padding":2},"x":1}';
+const mine = { type: "command", command: "mine", padding: 2 };
+
+test.each([
+  ["the state entry is gone", (home: string) => writeFileSync(join(home, "statusline", "state.json"), "{}")],
+  ["the data folder is gone", (home: string) => rmSync(home, { recursive: true })],
+])("when %s, uninstall and install both find the previous statusLine in the backup", async (_name, lose) => {
+  const { file, home, installer } = setup(MINE);
+  await installer.install(A);
+  lose(home);
+  expect(await installer.uninstall(A)).toEqual({ ok: true });
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ statusLine: mine, x: 1 });
+
+  await installer.install(A);
+  lose(home);
+  expect(await installer.install(A)).toEqual({ ok: true });
+  expect(await installer.status(A)).toEqual({ installed: true, previous: "mine" });
+  await installer.uninstall(A);
+  expect(JSON.parse(readFileSync(file, "utf8")).statusLine).toEqual(mine);
+});
+
+test("a lost entry of an account that had no statusLine restores none, also when an older backup has one", async () => {
+  const { file, home, installer } = setup(MINE);
+  await installer.install(A);
+  await installer.uninstall(A);
+  writeFileSync(file, '{"x":1}');
+  await installer.install(A);
+  rmSync(home, { recursive: true });
+  expect(await installer.uninstall(A)).toEqual({ ok: true });
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ x: 1 });
+});
+
+test("uninstall without an entry leaves a statusLine that is not ours", async () => {
+  const { file, installer } = setup(MINE);
+  expect(await installer.uninstall(A)).toEqual({ ok: true });
+  expect(readFileSync(file, "utf8")).toBe(MINE);
+});
+
+test("installing over another Kedalion home that was deleted recovers the previous statusLine", async () => {
+  const { file, home, installer } = setup(MINE);
+  await installer.install(A);
+  rmSync(home, { recursive: true });
+  const other = createStatuslineInstaller({ home: join(root, "other"), accountDir: () => join(file, ".."), execPath: "/bin/bun", register: true });
+  await other.install(A);
+  expect(await other.status(A)).toEqual({ installed: true, previous: "mine" });
+});
+
+test("uninstall keeps the state entry when the settings cannot be written", async () => {
+  const { file, home, installer } = setup(MINE);
+  await installer.install(A);
+  const state = readFileSync(join(home, "statusline", "state.json"), "utf8");
+  mkdirSync(`${file}.${process.pid}.kd-tmp`);
+  expect((await installer.uninstall(A)).ok).toBe(false);
+  expect(readFileSync(join(home, "statusline", "state.json"), "utf8")).toBe(state);
+});

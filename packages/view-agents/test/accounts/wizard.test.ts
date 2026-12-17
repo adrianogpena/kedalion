@@ -15,9 +15,10 @@ function setup(show: boolean, answer: { ok: boolean; choice?: "alt" }) {
     if (name === "accounts.list") return { accounts: ACCOUNTS, active: ".claude" };
     return { ok: true };
   }) as any;
-  const ask = { confirm: async () => answer };
+  const asked: string[] = [];
+  const ask = { confirm: async (q: { message: string }) => (asked.push(q.message), answer) };
   const notify = { notice: (t: string) => notices.push(t), errorBar: () => {} };
-  return { calls, notices, run: () => offerStatusline({ call, ask, notify }) };
+  return { calls, notices, asked, run: () => offerStatusline({ call, ask, notify }) };
 }
 
 describe("offerStatusline", () => {
@@ -31,6 +32,7 @@ describe("offerStatusline", () => {
     await s.run();
     expect(s.calls).toEqual(["statusline.prompt", "accounts.list", "statusline.install:.claude", "statusline.install:.claude-work"]);
     expect(s.notices.length).toBe(1);
+    for (const said of ["settings.json", "every Claude account", "email", "Remove it"]) expect(s.asked[0]).toContain(said);
   });
   test("No only records the answer", async () => {
     const s = setup(true, { ok: true, choice: "alt" });

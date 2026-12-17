@@ -492,7 +492,7 @@ export const agentsAccountsStrings = {
   statuslineCantInvalid: "settings.json is not a valid JSON object; fix it by hand first.",
   statuslineWriteFailed: "{label}: Could not write settings.json. Nothing was changed.",
   wizardTitle: "Show your Claude usage?",
-  wizardMessage: "Install the statusline to fill the Usage panel (sample below). Your current status line keeps working.",
+  wizardMessage: "Install the statusline to fill the Usage panel (sample below). It changes settings.json of every Claude account on this computer, after a backup; your current status line keeps working. Kedalion keeps each account's email and usage history in its data folder on this computer until you delete the account, and the statusline sends nothing. Remove it any time in Settings > Agents > Accounts.",
   wizardSample: "Sample",
   wizardResets: "in 2h",
   wizardResetsWeek: "Fri",

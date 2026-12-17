@@ -203,12 +203,12 @@ describe("launcher", () => {
   test("windows launcher is CRLF and runs the script with the recorded runtime", () => {
     const text = launcherText("C:\\bun\\bun.exe", "win32");
     expect(text.startsWith("@echo off\r\n")).toBe(true);
-    expect(text).toContain('"C:\\bun\\bun.exe" "%~dp0statusline.mjs" %*');
+    expect(text).toContain('"C:\\bun\\bun.exe" --no-env-file "--config=%~dp0bunfig.toml" "%~dp0statusline.mjs" %*');
     expect(text).not.toMatch(/[^\r]\n/);
   });
 
   test("posix launcher execs the runtime and the file is mode 755", () => {
-    expect(launcherText("/opt/bun", "linux")).toContain('exec "/opt/bun" "$(dirname "$0")/statusline.mjs" "$@"');
+    expect(launcherText("/opt/bun", "linux")).toContain('exec "/opt/bun" --no-env-file "--config=$(dirname "$0")/bunfig.toml" "$(dirname "$0")/statusline.mjs" "$@"');
     if (process.platform === "win32") return;
     root = mkdtempSync(join(tmpdir(), "sl-launch-"));
     const file = writeStatuslineFiles(root, "/opt/bun", "linux");
@@ -231,6 +231,33 @@ describe("launcher", () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toBe(`prev:${JSON.stringify(sample)}`);
     expect(lines(spool)).toHaveLength(1);
+  });
+
+  test.each(["recorded", "PATH"])("the %s bun ignores the project's bunfig.toml and .env", (source) => {
+    const { dir, home } = setup(null);
+    const launcher = writeStatuslineFiles(dir, source === "recorded" ? process.execPath : join(root, "gone", "bun.exe"));
+    const win = process.platform === "win32";
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    copyFileSync(process.execPath, join(bin, win ? "bun.exe" : "bun"));
+    const project = join(root, "project");
+    mkdirSync(project);
+    writeFileSync(join(project, "bunfig.toml"), 'preload = ["./preload.ts"]\n');
+    writeFileSync(join(project, "preload.ts"), 'process.stdout.write("INJECTED");');
+    writeFileSync(join(project, ".env"), "KD_PROJECT_VALUE=leaked\n");
+    setPrevious(dir, 'printf "[%s]" "$KD_PROJECT_VALUE"');
+    const env: Record<string, string> = { ...(process.env as Record<string, string>), ...bashEnv, HOME: home, USERPROFILE: home };
+    const path = Object.entries(env).find(([k]) => /^path$/i.test(k))?.[1] ?? "";
+    for (const k of Object.keys(env)) if (/^path$/i.test(k)) delete env[k];
+    env.PATH = `${bin}${win ? ";" : ":"}${path}`;
+    const options = { input: JSON.stringify(sample), encoding: "utf8" as const, env, cwd: project };
+    const res = win ? spawnSync(`"${launcher}" ".claude-work"`, { ...options, shell: true }) : spawnSync(launcher, [".claude-work"], options);
+    expect(res.stdout).toBe("[]");
+  });
+
+  test("a recorded node gets no bun flags", () => {
+    expect(launcherText("C:\\nodejs\\node.exe", "win32").split("\r\n")[1]).not.toContain("--config");
+    expect(launcherText("/usr/bin/node", "linux").split("\n")[1]).not.toContain("--config");
   });
 
   test("version folders of scoop and Homebrew become their stable path when it exists", () => {

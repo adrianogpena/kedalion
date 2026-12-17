@@ -2,7 +2,7 @@ import { dataHome, defaultHome } from "./install/env";
 import { realPorts } from "./install/real-ports";
 import { runUninstall } from "./install/uninstall";
 
-/** `bun run uninstall-app [--register]`: puts back what `install-app` recorded in the manifest. */
+/** `bun run uninstall-app [--register]`: puts back the Claude statuslines and what `install-app` recorded in the manifest. */
 export async function main(argv: string[], env: Record<string, string | undefined> = process.env): Promise<number> {
   try {
     return await runUninstall({

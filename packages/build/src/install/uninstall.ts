@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { manifestPath, readManifest, type InstallManifest, type StatusLineEntry } from "./manifest";
@@ -16,74 +16,86 @@ export interface UninstallOptions {
   now?: () => Date;
 }
 
-/** Puts one `statusLine` back; false when the file no longer holds our command or cannot be read. */
+/** Puts one `statusLine` back; false when the file is a link, no longer holds our command, or cannot be read or written. */
 function restoreStatusLine(entry: StatusLineEntry, now: Date): boolean {
   if (!existsSync(entry.file)) return false;
   let settings: Record<string, unknown>;
   try {
-    settings = JSON.parse(readFileSync(entry.file, "utf8")) as Record<string, unknown>;
+    if (lstatSync(entry.file).isSymbolicLink()) return false;
+    settings = JSON.parse(readFileSync(entry.file, "utf8").replace(/^\uFEFF/, "")) as Record<string, unknown>;
   } catch {
     return false;
   }
   const current = settings.statusLine as { command?: unknown } | undefined;
   if (entry.command !== undefined && current?.command !== entry.command) return false;
-  copyFileSync(entry.file, `${entry.file}.bak-${now.toISOString().replace(/[:.]/g, "-")}`);
   if (entry.previous === null || entry.previous === undefined) delete settings.statusLine;
   else settings.statusLine = entry.previous;
   const tmp = `${entry.file}.tmp`;
-  writeFileSync(tmp, `${JSON.stringify(settings, null, 2)}\n`);
-  renameSync(tmp, entry.file);
-  return true;
+  try {
+    copyFileSync(entry.file, `${entry.file}.bak-${now.toISOString().replace(/[:.]/g, "-")}`);
+    writeFileSync(tmp, `${JSON.stringify(settings, null, 2)}\n`, { mode: statSync(entry.file).mode & 0o777 });
+    renameSync(tmp, entry.file);
+    return true;
+  } catch {
+    rmSync(tmp, { force: true });
+    return false;
+  }
 }
 
 /**
  * The accounts whose statusLine the app itself installed (Agents settings): `<home>/statusline/state.json` holds the
- * previous value per account, and the account name is its folder under `accountsRoot`.
+ * previous value per account, and the account name is its folder under `accountsRoot`. Returns the settings files it restored.
  */
-function restoreAppStatusLines(home: string, accountsRoot: string, done: Set<string>, now: Date, log: (line: string) => void): void {
+function restoreAppStatusLines(home: string, accountsRoot: string, now: Date, log: (line: string) => void): Set<string> {
+  const done = new Set<string>();
   const stateFile = join(home, "statusline", "state.json");
-  if (!existsSync(stateFile)) return;
+  if (!existsSync(stateFile)) return done;
   let state: Record<string, { previous?: unknown; command?: string }>;
   try {
     state = JSON.parse(readFileSync(stateFile, "utf8")) as typeof state;
   } catch {
     log(`${stateFile} could not be read; the statusLine entries were not restored.`);
-    return;
+    return done;
   }
   for (const [account, entry] of Object.entries(state)) {
     if (!/^[\w.-]+$/.test(account) || typeof entry !== "object" || entry === null) continue;
     const file = join(accountsRoot, account, "settings.json");
-    if (done.has(file)) {
-      delete state[account];
-      continue;
-    }
     if (restoreStatusLine({ file, previous: entry.previous ?? null, ...(entry.command === undefined ? {} : { command: entry.command }) }, now)) {
       delete state[account];
-    } else log(`statusLine in ${file} was not restored (not ours any more or unreadable).`);
+      done.add(file);
+      log(`statusLine in ${file} restored.`);
+    } else log(`statusLine in ${file} was not restored (not ours any more, a link, or not readable or writable).`);
   }
   const tmp = `${stateFile}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(state, null, 2)}\n`);
   renameSync(tmp, stateFile);
+  return done;
 }
 
-/** Exit code. Restores every value the manifest holds, then removes the manifest. */
+/**
+ * Exit code. Restores the statusLine entries first, on every platform and without a manifest: the app installs them, not `install-app`.
+ * Then, on Windows, every value the manifest holds, and removes the manifest.
+ */
 export async function runUninstall(opts: UninstallOptions): Promise<number> {
   const log = opts.log ?? (() => {});
-  if (opts.platform !== "win32") {
-    log("uninstall-app is not supported on this platform yet.");
-    return 1;
-  }
   if (opts.home !== opts.defaultHome && !opts.register) {
     log("KEDALION_HOME is not the default data home: uninstall-app changes the system for it only with --register.");
     return 1;
   }
+  const now = (opts.now ?? (() => new Date()))();
+  const restored = restoreAppStatusLines(opts.home, opts.accountsRoot ?? homedir(), now, log);
+  if (opts.platform !== "win32") {
+    if (restored.size > 0) return 0;
+    log("Nothing to uninstall: no statusline was restored, and shortcuts are Windows only.");
+    return 1;
+  }
   const manifest: InstallManifest | null = readManifest(opts.home);
   if (!manifest) {
+    if (restored.size > 0) return 0;
     log("Nothing to uninstall: there is no install manifest in the data home.");
     return 1;
   }
   const { ports } = opts;
-  const now = (opts.now ?? (() => new Date()))();
 
   for (const path of manifest.created) rmSync(path, { force: true });
   for (const old of manifest.oldShortcuts) {
@@ -111,12 +123,9 @@ export async function runUninstall(opts: UninstallOptions): Promise<number> {
     else await ports.registry.deleteValue(AUMID_KEY, "IconUri");
   }
 
-  const restored = new Set<string>();
   for (const entry of manifest.statusLine) {
-    if (restoreStatusLine(entry, now)) restored.add(entry.file);
-    else log(`statusLine in ${entry.file} was not restored (not ours any more or unreadable).`);
+    if (!restored.has(entry.file) && !restoreStatusLine(entry, now)) log(`statusLine in ${entry.file} was not restored (not ours any more or unreadable).`);
   }
-  restoreAppStatusLines(opts.home, opts.accountsRoot ?? homedir(), restored, now, log);
 
   rmSync(manifestPath(opts.home), { force: true });
   log("uninstall-app: previous values restored.");

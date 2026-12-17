@@ -206,6 +206,20 @@ describe("install-app", () => {
     expect(o.lines.join("\n")).toContain(".other");
   });
 
+  test.each(["win32", "linux", "darwin"] as const)("uninstall restores the statusLine without an install manifest on %s", async (platform) => {
+    const fake = fakePorts();
+    const home = join(dir, "home");
+    const settings = join(dir, ".claude", "settings.json");
+    mkdirSync(join(dir, ".claude"));
+    mkdirSync(join(home, "statusline"), { recursive: true });
+    writeFileSync(settings, `\uFEFF${JSON.stringify({ theme: "x", statusLine: { type: "command", command: "wrapper" } })}`);
+    writeFileSync(join(home, "statusline", "state.json"), JSON.stringify({ ".claude": { previous: { type: "command", command: "theirs" }, command: "wrapper" } }));
+    const run = () => runUninstall({ platform, home, defaultHome: home, register: false, ports: fake.ports, accountsRoot: dir });
+    expect(await run()).toBe(0);
+    expect(JSON.parse(readFileSync(settings, "utf8"))).toEqual({ theme: "x", statusLine: { type: "command", command: "theirs" } });
+    expect(await run()).toBe(1);
+  });
+
   test("uninstall removes the DefaultIcon it set and keeps a foreign one", async () => {
     const fake = fakePorts();
     const o = options(fake);

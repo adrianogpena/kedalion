@@ -136,7 +136,7 @@ bun run dev:window
 
 - Find **Kedalion** in the Start menu (search or *All apps*) and right-click it: **Pin to Start** or **More > Pin to taskbar**. The pinned icon and notifications keep the Kedalion name and icon.
 - The shortcut launches this checkout (`packages/build/src/start.ts`), so keep the folder where it is, or run `bun run install-app` again after moving it. `git pull` and `bun install` update the app; the shortcut stays valid.
-- `bun run uninstall-app` removes the shortcuts and restores the registry values it changed (they are recorded in `~/.kedalion/install-manifest.json`).
+- `bun run uninstall-app` puts back your Claude status lines, removes the shortcuts and restores the registry values it changed (they are recorded in `~/.kedalion/install-manifest.json`).
 - With a custom `KEDALION_HOME`, add `--register` to `install-app`.
 
 ## First run
@@ -157,6 +157,12 @@ Inside the app, once:
 - [ ] Agents view: accept the statusline install for each Claude account. Without it there is no live usage, budget or context data.
 - [ ] Settings > Data: add your SQL connections, REST environments and pick the kube context. Secrets go to the vault, never to `config.json`.
 - [ ] Optional: `bun run install-app` for the Start menu shortcut, `kedalion://` links and toast notifications (Windows).
+
+### The Claude statusline
+
+Accepting the offer changes `statusLine` in the `settings.json` of every Claude account, after a backup beside it (`settings.json.kedalion-<date>.bak`). Your own status line keeps showing. Each refresh records the account and its email, session id, model, effort, context and limits in `~/.kedalion`; the usage history stays until you delete the account in Kedalion. The statusline sends nothing.
+
+Remove it **before** deleting `~/.kedalion`: Settings > Agents > Accounts, or `bun run uninstall-app` for all accounts (any platform). If the folder is gone already and your status line is blank, copy `statusLine` back from the newest backup that does not mention `kedalion`, or install the statusline again and then remove it: Kedalion reads that backup.
 
 MCP tools need no setup: sessions launched from the Agents view get them while the app runs.
 

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { readJson, writeJson } from "@kedalion/platform/json-file";
 import { appHome } from "@kedalion/platform/paths";
 import { renameWithRetry } from "@kedalion/platform/rename-retry";
@@ -85,25 +85,53 @@ function isSharedLink(file: string): boolean {
   }
 }
 
+/** The folder and account of a command that runs a launcher in a Kedalion `statusline` folder. */
+function launcherOf(command: string | undefined, userHome: string): { dir: string; account: string } | undefined {
+  const m = OUR_COMMAND.exec(command ?? "");
+  if (!m) return undefined;
+  const dir = (m[1] ?? m[3]!).replace(/^~(?=\/)/, () => userHome);
+  return basename(dir) === "statusline" ? { dir, account: m[2] ?? m[4]! } : undefined;
+}
+
 /**
- * The user's own statusLine behind `line`: a launcher of another Kedalion home (its `state.json` lists that exact command)
- * is replaced by what it chains, so two homes never chain each other. A loop gives null.
+ * The statusLine of the newest backup of `file` taken before Kedalion's own was in it: the source when `state.json` lost the entry
+ * (crash, deleted data folder, unreadable file). null when that backup has none, or there is no such backup.
  */
-function unwrap(line: StatusLine | null, userHome: string): StatusLine | null {
+function recoverPrevious(file: string, userHome: string): StatusLine | null {
+  let names: string[];
+  try {
+    names = readdirSync(dirname(file));
+  } catch {
+    return null;
+  }
+  const prefix = `${basename(file)}.kedalion-`;
+  for (const name of names.filter((n) => n.startsWith(prefix) && n.endsWith(".bak")).sort().reverse()) {
+    const backup = readSettings(join(dirname(file), name));
+    if (!backup) continue;
+    const line = statusLineOf(backup.json);
+    if (!line || !launcherOf(line.command, userHome)) return line ?? null;
+  }
+  return null;
+}
+
+/**
+ * The user's own statusLine behind `line`: a Kedalion launcher whose `state.json` lists that exact command is replaced by what it
+ * chains, so two homes never chain each other; one without an entry runs nothing and is replaced by `recover()`. A loop gives null.
+ */
+function unwrap(line: StatusLine | null, userHome: string, recover: () => StatusLine | null): StatusLine | null {
   const visited = new Set<string>();
   let current = line;
   while (current?.command) {
-    const m = OUR_COMMAND.exec(current.command);
-    if (!m) return current;
-    const dir = (m[1] ?? m[3]!).replace(/^~(?=\/)/, () => userHome);
-    const account = m[2] ?? m[4]!;
+    const launcher = launcherOf(current.command, userHome);
+    if (!launcher) return current;
     let entry: State[string] | undefined;
     try {
-      entry = (JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as State)[account];
-    } catch {
-      return current;
+      entry = (JSON.parse(readFileSync(join(launcher.dir, "state.json"), "utf8")) as State)[launcher.account];
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") return current;
     }
-    if (entry?.command !== current.command) return current;
+    if (!entry) return recover();
+    if (entry.command !== current.command) return current;
     if (visited.has(current.command)) return null;
     visited.add(current.command);
     current = entry.previous;
@@ -154,11 +182,19 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
     await writeJson(stateFile, state);
   }
 
+  /** Runs a launcher of this data home, in any of the forms a command can have. */
+  const isOurs = (command: string | undefined) => {
+    const launcher = launcherOf(command, userHome);
+    return !!launcher && sameDir(launcher.dir, dir, platform);
+  };
+
   /**
    * Backup, final check against the file's token and write of `settings.json` with only `statusLine` changed.
    * A change between read and write reruns the whole step on the new content; the third change fails.
+   * The state is written first, so a crash never leaves our command without its `previous`; `stateLast` is for a decision that
+   * drops the entry, where the same rule wants the settings first.
    */
-  async function edit(file: string, base: State, decide: (json: Json) => Decision): Promise<InstallError | undefined> {
+  async function edit(file: string, base: State, decide: (json: Json) => Decision, stateLast = false): Promise<InstallError | undefined> {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       if (isSharedLink(file)) return "sharedSettings";
       const settings = readSettings(file);
@@ -182,13 +218,15 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
         try {
           writeFileSync(tmp, serialize(next, settings.raw), settings.exists ? { mode: statSync(file).mode & 0o777 } : undefined);
           if (tokenOf(file) !== settings.token) continue;
-          if (decision.state) await saveState(decision.state);
+          if (decision.state && !stateLast) await saveState(decision.state);
           try {
             await renameWithRetry(tmp, file, { timeoutMs: 2000 });
           } catch {
-            if (decision.state) await saveState(base).catch(() => {});
+            if (decision.state && !stateLast) await saveState(base).catch(() => {});
             return "writeFailed";
           }
+          // the settings are restored already: an entry left behind only names a command they no longer hold
+          if (decision.state && stateLast) await saveState(decision.state).catch(() => {});
         } finally {
           rmSync(tmp, { force: true });
         }
@@ -222,8 +260,9 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
       const error = await edit(file, state, (json) => {
         const current = statusLineOf(json);
         if (current?.command === command && state[account]) return { write: false };
-        const ours = current && (current.command === command || current.command === state[account]?.command);
-        const previous = unwrap(current && !ours ? current : (state[account]?.previous ?? null), userHome);
+        const entry = state[account];
+        const ours = current && entry && (current.command === command || current.command === entry.command);
+        const previous = unwrap(ours || !current ? (entry?.previous ?? null) : current, userHome, () => recoverPrevious(file, userHome));
         return {
           write: true,
           value: { ...previous, type: "command", command },
@@ -240,12 +279,21 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
       const state = await loadStateForWrite();
       if (!state) return { ok: false, error: "writeFailed" };
       const entry = state[account];
-      if (!entry) return { ok: true };
+      if (!entry) {
+        const lost = await edit(file, state, (json) =>
+          isOurs(statusLineOf(json)?.command) ? { write: true, value: recoverPrevious(file, userHome) ?? undefined } : { write: false },
+        );
+        return lost ? { ok: false, error: lost } : { ok: true };
+      }
       const { [account]: _gone, ...rest } = state;
-      const error = await edit(file, state, (json) =>
-        statusLineOf(json)?.command === entry.command
-          ? { write: true, value: entry.previous ?? undefined, state: rest }
-          : { write: false, state: rest },
+      const error = await edit(
+        file,
+        state,
+        (json) =>
+          statusLineOf(json)?.command === entry.command
+            ? { write: true, value: entry.previous ?? undefined, state: rest }
+            : { write: false, state: rest },
+        true,
       );
       return error ? { ok: false, error } : { ok: true };
     },
