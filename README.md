@@ -139,6 +139,27 @@ bun run dev:window
 - `bun run uninstall-app` removes the shortcuts and restores the registry values it changed (they are recorded in `~/.kedalion/install-manifest.json`).
 - With a custom `KEDALION_HOME`, add `--register` to `install-app`.
 
+## First run
+
+Kedalion assumes these tools are installed and set up before you start; it does not install or configure them. `bun run doctor` reports which are found.
+
+Before the first start:
+
+- [ ] `bun` at the version in `.bun-version`, then `bun install` in the checkout.
+- [ ] Edge or Chrome installed (Browser view).
+- [ ] `claude` installed and signed in with at least one account (Agents view launches and reads its sessions).
+- [ ] `git` installed, with `user.name` and `user.email` set (Explorer git panels).
+- [ ] `gh` installed and signed in with `gh auth login` (pull requests and tickets).
+- [ ] `kubectl` installed, with your clusters in the kubeconfig (Kubernetes tools; Kedalion only reads).
+
+Inside the app, once:
+
+- [ ] Agents view: accept the statusline install for each Claude account. Without it there is no live usage, budget or context data.
+- [ ] Settings > Data: add your SQL connections, REST environments and pick the kube context. Secrets go to the vault, never to `config.json`.
+- [ ] Optional: `bun run install-app` for the Start menu shortcut, `kedalion://` links and toast notifications (Windows).
+
+MCP tools need no setup: sessions launched from the Agents view get them while the app runs.
+
 ## Data
 
 Everything lives in `~/.kedalion` (override with `KEDALION_HOME`): `kedalion.db`, `config.json`, the vault for secrets, logs and `browser-profile`. The default port is 27610 (`KEDALION_PORT` or `--port` overrides it). Secrets are never logged.
