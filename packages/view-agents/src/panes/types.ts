@@ -32,7 +32,7 @@ export interface PaneParts {
   /** Test and host seams. */
   loadTerminal?(): Promise<(el: HTMLElement, o: TerminalOptionsLike) => TerminalLike>;
   openTerminal?(opts: { cols: number; rows: number; launcher?: { kind: string; args?: unknown }; dir?: string }): Promise<{ session: string; ticket: string }>;
-  attachTerminal?(agentSessionId: string): Promise<{ session: string; ticket: string }>;
+  attachTerminal?(agentSessionId: string, launchId?: string | null): Promise<{ session: string; ticket: string }>;
   closeTerminal?(session: string): Promise<void>;
 }
 

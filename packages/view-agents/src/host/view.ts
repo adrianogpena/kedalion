@@ -198,6 +198,23 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     }),
   );
 
+  const launchOf = new Map<string, string>();
+  offs.push(
+    ctx.store.sessions.subscribe((list) => {
+      const f = ctx.focus.get();
+      if (f?.kind === "session") {
+        const lid = launchOf.get(f.id);
+        const next = lid ? list.find((s) => s.launchId === lid && s.id !== f.id) : undefined;
+        if (next) {
+          const sel = ctx.selection.get();
+          if (sel.includes(f.id)) ctx.selection.set(sel.map((x) => (x === f.id ? next.id : x)));
+          ctx.open({ kind: "session", id: next.id });
+        }
+      }
+      for (const s of list) if (s.launchId) launchOf.set(s.id, s.launchId);
+    }),
+  );
+
   offs.push(registerSidebarCommands(ctx), registerActionCommands(ctx));
 
   let last = connection.get();

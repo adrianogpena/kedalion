@@ -41,9 +41,9 @@ async function loadXterm(): Promise<(el: HTMLElement, o: TerminalOptionsLike) =>
   return m.createTerminal as unknown as (el: HTMLElement, o: TerminalOptionsLike) => TerminalLike;
 }
 
-async function attachByAgentSession(id: string): Promise<{ session: string; ticket: string }> {
-  const list = (await rpc("terminal.sessions", {} as never)) as { id: string; meta?: { agentSession?: string } }[];
-  const found = list.find((s) => s.meta?.agentSession === id);
+async function attachByAgentSession(id: string, launchId?: string | null): Promise<{ session: string; ticket: string }> {
+  const list = (await rpc("terminal.sessions", {} as never)) as { id: string; meta?: { agentSession?: string; launchId?: string } }[];
+  const found = list.find((s) => s.meta?.agentSession === id) ?? (launchId ? list.find((s) => s.meta?.launchId === launchId) : undefined);
   if (!found) throw new Error(S.openFailed);
   return (await rpc("terminal.attach", { session: found.id } as never)) as { session: string; ticket: string };
 }
@@ -95,7 +95,7 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
     try {
       const r = prepared
         ? await (parts.openTerminal ?? openTerminal)({ cols: 120, rows: 30, launcher: prepared.launcher, dir: prepared.cwd })
-        : await (parts.attachTerminal ?? attachByAgentSession)(id);
+        : await (parts.attachTerminal ?? attachByAgentSession)(id, env.session()?.launchId ?? null);
       ptySession = r.session;
       notify.errorBar(ERROR_KEY, undefined);
       return r;
