@@ -121,7 +121,7 @@ describe("tree view", () => {
     });
     expect(t.row("a.ts").dataset.git).toBe("warn");
     expect(t.row("a.ts").querySelector(".nc-tree-mark")!.textContent).toBe("M");
-    expect(t.row("src").dataset.git).toBeUndefined();
+    expect(t.row("src").dataset.git).toBe("err");
     expect(t.row("src").querySelector<HTMLElement>(".nc-tree-mark")!.dataset.tone).toBe("crit");
     expect(t.row("node_modules").dataset.ignored).toBe("");
   });

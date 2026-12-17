@@ -101,8 +101,7 @@ export function renderRow(doc: Document, row: TreeRow, ctx: RowContext): HTMLEle
       mark.dataset.tone = tone === "err" ? "crit" : tone;
       mark.title = file ? S.git(file.letter) : S.containsChanges;
       el.append(mark);
-      // A folder keeps only the badge.
-      if (!dir) el.dataset.git = tone;
+      el.dataset.git = tone;
     }
     if (isIgnored(ctx.marks, row.path)) el.dataset.ignored = "";
   }
