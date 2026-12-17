@@ -15,8 +15,8 @@ export { filterItems, scoreItem } from "./score";
 
 const NAV_KEYS: Record<string, string> = {
   dashboard: "Ctrl+1",
-  explorer: "Ctrl+2",
-  agents: "Ctrl+3",
+  agents: "Ctrl+2",
+  explorer: "Ctrl+3",
   browser: "Ctrl+4",
 };
 

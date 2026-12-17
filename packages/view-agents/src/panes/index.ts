@@ -6,6 +6,7 @@ import type { AgentsCtx } from "../ctx";
 import { agentsPanesStrings as S } from "@kedalion/strings";
 
 import "../css/panes.css";
+import { focusList } from "../sidebar/commands";
 import { emptyState, h } from "./dom";
 import { paneKey, variantOf, type SessionVariant } from "./model";
 import { mountFollow, mountLive, mountStopped } from "./session";
@@ -63,7 +64,14 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
       cur.pane.update();
       return;
     }
-    const env = { ctx, parts, id, session: () => sessionOf(id), prepared, onClosed: () => { closed.add(id); render(); }, onEnded: () => { closed.add(id); exited.add(id); render(); } };
+    const env = { ctx, parts, id, session: () => sessionOf(id), prepared, onClosed: () => { closed.add(id); render(); }, onEnded: () => {
+      const a = document.activeElement;
+      const hadFocus = !a || a === document.body || root.contains(a);
+      closed.add(id);
+      exited.add(id);
+      render();
+      if (hadFocus && !destroyed) focusList(ctx);
+    } };
     if (variant === "missing") {
       mountInto(key, (box) => {
         box.append(emptyState(S.missingTitle, S.missingText));
