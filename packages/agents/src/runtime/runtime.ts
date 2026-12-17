@@ -28,7 +28,7 @@ import { createSessionUserStore } from "../state/session-user";
 import { createStatusTracker } from "../state/status";
 import { createStatuslineInstaller } from "../ext/g10";
 import { createTailer, type Tailer } from "../transcript/tail";
-import { contextPercentOf } from "../transcript/tally";
+import { contextPercentOf, contextWindowOf } from "../transcript/tally";
 import { lastResponse } from "../transcript/last-response";
 import { createTraceParser, createTraceCache, readTraceFull, subagentFile, subagentsOf, type CostOf, shotUrlOf } from "../ext/g7";
 import { createAgentsProjects, projectKeyOfPath } from "../tree/projects";
@@ -356,10 +356,10 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
   };
   loadWindows();
   const windowOf = (model: string): number | undefined => windows.get(model);
-  const startupCache = new Map<string, { at: number; value: number | undefined }>();
-  const accountStartup = (account: string): number | undefined => {
+  const startupCache = new Map<string, { at: number; value: number | undefined; window: number | undefined }>();
+  const accountStartupEntry = (account: string): { value: number | undefined; window: number | undefined } => {
     const hit = startupCache.get(account);
-    if (hit && now() - hit.at < 60_000) return hit.value;
+    if (hit && now() - hit.at < 60_000) return hit;
     const last = db.get<{ session: string }>("SELECT session FROM usage_message WHERE account = ? ORDER BY ts DESC LIMIT 1", [account]);
     const first = last
       ? db.get<{ model: string | null; used: number }>(
@@ -368,9 +368,13 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         )
       : undefined;
     const value = first ? (contextPercentOf(first.model, first.used, first.model ? windowOf(first.model) : undefined) ?? undefined) : undefined;
-    startupCache.set(account, { at: now(), value });
-    return value;
+    const window = first?.model && /^claude-/i.test(first.model) ? contextWindowOf(first.model, first.used, windowOf(first.model)) : undefined;
+    const entry = { at: now(), value, window };
+    startupCache.set(account, entry);
+    return entry;
   };
+  const accountStartup = (account: string): number | undefined => accountStartupEntry(account).value;
+  const accountStartupWindow = (account: string): number | undefined => accountStartupEntry(account).window;
   let usageTimer: unknown;
   const usageSnapshot = (): UsageSnapshot => {
     const c = settings();
@@ -558,6 +562,7 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
         latest,
         accountLatest,
         accountStartup,
+        accountStartupWindow,
         windowOf,
         facts,
         projects: agentsProjects.list(),

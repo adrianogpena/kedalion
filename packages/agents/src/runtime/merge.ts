@@ -34,6 +34,8 @@ export interface MergeInput {
   accountLatest(account: string): Latest | undefined;
   /** Startup context percent of the account's most recent session that made a request (first turn); undefined when none. */
   accountStartup?(account: string): number | undefined;
+  /** Window size behind `accountStartup`'s percent; undefined when unknown. */
+  accountStartupWindow?(account: string): number | undefined;
   /** Context window size of a model id as the statusline last reported it. */
   windowOf?(model: string): number | undefined;
   /** Tail facts posted by the Worker, by session id. */
@@ -132,7 +134,8 @@ export function mergeSessions(input: MergeInput): Merged {
     const startup = latest?.startupContextPercent ?? (row ? null : (input.accountLatest(account)?.startupContextPercent ?? input.accountStartup?.(account) ?? null));
     const model = latest?.model ?? row?.model ?? null;
     const contextPercent = latest?.contextPercent ?? (row?.lastContext ? contextPercentOf(row.model, row.lastContext, row.model ? input.windowOf?.(row.model) : undefined) : null);
-    const contextWindow = model && /^claude-/i.test(model) ? (latest?.contextWindow ?? contextWindowOf(model, row?.lastContext ?? 0, input.windowOf?.(model))) : null;
+    const startupWindow = !model && !row && startup !== null ? (input.accountLatest(account)?.contextWindow ?? input.accountStartupWindow?.(account) ?? null) : null;
+    const contextWindow = model && /^claude-/i.test(model) ? (latest?.contextWindow ?? contextWindowOf(model, row?.lastContext ?? 0, input.windowOf?.(model))) : startupWindow;
     const title = row?.title ?? su?.snapshot?.title ?? null;
     const firstPrompt = row?.firstPrompt ?? su?.snapshot?.firstPrompt ?? null;
     const shown = title ?? (firstPrompt ? collapse(firstPrompt, 80) : "");
