@@ -14,6 +14,10 @@ export type ConfirmOptions = {
   /** A masked passphrase field, two of them that must match (`newPassphrase`), or an editable text whose result is `value`. */
   input?: "passphrase" | "newPassphrase" | TextInput;
   cancel?: string;
+  /** No Cancel button; the close button and Esc still dismiss without an answer. */
+  noCancel?: boolean;
+  /** Content shown under the message (page-side questions only). */
+  extra?: HTMLElement;
   alt?: string | { label: string; danger?: boolean };
   required?: boolean;
   /** Abort withdraws the question, shown or queued; it resolves `{ok: false}`. */

@@ -7,6 +7,8 @@ export type Question = {
   message: string;
   ok?: string;
   cancel?: string;
+  noCancel?: boolean;
+  extra?: HTMLElement;
   danger?: boolean;
   input?: ConfirmOptions["input"];
   alt?: { label: string; danger?: boolean };
@@ -65,6 +67,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     }
     const body = el("div", "nc-dialog-body");
     body.append(el("p", "ov-message", { id: `ov-d-${item.id}` }, q.message));
+    if (q.extra) body.append(q.extra);
     let input: HTMLInputElement | HTMLTextAreaElement | undefined;
     let mayBeEmpty = false;
     let repeat: HTMLInputElement | undefined;
@@ -101,7 +104,7 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
     if (preview) foot.append(el("span", "ov-keyhint", {}, S.acceptKey(q.ok ?? S.ok)));
     const cancel = el("button", "nc-btn", { type: "button", "data-act": "cancel" }, q.cancel ?? S.cancel);
     cancel.addEventListener("click", () => finish(item, { ok: false }));
-    foot.append(cancel);
+    if (!q.noCancel) foot.append(cancel);
     if (q.alt) {
       const alt = el("button", "nc-btn", { type: "button", "data-act": "alt" }, q.alt.label);
       if (q.alt.danger) alt.dataset.variant = "danger";
@@ -200,6 +203,8 @@ export function createConfirm(root: HTMLElement): ConfirmHost {
           message: opts.message,
           ok: opts.ok,
           cancel: opts.cancel,
+          ...(opts.noCancel ? { noCancel: true } : {}),
+          ...(opts.extra ? { extra: opts.extra } : {}),
           danger: opts.danger,
           input: opts.input,
           required: opts.required,

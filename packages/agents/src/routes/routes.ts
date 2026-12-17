@@ -80,6 +80,8 @@ export const AGENTS_ACTIONS: Record<string, z.ZodType> = {
   "statusline.status": none,
   "statusline.install": account,
   "statusline.uninstall": account,
+  "statusline.prompt": none,
+  "statusline.decline": none,
   "budget.list": none,
   "budget.put": budgetPut,
   "budget.delete": z.strictObject({ id: z.union([z.string(), z.number()]) }),

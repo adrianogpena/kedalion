@@ -14,7 +14,7 @@ import { mountOverlays } from "../../../packages/ui/src/overlays";
 import { captureRunning, mountSettings } from "../../../packages/ui/src/settings";
 import { registerGeneralPages } from "../../../packages/ui/src/settings-pages";
 import { mountShell } from "../../../packages/ui/src/shell";
-import { registerAgentsView } from "../../../packages/view-agents/src/index";
+import { registerAgentsView, offerStatusline } from "../../../packages/view-agents/src/index";
 import { registerBrowserView } from "../../../packages/view-browser/src/index";
 import { registerDashboardView, registeredKinds } from "../../../packages/view-dashboard/src/index";
 import { registerExplorerView } from "../../../packages/view-explorer/src/index";
@@ -88,6 +88,7 @@ async function boot(root: HTMLElement): Promise<void> {
   registerGeneralPages();
   schema.subscribe(() => captureRunning());
   captureRunning();
+  if (popout === undefined) void offerStatusline();
 }
 
 const root = document.getElementById("app");

@@ -410,6 +410,8 @@ export interface AgentsRoutes {
   "statusline.status": { input: None; reply: { accounts: Record<string, { installed: boolean; previous: string | null }> } };
   "statusline.install": { input: { account: string }; reply: Ok | Failure<StatuslineInstallError> };
   "statusline.uninstall": { input: { account: string }; reply: Ok | Failure<StatuslineInstallError> };
+  "statusline.prompt": { input: None; reply: { show: boolean } };
+  "statusline.decline": { input: None; reply: Ok };
   "budget.list": { input: None; reply: { budgets: BudgetView[] } };
   "budget.put": { input: BudgetInput; reply: { ok: true; id: string } | Failure<"invalid"> };
   "budget.delete": { input: { id: string | number }; reply: { ok: boolean } };

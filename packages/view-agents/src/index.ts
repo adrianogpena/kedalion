@@ -15,6 +15,8 @@ export { registerAccountsSettings } from "./accounts";
 /** Stands in for the view context while only the command definitions are read. */
 const INERT: AgentsCtx = new Proxy(function () {}, { get: () => INERT, apply: () => INERT }) as unknown as AgentsCtx;
 
+export { offerStatusline } from "./accounts/wizard";
+
 /** Registers the Settings pages and the view `agents` (icon `agents-pawns`). Returns the unregister. */
 export function registerAgentsView(): () => void {
   const offs = [

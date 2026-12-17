@@ -186,6 +186,13 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
     return (r.success ? r.data : defaults) as unknown as Cfg;
   };
 
+  const PROMPT_KEY = "agents.statuslinePrompt";
+  const statuslineAnswer = (): "yes" | "no" | undefined => {
+    const a = mctx.ctx.stores.uiState.get(PROMPT_KEY).value?.answer;
+    return a === "yes" || a === "no" ? a : undefined;
+  };
+  const answerStatuslinePrompt = (answer: "yes" | "no"): void => mctx.ctx.stores.uiState.put(PROMPT_KEY, { answer });
+
   // stores
   const registry = createAccountRegistry(opts.userHome ?? homedir());
   const sessionUser = createSessionUserStore(db);
@@ -964,7 +971,25 @@ export async function createAgentsRuntime(mctx: ModuleContext, opts: AgentsRunti
       for (const a of registry.list()) out[a.id] = await installer.status(a.id);
       return { accounts: out };
     },
-    "statusline.install": (i) => installer.install(String(i.account)),
+    "statusline.install": async (i) => {
+      const r = await installer.install(String(i.account));
+      if (r.ok) answerStatuslinePrompt("yes");
+      return r;
+    },
+    "statusline.prompt": async () => {
+      if (statuslineAnswer()) return { show: false };
+      for (const a of registry.list()) {
+        if ((await installer.status(a.id)).installed) {
+          answerStatuslinePrompt("yes");
+          return { show: false };
+        }
+      }
+      return { show: true };
+    },
+    "statusline.decline": () => {
+      answerStatuslinePrompt("no");
+      return { ok: true };
+    },
     "statusline.uninstall": (i) => installer.uninstall(String(i.account)),
     "budget.list": () => ({ budgets: budgets.list(usageSnapshot(), now()) }),
     "budget.put": (i) => afterBudget(budgets.put(i)),

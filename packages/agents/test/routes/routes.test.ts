@@ -106,7 +106,7 @@ describe("routes", () => {
     "trash.list", "trash.restore", "trash.empty", "seen", "unread", "shown", "preview", "lastResponse",
     "sessionState.patch", "accounts.list", "accounts.setActive", "accounts.prefs.get", "accounts.prefs.put",
     "accounts.add", "accounts.edit", "accounts.delete", "statusline.status", "statusline.install",
-    "statusline.uninstall", "budget.list", "budget.put", "budget.delete", "calibration.put",
+    "statusline.uninstall", "statusline.prompt", "statusline.decline", "budget.list", "budget.put", "budget.delete", "calibration.put",
     "calibration.clear", "otherUsage.put", "otherUsage.clear", "search", "skills", "trace", "trace.agent",
     "trace.files", "trace.shot", "projects.list", "projects.add", "projects.remove", "projects.suggestions", "tree.get",
     "tree.patch",
