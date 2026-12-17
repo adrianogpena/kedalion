@@ -60,10 +60,10 @@ export function realNative(): WindowNative {
     LoadImageW: { args: [u64, p, u32, i32, i32, u32], returns: u64 },
   }).symbols;
   const wide = (s: string) => Buffer.from(`${s}\0`, "utf16le");
-  // The taskbar matches a pinned item and the shortcut's icon by this id; without it the process is grouped under the host exe.
+  // The taskbar matches a pinned item and the shortcut's icon by this id; without it the process is grouped under the host exe. `dev:window` has its own id so it does not take the installed app's icon.
   try {
     const shell = dlopen("shell32.dll", { SetCurrentProcessExplicitAppUserModelID: { args: [p], returns: i32 } }).symbols;
-    shell.SetCurrentProcessExplicitAppUserModelID(ptr(wide(APP_ID)));
+    shell.SetCurrentProcessExplicitAppUserModelID(ptr(wide(process.env.KEDALION_DEV_WINDOW === "1" ? "Kedalion.Dev" : APP_ID)));
   } catch {
     // best effort: the windows still work with the icon set on each one
   }

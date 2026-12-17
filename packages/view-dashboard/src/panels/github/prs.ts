@@ -6,6 +6,12 @@ import type { IssueItem, PrItem } from "./model";
 import { dataPanel } from "./panel";
 
 export function prChip(p: PrItem): HTMLElement | null {
+  const c = prChipBase(p);
+  if (c && p.failing.length > 0 && p.ci === "fail") c.setAttribute("title", S.failingTitle(p.failing.join(", ")));
+  return c;
+}
+
+function prChipBase(p: PrItem): HTMLElement | null {
   if (p.draft) return chip(S.draft);
   if (p.state.toLowerCase() === "merged") return chip(S.merged, "ok");
   if (p.state.toLowerCase() === "closed") return chip(S.closed);
@@ -37,6 +43,12 @@ export function reviewChip(p: PrItem): HTMLElement | null {
   }
 }
 
+function chipTitled(text: string, tone: string, title: string): HTMLElement {
+  const c = chip(text, tone);
+  c.setAttribute("title", title);
+  return c;
+}
+
 const hasLabel = (labels: readonly string[], wanted: readonly string[]): boolean =>
   wanted.some((w) => !!w.trim() && labels.some((l) => l.toLowerCase().includes(w.trim().toLowerCase())));
 
@@ -62,6 +74,8 @@ function prRow(p: PrItem, ctx: PanelCtx): HTMLElement {
     compact: cfgStr(ctx.config.density) === "compact",
     attrs: { "data-pr": p.id },
     trail: [
+      has("ticket") && !p.linked && p.state.toLowerCase() === "open" && chipTitled(S.noTicket, "warn", S.noTicketTitle(p.ticket)),
+      p.conflicts && chip(S.conflictsChip, "crit"),
       hasLabel(p.labels, rc) && chip(S.rc, "info"),
       has("review") && reviewChip(p),
       has("checks") && prChip(p),

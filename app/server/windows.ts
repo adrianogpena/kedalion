@@ -10,9 +10,9 @@ import { DIRTY_ASK_MS, SAVE_ASK_MS } from "./quit";
 import type { AppWindows, WindowsDeps } from "./types";
 
 export const MAIN_TITLE = "Kedalion";
-/** The window and taskbar icon; a window without it shows the icon of the bun executable. */
+/** The window and taskbar icon; a window without it shows the icon of the bun executable, which is how `dev:window` stays apart from the installed app. */
 const ICON_FILE = join(import.meta.dir, "..", "assets", "kedalion.ico");
-const WINDOW_ICON = existsSync(ICON_FILE) ? ICON_FILE : undefined;
+const WINDOW_ICON = process.env.KEDALION_DEV_WINDOW !== "1" && existsSync(ICON_FILE) ? ICON_FILE : undefined;
 export const PLACEMENT_SAVE_MS = 1000;
 export const CRASH_REOPEN_MAX = 3;
 export const CRASH_WINDOW_MS = 60_000;

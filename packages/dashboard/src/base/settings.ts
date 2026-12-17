@@ -6,7 +6,7 @@ import { isHttpUrl } from "./columns";
 import { validRegex } from "./config";
 
 export const DASHBOARD_SETTINGS_DEFAULTS: DashboardSettings = {
-  github: { botLogin: "", rcMarker: "", keepApprovalsRepos: [], policyCheckPattern: "" },
+  github: { botLogin: "", rcMarker: "", keepApprovalsRepos: [], policyCheckPattern: "policy-bot" },
   tickets: {
     columns: ["Open", "In Progress", "In Review", "In Test", "Ready to Merge", "Done"],
     autoMoveColumns: { openPr: "In Review", readyToMerge: "", merged: "Done" },

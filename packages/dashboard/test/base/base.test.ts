@@ -266,7 +266,7 @@ describe("settings", () => {
     expect(s.tickets.referencePattern).toBe("");
     expect(s.tickets.referenceLabel).toBe("Change");
     expect(s.tickets.jiraStatusMap).toEqual({ Done: "Done" });
-    expect(s.github.policyCheckPattern).toBe("");
+    expect(s.github.policyCheckPattern).toBe("policy-bot");
     expect(s.github.botLogin).toBe("bot");
     expect(s.github.keepApprovalsRepos).toEqual(["a/b"]);
     expect(s.spellcheck.server).toBe("http://lt.local:8010");

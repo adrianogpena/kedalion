@@ -11,6 +11,7 @@ export function devWindowEnv(env: NodeJS.ProcessEnv, home: string = homedir()): 
     ...env,
     KEDALION_HOME: env.KEDALION_HOME || join(home, ".kedalion-dev"),
     KEDALION_PORT: env.KEDALION_PORT || DEV_PORT,
+    KEDALION_DEV_WINDOW: "1",
   };
 }
 

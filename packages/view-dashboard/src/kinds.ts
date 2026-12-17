@@ -42,3 +42,11 @@ export const PANEL_ICONS = [
   "star", "bookmark", "link", "bell", "bot", "globe", "terminal", "db", "cloud", "rocket", "mail", "tag", "users", "layers",
   "dollar", "spell", "check", "list", "hash", "braces", "cpu", "copy", "code",
 ] as const;
+
+const LEGACY_ICON: Record<string, string> = { "git-branch": "branch", "git-pull-request": "pr", database: "db", loop: "refresh", folder: "folder" };
+
+/** A saved icon name that exists in the sprite (1.x names mapped); undefined when it does not. */
+export function knownIcon(name: string): string | undefined {
+  const n = LEGACY_ICON[name] ?? name;
+  return !n || globalThis.document?.getElementById(`i-${n}`) ? n || undefined : undefined;
+}

@@ -2,7 +2,7 @@ import { el, icon, iconButton } from "../../../ui/src/overlays/dom";
 import { api } from "../api";
 import { panelRenderer } from "../registry";
 import { dashboardHostStrings as S } from "@kedalion/strings";
-import { kindIcon } from "../kinds";
+import { kindIcon, knownIcon } from "../kinds";
 import { kindTitle } from "../kinds";
 import type { HeaderAction, LayoutItem, MenuItem, PanelConfig, PanelCtx, PanelHandle, PanelKind, SourceState } from "../types";
 import type { Box } from "./grid";
@@ -105,7 +105,7 @@ export class Panel {
   }
 
   get iconName(): string {
-    return this.item.icon || kindIcon(this.kind?.category ?? "", this.item.kind);
+    return (this.item.icon && knownIcon(this.item.icon)) || kindIcon(this.kind?.category ?? "", this.item.kind);
   }
 
   get config(): PanelConfig {
