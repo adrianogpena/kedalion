@@ -37,6 +37,9 @@ const USAGE = `Usage: bun scripts/screenshot.ts --out <folder> [--views all|<a,b
   --views <list>      ${VIEWS.join(", ")} (default all); settings/<page> shoots one Settings page
   --themes <list>     ${THEMES.join(", ")} (default all)
   --seed <dir>        folder copied into the temp KEDALION_HOME (file times kept) before the server starts
+  --profile <dir>     folder copied into the temp user profile (.claude transcripts for the Agents view)
+  --sql <file>        statements, one per line, run on the temp kedalion.db before --prep (rows the UI cannot create)
+  --prep <js>         run once after the first load, then the page reloads; \`rpc(id, body)\` posts to /api/<id>
   --size WxH          viewport size (default 1280x820)
   --wait <ms>         wait after the load event and after each theme switch (default 1500)
   --eval <js>         run in the page after loading, before each capture (awaited), then 500 ms more
@@ -53,6 +56,9 @@ async function main(): Promise<void> {
       views: { type: "string", default: "all" },
       themes: { type: "string", default: "all" },
       seed: { type: "string" },
+      profile: { type: "string" },
+      prep: { type: "string" },
+      sql: { type: "string" },
       eval: { type: "string" },
       size: { type: "string", default: "1280x820" },
       wait: { type: "string", default: "1500" },
@@ -103,6 +109,7 @@ async function main(): Promise<void> {
     const home = join(temp, "home");
     if (args.seed) await cp(resolve(args.seed), home, { recursive: true, preserveTimestamps: true });
     await mkdir(home, { recursive: true });
+    if (args.profile) await cp(resolve(args.profile), join(temp, "profile"), { recursive: true, preserveTimestamps: true });
     // Windows resolves the AppData folders under USERPROFILE; children of the server write there.
     for (const dir of ["Local", "Roaming"]) await mkdir(join(temp, "profile", "AppData", dir), { recursive: true });
 
@@ -141,10 +148,30 @@ async function main(): Promise<void> {
 
     let first = true;
     for (const view of views) {
-      const loaded = cdp.once("Page.loadEventFired", 30_000);
       // The first navigation carries the one-time launch code; it sets the session cookie for the rest.
-      await cdp.send("Page.navigate", { url: first ? `${appUrl}/?c=${code}${hashFor(view)}` : `${appUrl}/${hashFor(view)}` });
-      await loaded;
+      if (first) {
+        const loaded = cdp.once("Page.loadEventFired", 30_000);
+        await cdp.send("Page.navigate", { url: `${appUrl}/?c=${code}${hashFor(view)}` });
+        await loaded;
+        if (args.sql) {
+          const { Database } = await import("bun:sqlite");
+          const db = new Database(join(home, "kedalion.db"));
+          for (const line of (await readFile(resolve(args.sql), "utf8")).split(/\r?\n/)) if (line.trim()) db.run(line);
+          db.close();
+        }
+        if (args.prep) {
+          await sleep(1500);
+          const rpc = `const rpc=async(id,body)=>{const r=await fetch("/api/"+id,{method:"POST",headers:{"content-type":"application/json","x-kedalion-token":sessionStorage.getItem("kedalion.token")},body:JSON.stringify(body??{})});if(!r.ok)throw new Error(id+" "+r.status+" "+await r.text());return r.json()};`;
+          await evaluate(cdp, `(async()=>{${rpc}${args.prep}})()`);
+        }
+        if (args.prep || args.sql) {
+          const again = cdp.once("Page.loadEventFired", 30_000);
+          await cdp.send("Page.reload");
+          await again;
+        }
+      } else {
+        await evaluate(cdp, `location.hash=${JSON.stringify(hashFor(view))}`);
+      }
       first = false;
       await sleep(wait);
       for (const theme of themes) {

@@ -10,6 +10,8 @@
 .ex-prose{max-inline-size:var(--ex-reading,70%);margin-inline:auto;font-size:calc(1em * var(--ex-zoom,1));overflow-wrap:break-word}
 .ex-prose a{color:var(--info)}
 .ex-prose strong{color:var(--moon)}
+.ex-prose :is(h1,h2,h3,h4,h5,h6){margin-block:1.8em .8em}
+.ex-prose :is(h1,h2,h3,h4,h5,h6):first-child{margin-block-start:0}
 .ex-prose h1{padding-block-end:var(--sp-2);border-block-end:1px solid var(--line)}
 .ex-prose h2{padding-block-end:var(--sp-1);border-block-end:1px solid var(--line-strong)}
 .ex-prose h3{padding-inline-start:var(--sp-2);border-inline-start:3px solid var(--syn-keyword,var(--d2))}
