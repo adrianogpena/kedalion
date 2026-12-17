@@ -54,10 +54,11 @@ const DRAG_HOSTS = ".nc-rail-head,.nc-top,.nc-shead,.ag-head,.ag-sumhead,.br-str
 const NO_DRAG = "button,a,input,select,textarea,summary,[role=tab],[role=button],[contenteditable],[draggable=true],nc-tab";
 
 /** Starts a window move (double click: maximize) from the empty parts of the top band, as a title bar does. */
-function mountWindowDrag(root: HTMLElement, win: (action: WindowAction) => Promise<unknown>): () => void {
+function mountWindowDrag(root: HTMLElement, win: (action: WindowAction) => Promise<unknown>, anyTopBand = false): () => void {
+  const hosts = anyTopBand ? `${DRAG_HOSTS},.nc-main` : DRAG_HOSTS;
   const inBand = (e: MouseEvent): boolean => {
     const t = e.target as Element | null;
-    return e.clientY < DRAG_BAND_PX && !!t?.closest?.(DRAG_HOSTS) && !t.closest(NO_DRAG);
+    return e.clientY < DRAG_BAND_PX && !!t?.closest?.(hosts) && !t.closest(NO_DRAG);
   };
   const down = (e: MouseEvent): void => {
     if (e.button !== 0 || e.detail > 1 || !inBand(e)) return;
@@ -339,7 +340,7 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
   renderRail();
   sync();
   const nativeControls = nativeWindow();
-  if (nativeControls) offs.push(mountWindowDrag(shell, nativeControls));
+  if (nativeControls) offs.push(mountWindowDrag(shell, nativeControls, popout !== undefined));
 
   return () => {
     for (const off of offs) off();
