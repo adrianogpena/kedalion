@@ -18,6 +18,7 @@ export interface TerminalOptionsLike {
   view: "interactive" | "preview";
   settings: Record<string, unknown>;
   autoFocus?: boolean;
+  appKey?(e: KeyboardEvent): boolean;
   onExit?(code: number | null): void;
   onStatus?(status: string): void;
 }

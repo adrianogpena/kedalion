@@ -7,6 +7,7 @@ import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
 import { setting } from "../../../ui/src/core/config";
 import { button, h, icon } from "./dom";
+import { createAppKeys } from "./app-keys";
 import { createHead } from "./head";
 import { gitText, relTime, shortCwd } from "./model";
 import { liveTerminals } from "./terminals";
@@ -61,6 +62,7 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
   exit.hidden = true;
   el.append(head.el, host, exit);
 
+  const appKey = createAppKeys();
   let term: TerminalLike | undefined;
   let ptySession: string | undefined;
   let ended = false;
@@ -70,11 +72,12 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
   const paintHead = (): void => head.update(env.session(), [ended ? "restart" : "stop", "copyResponse", "trajectory"]);
 
   let elsewhere = false;
+  let tookOver = false;
   const paintElsewhere = (): void => {
     elsewhere = true;
     exit.hidden = false;
     exit.classList.remove("nc-tone-crit");
-    exit.replaceChildren(h("span", undefined, undefined, S.openedElsewhere), button({ label: S.useHere, act: "useHere", onClick: () => term?.retry?.() }));
+    exit.replaceChildren(h("span", undefined, undefined, S.openedElsewhere), button({ label: S.useHere, act: "useHere", onClick: () => { tookOver = true; term?.retry?.(); } }));
   };
 
   const paintExit = (): void => {
@@ -124,12 +127,14 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
       view: "interactive",
       settings: {},
       autoFocus: false,
+      appKey,
       onStatus: (st) => {
         if (ended) return;
         if (st === "detached") paintElsewhere();
         else if (st === "open" && elsewhere) {
           elsewhere = false;
           paintExit();
+          if (tookOver) term?.focus();
         }
       },
       onExit: (code) => {

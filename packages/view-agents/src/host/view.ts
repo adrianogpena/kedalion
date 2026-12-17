@@ -3,11 +3,13 @@ import { effect } from "../../../ui/src/core/signal";
 import { notify } from "../../../ui/src/core/services";
 import { connection } from "../../../ui/src/core/socket";
 import { mountBatchBar, mountTrash, openRowMenu, registerActionCommands, sessionActions, type PreparedLaunch } from "../actions";
+import { focusTerminalWhenReady } from "../panes/terminals";
 import { loadUiState, saveUiState } from "../../../ui/src/core/ui-state";
 import { createCtx, type AgentsCtx, type PaneTarget } from "../ctx";
 import { mountInsight } from "../insight";
 import { mountPane, type PaneParts } from "../panes";
-import { mountSidebar, registerSidebarCommands } from "../sidebar";
+import { mountSidebar, registerSidebarCommands, stateFor } from "../sidebar";
+import { focusRow } from "../sidebar/state";
 import { SIDEBAR_WIDTH, clampSidebar, type UiStateDeps } from "../sidebar/ui-state";
 import { createAgentsStore } from "../state/store";
 import { agentsHostStrings as S } from "@kedalion/strings";
@@ -144,6 +146,13 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
   const topEnd = document.createElement("div");
   topEnd.className = "nc-top-end";
   top.append(topEnd);
+  const startNew = async (rowId: string): Promise<void> => {
+    const r = await actions.run("newSession", [rowId]);
+    const sid = r.prepared?.sessionId;
+    if (!sid) return;
+    const st = stateFor(ctx);
+    for (const ms of [0, 60, 200]) setTimeout(() => focusRow(st, `s:${sid}`), ms);
+  };
   const newBtn = document.createElement("button");
   newBtn.type = "button";
   newBtn.className = "nc-btn ag-top-new";
@@ -154,7 +163,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
     const f = ctx.focus.get();
     const id = f?.kind === "session" ? f.id : f?.kind === "project" ? `project:${f.key}` : f?.kind === "folder" ? `folder:${f.id}` : undefined;
     if (id === undefined) notify.notice(S.selectProject);
-    else void actions.run("newSession", [id]);
+    else void startNew(id);
   });
   topEnd.append(newBtn);
   el.append(top, root);
@@ -167,6 +176,7 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
       batchBar: (box) => mountBatchBar(box, ctx),
       rowMenu: (ids, at) => void openRowMenu(ctx, ids, at),
       openSession: (id) => void actions.run("start", [id]),
+      newSession: (key) => void startNew(`project:${key}`),
       usageCard: (box, head) => mountUsageCard(box, ctx, head),
       stripHost: topEnd,
       ...(deps.uiState ? { uiState: deps.uiState } : {}),
@@ -209,7 +219,9 @@ export function mountAgents(el: HTMLElement, deps: AgentsHostDeps = {}): () => v
         if (next) {
           const sel = ctx.selection.get();
           if (sel.includes(f.id)) ctx.selection.set(sel.map((x) => (x === f.id ? next.id : x)));
+          const hadFocus = main.contains(document.activeElement);
           ctx.open({ kind: "session", id: next.id });
+          if (hadFocus) void focusTerminalWhenReady(ctx, next.id);
         }
       }
       for (const s of list) if (s.launchId) launchOf.set(s.id, s.launchId);

@@ -1,6 +1,7 @@
 import { undoStack } from "./undo-stack";
 import type { AgentSessionView, PrepareReply } from "@kedalion/contract/agents";
 import { ask, notify } from "../../../ui/src/core/services";
+import { focusTerminalWhenReady } from "../panes/terminals";
 import type { AgentsCtx } from "../ctx";
 import { agentsActionsStrings as S } from "@kedalion/strings";
 import {
@@ -80,6 +81,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
     if (r.ok === true) {
       ctx.selection.set([r.sessionId]);
       ctx.open({ kind: "session", id: r.sessionId });
+      void focusTerminalWhenReady(ctx, r.sessionId);
       return { ok: true, prepared: r };
     }
     const e = r as { error: string; message?: string; cwd?: string };
@@ -104,6 +106,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
     if (s.live) {
       ctx.selection.set([s.id]);
       ctx.open({ kind: "session", id: s.id });
+      void focusTerminalWhenReady(ctx, s.id);
       return { ok: true };
     }
     return launch(s);
@@ -240,6 +243,7 @@ export function sessionActions(ctx: AgentsCtx, deps: SessionActionDeps = {}): Se
       const shown = ctx.store.tree.get()?.sessionOrder[project.key] ?? [];
       if (shown.length) await ctx.store.patchTree({ op: "freeze", node: project.key, ids: shown });
       await ctx.store.patchTree({ op: "newSession", project: project.node, id: res.prepared.sessionId });
+      await ctx.store.patchTree({ op: "collapse", key: `project:${project.node}`, collapsed: false }).catch(() => undefined);
     }
     return res;
   }

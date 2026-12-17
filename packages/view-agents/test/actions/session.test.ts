@@ -272,7 +272,10 @@ describe("run", () => {
     h.answer.ok = true;
     const ok = await sessionActions(h.ctx).run("newSession", ["project:p1"]);
     expect(ok.ok).toBe(true);
-    expect(h.patches).toEqual([{ op: "newSession", project: "p1", id: "n" }]);
+    expect(h.patches).toEqual([
+      { op: "newSession", project: "p1", id: "n" },
+      { op: "collapse", key: "project:p1", collapsed: false },
+    ]);
     expect(h.opened).toEqual([{ kind: "session", id: "n" }]);
   });
 });
