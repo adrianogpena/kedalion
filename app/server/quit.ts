@@ -28,11 +28,14 @@ export function createQuit(deps: QuitDeps, extras: QuitExtras = {}): Quit {
 
   const fail = (what: string, e: unknown) => log.error(`${what} failed: ${e instanceof Error ? e.message : String(e)}`);
   const step = async (what: string, fn: () => unknown) => {
+    const t0 = Date.now();
     try {
       await fn();
     } catch (e) {
       fail(what, e);
     }
+    const ms = Date.now() - t0;
+    if (ms >= 200) log.info(`${what} took ${ms} ms`);
   };
 
   async function askDirty(): Promise<{ unsaved: number; silent: boolean }> {

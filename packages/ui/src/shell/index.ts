@@ -41,6 +41,40 @@ function toolButton(kind: string, name: string, label: string): HTMLButtonElemen
   return b;
 }
 
+type WindowAction = "drag" | "minimize" | "maximize" | "close";
+
+/** The native window's own controls; only present in a frameless Kedalion window, not in a plain browser tab. */
+function nativeWindow(): ((action: WindowAction) => Promise<unknown>) | undefined {
+  const fn = (window as unknown as { __kedalionWindow?: unknown }).__kedalionWindow;
+  return typeof fn === "function" ? (fn as (action: WindowAction) => Promise<unknown>) : undefined;
+}
+
+const DRAG_BAND_PX = 44;
+const DRAG_HOSTS = ".nc-rail-head,.nc-top,.nc-shead,.ag-head,.ag-sumhead,.br-strip,.db-head,.mk-head,.nc-tabstrip";
+const NO_DRAG = "button,a,input,select,textarea,summary,[role=tab],[role=button],[contenteditable],[draggable=true],nc-tab";
+
+/** Starts a window move (double click: maximize) from the empty parts of the top band, as a title bar does. */
+function mountWindowDrag(root: HTMLElement, win: (action: WindowAction) => Promise<unknown>): () => void {
+  const inBand = (e: MouseEvent): boolean => {
+    const t = e.target as Element | null;
+    return e.clientY < DRAG_BAND_PX && !!t?.closest?.(DRAG_HOSTS) && !t.closest(NO_DRAG);
+  };
+  const down = (e: MouseEvent): void => {
+    if (e.button !== 0 || e.detail > 1 || !inBand(e)) return;
+    e.preventDefault();
+    void win("drag");
+  };
+  const dbl = (e: MouseEvent): void => {
+    if (e.button === 0 && inBand(e)) void win("maximize");
+  };
+  root.addEventListener("mousedown", down);
+  root.addEventListener("dblclick", dbl);
+  return () => {
+    root.removeEventListener("mousedown", down);
+    root.removeEventListener("dblclick", dbl);
+  };
+}
+
 /** Mounts the rail, the current view, pop-out handling, title, connection screens, link routing and `nav.*` commands. Returns the cleanup. */
 export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): () => void {
   const popout = opts.popout ?? socketPopout;
@@ -201,6 +235,17 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
     const gear = toolButton("gear", "settings", S.settings);
     gear.addEventListener("click", openSettings);
     end.append(pop, gear);
+    const win = nativeWindow();
+    if (!win) return;
+    for (const [kind, name, label, action] of [
+      ["minimize", "minus", S.minimize, "minimize"],
+      ["maximize", "maximize", S.maximize, "maximize"],
+      ["close", "x", S.closeWindow, "close"],
+    ] as const) {
+      const b = toolButton(kind, name, label);
+      b.addEventListener("click", () => void win(action));
+      end.append(b);
+    }
   }
 
   list.addEventListener("click", (e) => {
@@ -293,6 +338,8 @@ export function mountShell(root: HTMLElement, opts: { popout?: string } = {}): (
   registerCommands();
   renderRail();
   sync();
+  const nativeControls = nativeWindow();
+  if (nativeControls) offs.push(mountWindowDrag(shell, nativeControls));
 
   return () => {
     for (const off of offs) off();

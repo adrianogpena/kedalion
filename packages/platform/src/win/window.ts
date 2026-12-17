@@ -238,6 +238,7 @@ export function openNativeWindow(opts: OpenWindowOptions, deps: NativeWindowDeps
     control,
     endSession: viaWindows,
     guardClose: guard,
+    frameless: opts.frameless,
   };
   worker.postMessage(request);
 

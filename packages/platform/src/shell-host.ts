@@ -27,6 +27,8 @@ export interface OpenWindowOptions {
    * `handle.close()` always closes. Windows only; macOS ignores it.
    */
   guardClose?: boolean;
+  /** No OS title bar; the page draws its own window buttons and drag area (`window.__kedalionWindow`). Windows only. */
+  frameless?: boolean;
 }
 
 export interface WindowHandle {

@@ -125,6 +125,7 @@ export function createWindows(deps: WindowsDeps, extras: WindowsExtras = {}): Ap
       url: server.launchUrl(kind === "popout" ? view : undefined),
       title,
       guardClose: true,
+      frameless: true,
       ...(WINDOW_ICON ? { icon: WINDOW_ICON } : {}),
       ...(placement ? { placement } : {}),
     };

@@ -31,6 +31,7 @@
 .nc-main .ex-work .ex-pane .nc-tabstrip{padding-inline-end:calc(var(--top-w) - var(--sp-1))}
 .nc-main:has(.mk-head,.db-head) .nc-top{height:41px;padding-block:0;align-items:center}
 .nc-top-end > [aria-label$="settings" i]{order:9}
+.nc-top-end > [data-sh="minimize"],.nc-top-end > [data-sh="maximize"],.nc-top-end > [data-sh="close"]{order:10}
 .nc-shell[data-popout],:root[data-rail-side="end"] .nc-shell[data-popout]{grid-template-columns:minmax(0,1fr);grid-template-areas:"main"}
 
 /* Slim chrome: 44px header band and a 60px icon rail with 48px items (the mock's data-chrome="slim"). */
