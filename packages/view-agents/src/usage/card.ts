@@ -135,7 +135,19 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx, head?: HTML
   const bud = hasPlan(a.planKind, "budget");
   const cost = usage.accountCost[a.id];
 
-  if (s.showAccountLabel) root.append(mk("div", "ag-uaccount nc-trunc", a.label));
+  const cache = asCache(session?.cacheState) ?? asCache(a.latest?.cacheState);
+  const cs = cache ? cacheState(cache, now) : undefined;
+  if (s.showAccountLabel || cs) {
+    const top = mk("div", "ag-uhead");
+    if (s.showAccountLabel) top.append(mk("span", "ag-uaccount nc-trunc", a.label));
+    if (cs) {
+      const short = cs.warm ? fmt(S.cacheWarm, { n: cs.minutesLeft }) : fmt(S.cacheCold, { since: cs.since });
+      const cacheEl = mk("span", "ag-ucache", s.showAccountLabel ? short : cs.warm ? fmt(S.cacheWarmFull, { n: cs.minutesLeft }) : fmt(S.cacheColdFull, { since: cs.since }));
+      cacheEl.title = cs.warm ? fmt(S.cacheWarmTip, { n: cs.minutesLeft }) : fmt(S.cacheColdTip, { since: cs.since });
+      top.append(cacheEl);
+    }
+    root.append(top);
+  }
   if (model) {
     const badge = mk("span", "nc-badge ag-umodel", model);
     badge.setAttribute("data-variant", "quiet");
@@ -216,13 +228,6 @@ function renderFull(root: HTMLElement, s: CardState, ctx: AgentsCtx, head?: HTML
     }
   }
 
-  const tail = mk("div", "mk-line");
-  const cache = asCache(a.latest?.cacheState);
-  const cs = cache ? cacheState(cache, now) : undefined;
-  const cacheEl = mk("span", "ag-ucache", cs ? (cs.warm ? fmt(S.cacheWarm, { n: cs.minutesLeft }) : fmt(S.cacheCold, { since: cs.since })) : "");
-  if (cs) cacheEl.title = S.cacheTip;
-  tail.append(cacheEl);
-  root.append(tail);
 }
 
 function renderCompact(root: HTMLElement, s: CardState): void {

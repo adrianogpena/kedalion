@@ -6,6 +6,8 @@ export type InsightTarget = Extract<PaneTarget, { kind: "insight" }>;
 
 export interface TerminalLike {
   focus(): void;
+  /** Connects again after the terminal was taken over by another window (`detached`). */
+  retry?(): void;
   /** Sends `text` and Enter to the process. */
   submit?(text: string): void;
   destroy(): void;
@@ -17,6 +19,7 @@ export interface TerminalOptionsLike {
   settings: Record<string, unknown>;
   autoFocus?: boolean;
   onExit?(code: number | null): void;
+  onStatus?(status: string): void;
 }
 
 /** What the host (g13) hands to `mountPane`: the pages of the other targets and the session actions. */
@@ -51,4 +54,6 @@ export interface SessionPaneEnv {
   prepared?: PreparedLaunch | undefined;
   /** The ended live terminal was closed: the pane reads stopped. */
   onClosed(): void;
+  /** The process of the live terminal exited (stopped here, `/exit`, crash): the pane switches to the stopped view with the transcript. */
+  onEnded(): void;
 }

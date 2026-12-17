@@ -69,8 +69,16 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
 
   const paintHead = (): void => head.update(env.session(), [ended ? "restart" : "stop", "copyResponse", "trajectory"]);
 
+  let elsewhere = false;
+  const paintElsewhere = (): void => {
+    elsewhere = true;
+    exit.hidden = false;
+    exit.classList.remove("nc-tone-crit");
+    exit.replaceChildren(h("span", undefined, undefined, S.openedElsewhere), button({ label: S.useHere, act: "useHere", onClick: () => term?.retry?.() }));
+  };
+
   const paintExit = (): void => {
-    exit.hidden = !ended;
+    exit.hidden = !ended && !elsewhere;
     exit.replaceChildren();
     if (!ended) return;
     const failed = exitCode !== null && exitCode !== 0;
@@ -91,10 +99,13 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
     );
   };
 
+  let fresh = prepared;
   async function open(): Promise<{ session: string; ticket: string }> {
     try {
-      const r = prepared
-        ? await (parts.openTerminal ?? openTerminal)({ cols: 120, rows: 30, launcher: prepared.launcher, dir: prepared.cwd })
+      const launch = fresh;
+      fresh = undefined;
+      const r = launch
+        ? await (parts.openTerminal ?? openTerminal)({ cols: 120, rows: 30, launcher: launch.launcher, dir: launch.cwd })
         : await (parts.attachTerminal ?? attachByAgentSession)(id, env.session()?.launchId ?? null);
       ptySession = r.session;
       notify.errorBar(ERROR_KEY, undefined);
@@ -113,20 +124,41 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
       view: "interactive",
       settings: {},
       autoFocus: false,
+      onStatus: (st) => {
+        if (ended) return;
+        if (st === "detached") paintElsewhere();
+        else if (st === "open" && elsewhere) {
+          elsewhere = false;
+          paintExit();
+        }
+      },
       onExit: (code) => {
         if (term && liveTerminals(ctx).get(id) === term) liveTerminals(ctx).delete(id);
         ended = true;
         exitCode = code;
         paintExit();
         paintHead();
+        setTimeout(() => { if (!destroyed) env.onEnded(); }, 0);
       },
     });
     liveTerminals(ctx).set(id, term);
   });
 
+  let seenLive = env.session()?.live === true;
+  // The terminal does not always report an exit (stopped from Kedalion, /exit): the session list is the second source.
+  const update = (): void => {
+    const s = env.session();
+    if (s?.live) seenLive = true;
+    else if (seenLive && s && !s.external && !ended) {
+      ended = true;
+      setTimeout(() => { if (!destroyed) env.onEnded(); }, 0);
+    }
+    paintHead();
+  };
+
   return {
     ended: () => ended,
-    update: paintHead,
+    update,
     destroy() {
       destroyed = true;
       if (term && liveTerminals(ctx).get(id) === term) liveTerminals(ctx).delete(id);

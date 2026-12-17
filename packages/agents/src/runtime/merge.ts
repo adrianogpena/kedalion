@@ -174,6 +174,7 @@ export function mergeSessions(input: MergeInput): Merged {
       effort: latest?.effort ?? null,
       version: latest?.version ?? null,
       launchId: launch?.id ?? null,
+      cacheState: row?.cacheState ?? null,
     });
     meta.set(id, { account, path: row?.path ?? null, external, hanging, projectName: project?.name ?? "" });
   }

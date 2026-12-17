@@ -8,7 +8,9 @@
 .ag-ucard .ag-today { white-space: nowrap; }
 .ag-ucard .ag-today small { color: var(--fg-faint); }
 .ag-ucompact { font-variant-numeric: tabular-nums; }
-.ag-uaccount { color: var(--fg-faint); font-size: var(--t-xs); }
+.ag-uhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.ag-uaccount { color: var(--fg-faint); font-size: var(--t-xs); min-width: 0; flex: 0 1 auto; }
+.ag-ucache { color: var(--fg-faint); font-size: var(--t-xs); white-space: nowrap; flex: 0 0 auto; margin-left: auto; }
 .ag-tone-warn { color: var(--warn, inherit); }
 .ag-tone-crit { color: var(--crit, inherit); }
 details:not([open]) > summary .ag-umodel { display: none; }

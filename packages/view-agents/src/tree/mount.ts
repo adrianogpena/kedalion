@@ -362,6 +362,12 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
     }
     viaClick = true;
     modCtrl = e.ctrlKey || e.metaKey;
+    // The tree rebuilds its rows on the first click, so a native dblclick lands on a detached row: count clicks here.
+    if (e.detail === 2 && !modCtrl && !e.shiftKey) {
+      const row = t.closest<HTMLElement>(".nc-tree-row");
+      const r = row ? rowOf(row.dataset.key ?? "") : undefined;
+      if (r?.kind === "session") opts.openSession?.(r.id);
+    }
   });
 
   const toggle = (r: TreeRow, open: boolean): void => {
@@ -399,12 +405,6 @@ export function mountTree(el: HTMLElement, ctx: AgentsCtx, opts: TreeOptions = {
       const r = rowOf(row.dataset.key ?? "");
       if (r) toggle(r, open);
     },
-  });
-
-  box.addEventListener("dblclick", (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>(".nc-tree-row");
-    const r = row ? rowOf(row.dataset.key ?? "") : undefined;
-    if (r?.kind === "session") opts.openSession?.(r.id);
   });
 
   box.addEventListener("contextmenu", (e) => {

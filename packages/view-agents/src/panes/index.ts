@@ -29,6 +29,8 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
   const root = h("div", "ag-pane");
   el.append(root);
   const closed = new Set<string>();
+  // Sessions whose terminal exited while the store still lists them live; kept out of the live view until the store says stopped.
+  const exited = new Set<string>();
   let cur: Mounted | null = null;
   let destroyed = false;
 
@@ -45,18 +47,23 @@ export function mountPane(el: HTMLElement, ctx: AgentsCtx, parts: PaneParts): ()
 
   function mountSession(id: string): void {
     const s = sessionOf(id);
-    if (s?.live) closed.delete(id);
+    if (!s?.live) exited.delete(id);
+    if (s?.live && !exited.has(id)) closed.delete(id);
     const staying = cur && cur.sessionId === id && "ended" in cur.pane && !closed.has(id) ? (cur.pane as Pane & { ended(): boolean }) : null;
     const prepared = staying && !staying.ended() ? undefined : parts.takePrepared?.(id);
-    if (prepared) closed.delete(id);
+    if (prepared) {
+      closed.delete(id);
+      exited.delete(id);
+    }
     let variant: SessionVariant | "missing" = s ? variantOf(s) : "missing";
     if (prepared || (staying && !closed.has(id))) variant = "live";
+    else if (exited.has(id) && variant === "live") variant = "stopped";
     const key = paneKey({ kind: "session", id }, variant);
     if (cur && cur.key === key && !prepared) {
       cur.pane.update();
       return;
     }
-    const env = { ctx, parts, id, session: () => sessionOf(id), prepared, onClosed: () => { closed.add(id); render(); } };
+    const env = { ctx, parts, id, session: () => sessionOf(id), prepared, onClosed: () => { closed.add(id); render(); }, onEnded: () => { closed.add(id); exited.add(id); render(); } };
     if (variant === "missing") {
       mountInto(key, (box) => {
         box.append(emptyState(S.missingTitle, S.missingText));
