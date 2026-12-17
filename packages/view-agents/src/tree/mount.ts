@@ -39,6 +39,8 @@ const icon = (name: string): HTMLElement => {
   return wrap.firstElementChild as HTMLElement;
 };
 
+const EXIT_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3.5v10H6M9 5.5L11.5 8 9 10.5M11.5 8H6"/></svg>';
+
 const TONE: Record<StatusKey, string> = {
   running: "work",
   agents: "work",
@@ -59,7 +61,18 @@ export function statusMark(key: StatusKey, label: string): HTMLElement {
   else if (key === "agents") s.append(mk("i", "si-o3"), mk("i", "si-d"));
   else if (key === "shell") s.append(mk("i", "si-glyph", {}, ">_"));
   else if (key === "waiting") s.append(mk("i", "si-dia si-ping"));
-  else if (key === "idle" || key === "stopped") s.append(mk("i", "si-ring"));
+  else if (key === "idle") s.append(mk("i", "si-ring"));
+  else if (key === "stopped") s.append(mk("i", "si-d si-tiny"));
+  else if (key === "error") {
+    const t = mk("i", "si-tm");
+    t.append(icon("x"));
+    s.append(t);
+  }
+  else if (key === "exited") {
+    const t = mk("i", "si-tm");
+    t.innerHTML = EXIT_SVG;
+    s.append(t);
+  }
   else s.append(mk("i", "si-d"));
   return s;
 }

@@ -6,9 +6,9 @@ import { agentsPanesStrings as S } from "@kedalion/strings";
 import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
 import { setting } from "../../../ui/src/core/config";
-import { badge, button, h, icon } from "./dom";
+import { button, h, icon } from "./dom";
 import { createHead } from "./head";
-import { gitText, relTime, shortCwd, statusLabel, statusTone } from "./model";
+import { gitText, relTime, shortCwd } from "./model";
 import { liveTerminals } from "./terminals";
 import type { Pane, PaneParts, SessionPaneEnv, TerminalLike, TerminalOptionsLike } from "./types";
 
@@ -214,11 +214,10 @@ export function mountStopped(el: HTMLElement, env: SessionPaneEnv): Pane {
     reveal();
     info.replaceChildren();
     if (!s) return;
-    const t = statusTone(s);
     const headRow = h("div", "nc-shead");
     const title = h("h2", "nc-shead-title", { title: S.rename }, s.displayName);
     title.addEventListener("dblclick", () => run(parts, id, "rename"));
-    headRow.append(title, badge(statusLabel(s), t.variant, t.tone));
+    headRow.append(title);
     const meta = h("p", "nc-sinfo-meta");
     const item = (name: string, text: string, title?: string): HTMLElement => {
       const span = h("span", undefined, { title });

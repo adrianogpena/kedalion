@@ -9,7 +9,7 @@ import { agentsPanesStrings as PS, agentsSidebarStrings as S } from "@kedalion/s
 import { pickAndAddProject } from "../tree/add-project";
 import { mountTree } from "../tree/mount";
 import { mountAttention } from "./attention";
-import { goNextWaiting, moveRow, multiSelect } from "./commands";
+import { moveRow, multiSelect } from "./commands";
 import {
   archivedCount,
   bucketCounts,
@@ -171,12 +171,9 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
 
   const batch = mk("div", "ag-batchslot");
   const strip = mk("div", "ag-sb-strip", { role: "group", "aria-label": S.stripLabel });
-  const workingEl = mk("span", slots.stripHost ? "nc-btn ag-sb-working" : "ag-sb-working", slots.stripHost ? { "data-variant": "quiet", "data-size": "sm" } : {});
-  const waitingBtn = mk("button", "nc-btn ag-sb-waiting", { type: "button", "data-variant": "quiet", "data-size": "sm", title: S.stripWaitingTitle });
   const dndBtn = mk("button", "nc-btn ag-sb-dnd", { type: "button", "data-variant": "quiet", "data-icon": "", "data-size": "sm" });
-  waitingBtn.addEventListener("click", () => goNextWaiting(ctx));
   dndBtn.addEventListener("click", () => void saveSetting({ agents: { doNotDisturb: setting<boolean>("agents.doNotDisturb") !== true } }));
-  strip.append(workingEl, waitingBtn, dndBtn);
+  strip.append(dndBtn);
   off.push(
     effect(() => {
       const dnd = setting<boolean>("agents.doNotDisturb") === true;
@@ -185,14 +182,6 @@ export function mountSidebar(el: HTMLElement, ctx: AgentsCtx, slots: SidebarSlot
       dndBtn.setAttribute("aria-pressed", String(dnd));
     }),
   );
-  const paintStrip = (list: readonly { status: string; archived?: boolean }[]): void => {
-    const live = list.filter((s) => !s.archived);
-    const dot = (tone: string): string => (slots.stripHost ? `<span class="nc-dot nc-tone-${tone}"></span>` : "");
-    workingEl.innerHTML = dot("info") + S.stripWorking(live.filter((s) => s.status === "running" || s.status === "starting").length);
-    waitingBtn.innerHTML = dot("warn") + S.stripWaiting(live.filter((s) => s.status === "needs-you").length);
-  };
-  paintStrip(ctx.store.sessions.get());
-  off.push(ctx.store.sessions.subscribe(paintStrip));
   if (slots.stripHost) {
     strip.classList.add("ag-sb-strip-top");
     slots.stripHost.prepend(strip);

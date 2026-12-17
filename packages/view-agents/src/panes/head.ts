@@ -3,7 +3,7 @@ import { setting } from "../../../ui/src/core/config";
 import type { AgentsCtx } from "../ctx";
 import { agentsPanesStrings as S } from "@kedalion/strings";
 import { badge, button, h } from "./dom";
-import { gitText, statusLabel, statusTone } from "./model";
+import { gitText } from "./model";
 import type { PaneParts } from "./types";
 
 export type HeadAction = "stop" | "restart" | "copyResponse" | "start" | "trajectory";
@@ -28,7 +28,7 @@ export interface Head {
   update(s: AgentSessionView | undefined, actions: HeadAction[], opts?: { git?: boolean }): void;
 }
 
-/** Session head (nocturne session-head): title, status badge, git badge and the action buttons. */
+/** Session head (nocturne session-head): title, git badge and the action buttons. */
 export function createHead(ctx: AgentsCtx, parts: PaneParts, id: string): Head {
   const el = h("header", "nc-shead ag-head");
   const run = (action: string): void => {
@@ -44,8 +44,6 @@ export function createHead(ctx: AgentsCtx, parts: PaneParts, id: string): Head {
     title.addEventListener("dblclick", () => run("rename"));
     el.append(title);
     if (s) {
-      const t = statusTone(s);
-      el.append(badge(statusLabel(s), t.variant, t.tone));
       if (opts.git !== false) {
         const g = gitBadge(ctx, s);
         if (g) el.append(g);

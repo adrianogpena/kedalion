@@ -24,6 +24,9 @@
 :is(.ag-tree, .ag-summary) .si-c-idle{--c:var(--fg-faint)}
 :is(.ag-tree, .ag-summary) .si-c-stop{--c:var(--fg-faint);opacity:.55}
 :is(.ag-tree, .ag-summary) .si-d{inline-size:8px;block-size:8px;border-radius:50%;background:var(--c);position:relative}
+:is(.ag-tree, .ag-summary) .si-tiny{inline-size:4px;block-size:4px}
+:is(.ag-tree, .ag-summary) .si-tm{color:var(--c);display:grid}
+:is(.ag-tree, .ag-summary) .si-s .nc-icon{inline-size:14px;block-size:14px}
 :is(.ag-tree, .ag-summary) .si-ring{inline-size:8px;block-size:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c);position:relative}
 :is(.ag-tree, .ag-summary) .si-arc{position:absolute;inset:-1px;border-radius:50%;border:1.8px solid transparent;border-top-color:var(--c);animation:ag-si-sp 1s linear infinite}
 :is(.ag-tree, .ag-summary) .si-dia{inline-size:7px;block-size:7px;background:var(--c);transform:rotate(45deg);border-radius:1.5px;position:relative}
