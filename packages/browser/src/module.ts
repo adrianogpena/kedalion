@@ -13,6 +13,14 @@ import { browserInstructions, integrationsSettings } from "./ext/g14";
 import { installPageLib } from "./ext/g6";
 import { setTargetStore } from "./ext/g9";
 import { createBrowserService } from "./ext/g5";
+
+const TOKEN_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
+
+/** Tab id shown to the user and passed to the browser tools: `tab_` and 8 random characters, e.g. `tab_k3x9a2qf`. */
+function tabToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return `tab_${Array.from(bytes, (b) => TOKEN_CHARS[b % TOKEN_CHARS.length]).join("")}`;
+}
 import {
   bindBrowserRuntime,
   browserDebugState,
@@ -98,6 +106,7 @@ export const browserModule = defineModule({
       titleOf: deps.titleOf,
       isLaunchLive: deps.isLaunchLive,
       now: deps.now,
+      newTabId: tabToken,
     }, browserServiceHooks());
     const hint = createKnowledgeHint(stores, settings);
     const offs: Array<() => void> = [];

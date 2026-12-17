@@ -7,6 +7,8 @@ export interface RegistryOptions {
   now(): number;
   isLaunchLive(launchId: string): boolean;
   titleOf(launchId: string): string | undefined;
+  /** Id of the n-th tab; default `t<n>`. Must not repeat while a tab with that id exists. */
+  newId?(n: number): string;
 }
 export type OpenPlan = { action: "new" } | { action: "reuse"; id: string };
 
@@ -98,7 +100,9 @@ export function createRegistry(opts: RegistryOptions): TabRegistry {
     add(rec) {
       counter += 1;
       const now = opts.now();
-      const full: TabRecord = { ...rec, id: `t${counter}`, openedAt: now, lastUsedAt: now };
+      let id = opts.newId ? opts.newId(counter) : `t${counter}`;
+      while (tabs.has(id)) id = opts.newId ? opts.newId(counter) : `t${(counter += 1)}`;
+      const full: TabRecord = { ...rec, id, openedAt: now, lastUsedAt: now };
       tabs.set(full.id, full);
       return full;
     },

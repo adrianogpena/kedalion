@@ -65,6 +65,7 @@ export function mountTabs(el: HTMLElement, ctx: BrowserCtx): () => void {
       menus.open([
         { id: "reload", label: S.reload, icon: "refresh", run: () => void actions.reload(id) },
         { id: "copy", label: S.copyAddress, icon: "copy", run: () => void copy(ctx, tab.url) },
+        { id: "copyid", label: S.copyId, icon: "copy", run: () => void copy(ctx, tab.id) },
         { id: "close", label: S.close, icon: "x", sep: true, run: () => void actions.close(id) },
         { id: "others", label: S.closeOthers, disabled: others.length === 0, run: () => void actions.closeOthers(id) },
         { id: "right", label: S.closeRight, disabled: right.length === 0, run: () => void actions.closeRight(id) },

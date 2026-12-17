@@ -33,7 +33,7 @@ export type OpenedBy = "mcp" | "user" | "link";
 export type ResolveKind = "read" | "act";
 export type WaitReason = "dialog" | "login" | "bot";
 
-/** One tab of the registry (in memory, mirrored to runtime_state `browser.tabs`). Ids `t<n>`, restart at t1 each browser start. */
+/** One tab of the registry (in memory, mirrored to runtime_state `browser.tabs`). Ids `t<n>` by default, `tab_<8 chars>` in the app (see module.ts). */
 export interface TabRecord {
   id: string;
   targetId: string;
@@ -119,6 +119,8 @@ export interface BrowserServiceDeps {
   titleOf: (launchId: string) => string | undefined;
   isLaunchLive: (launchId: string) => boolean;
   now: () => number;
+  /** Tab id generator, see RegistryOptions.newId. */
+  newTabId?: (n: number) => string;
 }
 
 /** The running browser (g5). Tools (g8-g14), routes (g16) and the socket (g15) call exactly these. browser.md L20-73, L277-298. */

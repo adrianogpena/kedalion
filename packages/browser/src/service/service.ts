@@ -120,6 +120,7 @@ export function createBrowserService(deps: BrowserServiceDeps, hooks: ServiceHoo
     now: deps.now,
     isLaunchLive: deps.isLaunchLive,
     titleOf: deps.titleOf,
+    ...(deps.newTabId ? { newId: deps.newTabId } : {}),
   });
   const saved = createSavedTabs(deps.db);
   const deaths = createDeathCounter(deps.now);

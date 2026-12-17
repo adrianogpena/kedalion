@@ -1637,6 +1637,7 @@ export const browserTabsStrings = {
   menuLabel: "Tab menu",
   reload: "Reload",
   copyAddress: "Copy address",
+  copyId: "Copy tab ID",
   close: "Close",
   closeOthers: "Close other tabs",
   closeRight: "Close tabs to the right",
@@ -1644,7 +1645,7 @@ export const browserTabsStrings = {
   pin: "Pin tab",
   unpin: "Unpin tab",
   copied: "Copied",
-  copyFailed: "Could not copy the address.",
+  copyFailed: "Could not copy.",
   actionFailed: "The tab action failed.",
   blankTitle: "New tab",
 } as const;

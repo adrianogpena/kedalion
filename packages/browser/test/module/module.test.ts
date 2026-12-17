@@ -131,11 +131,11 @@ describe("module run", () => {
 
     const svc = getBrowserService();
     const opened = await svc.openTab("L1", "https://a.test/");
-    expect(opened.tab.id).toBe("t1");
+    expect(opened.tab.id).toMatch(/^tab_[a-z0-9]{8}$/);
 
     const tool = (n: string) => browserModule.tools.find((t) => t.name === n)!;
     const list = (await tool("browser_tabs").handler(ctxOf("L1"), tool("browser_tabs").input.parse({}))) as string;
-    expect(list).toContain("t1");
+    expect(list).toContain(opened.tab.id);
     expect(list).toContain("https://a.test/");
 
     const steps = mctx.db.all<{ tool: string; caller: string }>("select tool, caller from browser_step");
