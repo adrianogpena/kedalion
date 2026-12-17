@@ -6,28 +6,34 @@
 export const STATUSLINE_SCRIPT_FILE = "statusline.mjs";
 
 export const STATUSLINE_SCRIPT = String.raw`// Claude Code statusLine command installed by Kedalion (one per account, argv[2] = account id).
-// Appends one usage record per call to spool/spool.jsonl, then prints the chained previous statusLine output.
-import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+// Appends one usage record per call to spool/spool.jsonl, then prints only the chained previous statusLine output (nothing without one).
+import { spawn, spawnSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CHAIN_TIMEOUT_MS = 5000;
-const LIVE_FRESH_MS = 200000;
+/** Wait for the last output after the previous command's shell has exited; a background job may keep the pipe open. */
+const DRAIN_MS = 250;
+const SPOOL_MAX_BYTES = 5 * 1024 * 1024;
+const SPOOL_KEEP = 2;
+/** Statusline folders already running in this chain: a folder met twice ends it. */
+const SEEN_ENV = 'KEDALION_STATUSLINE_SEEN';
+const WIN = process.platform === 'win32';
 const START = Date.now() - Math.round(process.uptime() * 1000);
 let counter = 0;
 
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 const round1 = (n) => Math.round(n * 10) / 10;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const norm = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+const norm = (p) => (WIN ? p.toLowerCase() : p);
 
 function readStdin() {
   try {
-    return readFileSync(0, 'utf8');
+    return readFileSync(0);
   } catch {
-    return '';
+    return Buffer.alloc(0);
   }
 }
 
@@ -77,15 +83,17 @@ function recordOf(input, installed) {
     ts: Date.now(),
     seq: process.pid + '-' + START + '-' + ++counter,
   };
-  if (input.model !== undefined && input.model !== null) rec.model = input.model;
+  if (typeof input.model === 'string') rec.model = input.model;
+  else if (isObj(input.model)) rec.model = { id: input.model.id, display_name: input.model.display_name };
   const effort = effortOf(input);
   if (effort) rec.effort = effort;
   if (typeof input.version === 'string' && input.version) rec.version = input.version;
   const cw = input.context_window;
   if (isObj(cw)) {
-    const ctx = { ...cw };
+    const ctx = {};
     if (isNum(cw.used_percentage)) ctx.used_percentage = round1(cw.used_percentage);
-    rec.context_window = ctx;
+    if (isNum(cw.context_window_size)) ctx.context_window_size = cw.context_window_size;
+    if (Object.keys(ctx).length > 0) rec.context_window = ctx;
   }
   const rl = input.rate_limits;
   if (isObj(rl)) {
@@ -101,42 +109,30 @@ function recordOf(input, installed) {
   return rec;
 }
 
+/** Sets a full spool aside under a name the ingest also reads, keeping the newest of those files up to the size of SPOOL_KEEP full ones. */
+function rotate(folder, file) {
+  try {
+    if (statSync(file).size < SPOOL_MAX_BYTES) return;
+    renameSync(file, join(folder, 'spool-' + Date.now() + '-' + process.pid + '.ingesting'));
+    const old = readdirSync(folder).filter((n) => /^spool-\d+.*\.ingesting$/.test(n)).sort();
+    // by size, not count: two sessions rotating at once can set a nearly empty file aside
+    let room = (SPOOL_KEEP + 0.5) * SPOOL_MAX_BYTES;
+    for (const n of old.reverse()) {
+      room -= statSync(join(folder, n)).size;
+      if (room < 0) unlinkSync(join(folder, n));
+    }
+  } catch {
+    // no spool yet, or another process holds a file: next call
+  }
+}
+
 function spool(dir, input, installed) {
   if (!isObj(input) || typeof input.session_id !== 'string' || !input.session_id) return;
   const folder = join(dir, 'spool');
-  mkdirSync(folder, { recursive: true });
-  appendFileSync(join(folder, 'spool.jsonl'), JSON.stringify(recordOf(input, installed)) + '\n');
-}
-
-function summaryOf(input) {
-  if (!isObj(input)) return '';
-  const cwd = typeof input.cwd === 'string' ? input.cwd : typeof input.workspace?.current_dir === 'string' ? input.workspace.current_dir : '';
-  if (!cwd) return '';
-  const p = input.context_window?.used_percentage;
-  return isNum(p) ? cwd + ' · ctx ' + Math.round(p) + '%' : cwd;
-}
-
-/**
- * "5h N% · 7d N%" for the end of the line: the payload's own reading when it has one, else the live poll
- * (agents/usage/ACCOUNT/_live.json next to the statusline folder), marked (stale) when older than 200 s.
- */
-function limitsOf(dir, installed, input) {
-  if (!isObj(input)) return '';
-  let rl = input.rate_limits;
-  let stale = false;
-  if (!isObj(rl) || (!isObj(rl.five_hour) && !isObj(rl.seven_day))) {
-    const id = accountOf(installed).id.replace(/[^A-Za-z0-9._-]/g, '_');
-    const live = readJson(join(dir, '..', 'agents', 'usage', id, '_live.json'));
-    rl = live.rate_limits;
-    stale = !(isNum(live.updatedAt) && Date.now() - live.updatedAt < LIVE_FRESH_MS);
-  }
-  if (!isObj(rl)) return '';
-  const parts = [];
-  for (const [k, label] of [['five_hour', '5h'], ['seven_day', '7d']]) {
-    const p = isObj(rl[k]) ? rl[k].used_percentage : undefined;
-    if (isNum(p)) parts.push(label + ' ' + Math.round(p) + '%');
-  }
-  return parts.length ? parts.join(' · ') + (stale ? ' (stale)' : '') : '';
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const file = join(folder, 'spool.jsonl');
+  rotate(folder, file);
+  appendFileSync(file, JSON.stringify(recordOf(input, installed)) + '\n', { mode: 0o600 });
 }
 
 function previousCommand(dir, installed) {
@@ -148,13 +144,84 @@ function previousCommand(dir, installed) {
   }
 }
 
-function main() {
+/** Git Bash when Claude Code runs statusLine commands with it (it sets MSYSTEM), else undefined. */
+function gitBash() {
+  if (!WIN || !process.env.MSYSTEM) return undefined;
+  const set = process.env.CLAUDE_CODE_GIT_BASH_PATH;
+  if (set && existsSync(set)) return set;
+  for (const d of (process.env.PATH || '').split(delimiter)) {
+    // these two hold the WSL launcher, not Git Bash
+    if (!d || /\\(system32|windowsapps)\\?$/i.test(d)) continue;
+    const file = join(d, 'bash.exe');
+    if (existsSync(file)) return file;
+  }
+  return undefined;
+}
+
+/** Kills the process and everything it started. No process group on POSIX: that would cost the command its terminal. */
+function killTree(pid) {
+  if (!pid) return;
+  const quiet = { encoding: 'utf8', timeout: 2000, windowsHide: true };
+  if (WIN) {
+    spawnSync(join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/T', '/F', '/PID', String(pid)], quiet);
+    return;
+  }
+  const rows = (spawnSync('ps', ['-A', '-o', 'pid=,ppid='], quiet).stdout || '').split('\n').map((l) => l.trim().split(/\s+/).map(Number));
+  const pids = [pid];
+  for (let i = 0; i < pids.length; i++) for (const [child, parent] of rows) if (parent === pids[i] && !pids.includes(child)) pids.push(child);
+  for (const p of pids) {
+    try {
+      process.kill(p, 'SIGKILL');
+    } catch {
+      // gone already
+    }
+  }
+}
+
+/** Starts the command in the shell Claude Code would use: Git Bash, or PowerShell on Windows without it. */
+function start(command, options) {
+  const bash = gitBash();
+  if (bash) return spawn(bash, ['-c', command], options);
+  if (WIN && !process.env.MSYSTEM) {
+    const shell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    return spawn(shell, ['-NoProfile', '-Command', command], options);
+  }
+  return spawn(command, { ...options, shell: true });
+}
+
+/** Runs the previous command with the same stdin; resolves with its stdout bytes, or none when it failed (Claude Code shows nothing then). */
+function chain(command, raw, seen) {
+  return new Promise((done) => {
+    const chunks = [];
+    let stopped = false;
+    const finish = () => done(stopped || child.exitCode === 0 ? Buffer.concat(chunks) : Buffer.alloc(0));
+    const options = { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, env: { ...process.env, [SEEN_ENV]: seen } };
+    const child = start(command, options);
+    child.on('error', finish);
+    child.on('close', finish);
+    child.on('exit', () => setTimeout(finish, DRAIN_MS));
+    child.stdout.on('data', (d) => chunks.push(d));
+    child.stdin.on('error', () => {});
+    child.stdin.end(raw);
+    const stop = () => {
+      stopped = child.exitCode === null;
+      if (child.exitCode === null && child.signalCode === null) killTree(child.pid);
+      finish();
+    };
+    setTimeout(stop, CHAIN_TIMEOUT_MS);
+    for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, stop);
+  });
+}
+
+async function main() {
   const installed = process.argv[2] ?? '';
   const dir = dirname(fileURLToPath(import.meta.url));
+  const seen = (process.env[SEEN_ENV] || '').split(delimiter).filter(Boolean);
+  if (seen.includes(norm(dir))) return;
   const raw = readStdin();
   let input;
   try {
-    input = JSON.parse(raw);
+    input = JSON.parse(raw.toString('utf8'));
   } catch {
     input = undefined;
   }
@@ -164,26 +231,16 @@ function main() {
     // never block Claude: an unwritable spool only skips the record
   }
   const command = previousCommand(dir, installed);
-  let out = '';
-  if (command) {
-    const res = spawnSync(command, { input: raw, shell: true, encoding: 'utf8', timeout: CHAIN_TIMEOUT_MS, windowsHide: true });
-    out = res.stdout || '';
-  } else {
-    out = summaryOf(input);
-  }
-  let limits = '';
-  try {
-    limits = limitsOf(dir, installed, input);
-  } catch {
-    // the limits suffix is optional
-  }
-  if (limits) out = out.replace(/\s+$/, '') + (out.trim() ? ' · ' : '') + limits;
-  if (out) process.stdout.write(out);
+  if (!command) return;
+  const out = await chain(command, raw, [...seen, norm(dir)].join(delimiter));
+  if (out.length) await new Promise((done) => process.stdout.write(out, done));
 }
 
+process.stdout.on('error', () => process.exit(0));
 try {
-  main();
+  await main();
 } catch {
   // the status line must never fail
 }
+process.exit(0);
 `;

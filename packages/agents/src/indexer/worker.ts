@@ -54,6 +54,15 @@ export function createWorkerCore(deps: WorkerCoreDeps): { handle(msg: MainToWork
     return r.latest.length > 0;
   };
 
+  /** A statusline refresh changes only usage: no session or timesheet scan. */
+  const refreshSpool = () => {
+    try {
+      if (spool()) post({ type: "changed", topic: "usage" });
+    } catch (e) {
+      post({ type: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
   const refresh = async (req: Req) => {
     const d = db;
     if (!d) return;
@@ -83,7 +92,7 @@ export function createWorkerCore(deps: WorkerCoreDeps): { handle(msg: MainToWork
 
   const runner = createFoldedRunner<Req>(refresh, (a, b) => ({ quick: a.quick && b.quick, complete: a.complete || b.complete }));
 
-  const dirs = () => [...accounts.flatMap((a) => [join(a.dir, "projects"), join(a.dir, "sessions")]), spoolDir(home)];
+  const dirs = () => accounts.flatMap((a) => [join(a.dir, "projects"), join(a.dir, "sessions")]);
 
   return {
     handle(msg) {
@@ -98,7 +107,8 @@ export function createWorkerCore(deps: WorkerCoreDeps): { handle(msg: MainToWork
             dirs,
             watch: deps.watch,
             setTimer: deps.setTimer,
-            onTrigger: () => runner.request({ quick: false, complete: false }),
+            spoolDirs: () => [spoolDir(home)],
+            onTrigger: (kind) => (kind === "spool" ? refreshSpool() : runner.request({ quick: false, complete: false })),
           });
           spool();
           post({ type: "ready" });

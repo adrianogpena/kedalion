@@ -39,6 +39,8 @@ export function createStatuslineInstaller(deps: {
   platform?: NodeJS.Platform;
   register?: boolean;
   defaultHome?: string;
+  /** The folder `~` stands for; defaults to the OS home folder. */
+  userHome?: string;
   now?: () => Date;
 }): StatuslineInstaller {
   const full: InstallerDeps = deps;

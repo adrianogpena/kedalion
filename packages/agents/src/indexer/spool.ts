@@ -10,7 +10,6 @@ export interface SpoolResult {
 }
 
 export const SPOOL_FILE = "spool.jsonl";
-export const SPOOL_MAX_BYTES = 5 * 1024 * 1024;
 
 export const spoolDir = (home: string): string => join(home, "statusline", "spool");
 
@@ -101,7 +100,7 @@ function ingestFiles(dir: string): string[] {
 }
 
 /**
- * Renames `spool.jsonl` to `spool-<unixms>.ingesting`, ingests it and every leftover `.ingesting` file, deletes each after its rows are written.
+ * Renames `spool.jsonl` to `spool-<unixms>.ingesting`, ingests it and every leftover `.ingesting` file, deletes each file it could read after its rows are written.
  * Idempotent: a record is keyed (claude_session_id, ts, seq); limit samples are keyed (account, ts, window) and written only when the reading changed.
  */
 export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
@@ -122,14 +121,15 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
 
   const seen = new Set<string>();
   const records: Rec[] = [];
-  const files = ingestFiles(dir);
-  for (const name of files) {
+  const read: string[] = [];
+  for (const name of ingestFiles(dir)) {
     let text: string;
     try {
       text = readFileSync(join(dir, name), "utf8");
     } catch {
-      continue;
+      continue; // kept for the next ingest
     }
+    read.push(name);
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
       const r = parseRecord(line);
@@ -142,22 +142,19 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
   }
   records.sort((a, b) => a.ts - b.ts);
 
+  const windows = new Map<string, { size: number; ts: number }>();
+  for (const r of records) if (r.modelId && r.window) windows.set(r.modelId, { size: r.window, ts: r.ts });
+  if (windows.size) db.exec(MODEL_WINDOW_DDL);
   if (records.length) {
     db.transaction(() => {
-      for (const r of records) {
-        recordLimitSample(db, r.account, r.ts, r.limits, r.email);
+      for (const r of records) recordLimitSample(db, r.account, r.ts, r.limits, r.email);
+      for (const [model, w] of windows) {
+        db.run(
+          "INSERT INTO model_window (model, size, ts) VALUES (?, ?, ?) ON CONFLICT(model) DO UPDATE SET size = excluded.size, ts = excluded.ts WHERE excluded.ts >= model_window.ts",
+          [model, w.size, w.ts],
+        );
       }
     });
-  }
-
-  if (records.some((r) => r.modelId && r.window)) db.exec(MODEL_WINDOW_DDL);
-  for (const r of records) {
-    if (r.modelId && r.window) {
-      db.run(
-        "INSERT INTO model_window (model, size, ts) VALUES (?, ?, ?) ON CONFLICT(model) DO UPDATE SET size = excluded.size, ts = excluded.ts WHERE excluded.ts >= model_window.ts",
-        [r.modelId, r.window, r.ts],
-      );
-    }
   }
 
   const latest = new Map<string, Latest>();
@@ -181,7 +178,7 @@ export function ingestSpool(db: Db, home: string, now: number): SpoolResult {
   result.latest = [...latest.values()];
   result.launchMaps = [...maps.values()];
 
-  for (const name of files) {
+  for (const name of read) {
     try {
       unlinkSync(join(dir, name));
     } catch {

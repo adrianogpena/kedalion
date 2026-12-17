@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { stableRuntime } from "../../src/statusline/launcher";
 import { launcherText, statuslineScript, STATUSLINE_SCRIPT_FILE, writeStatuslineFiles } from "../../src/ext/g10";
 
 let root = "";
@@ -22,6 +23,8 @@ function nodePath(): string | null {
   const r = spawnSync("node", ["--version"], { encoding: "utf8" });
   return r.status === 0 ? "node" : null;
 }
+
+const bashEnv: Record<string, string> = process.platform === "win32" ? { MSYSTEM: "MINGW64" } : {};
 
 const runtimes: [string, string][] = [["bun", process.execPath]];
 const node = nodePath();
@@ -47,9 +50,12 @@ function run(runtime: string, dir: string, home: string, stdin: string, env: Rec
   return spawnSync(runtime, [join(dir, STATUSLINE_SCRIPT_FILE), account], {
     input: stdin,
     encoding: "utf8",
-    env: { ...base, HOME: home, USERPROFILE: home, ...env },
+    env: { ...base, ...bashEnv, HOME: home, USERPROFILE: home, ...env },
   });
 }
+
+const setPrevious = (dir: string, command: string) =>
+  writeFileSync(join(dir, "state.json"), JSON.stringify({ ".claude-work": { command: "x", previous: { type: "command", command } } }));
 
 const lines = (file: string) =>
   readFileSync(file, "utf8")
@@ -65,7 +71,7 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
     const raw = JSON.stringify(sample);
     const res = run(runtime, dir, home, raw, { KEDALION_SESSION_ID: "launch-9" });
     expect(res.status).toBe(0);
-    expect(res.stdout).toBe(`prev:${raw} · 5h 12% · 7d 3%`);
+    expect(res.stdout).toBe(`prev:${raw}`);
     const [rec] = lines(spool);
     expect(rec).toMatchObject({
       account: ".claude-work",
@@ -75,7 +81,7 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
       effort: "high",
       version: "2.1.0",
       email: "a@b.c",
-      context_window: { used_percentage: 41.7 },
+      context_window: { used_percentage: 41.7, context_window_size: 200000 },
       rate_limits: sample.rate_limits,
     });
     expect(typeof rec.ts).toBe("number");
@@ -110,11 +116,9 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
     expect(existsSync(join(dir, "spool"))).toBe(false);
   });
 
-  test("prints the cwd and context when there is no previous command", () => {
+  test("prints nothing when there is no previous command", () => {
     const { dir, home } = setup(null);
-    expect(run(runtime, dir, home, JSON.stringify({ session_id: "p1", cwd: "/w/app", context_window: { used_percentage: 41.6 } })).stdout).toBe("/w/app \u00b7 ctx 42%");
-    expect(run(runtime, dir, home, JSON.stringify({ session_id: "p2", cwd: "/w/app" })).stdout).toBe("/w/app");
-    expect(run(runtime, dir, home, JSON.stringify({ session_id: "p3" })).stdout).toBe("");
+    expect(run(runtime, dir, home, JSON.stringify({ session_id: "p1", cwd: "/w/app", context_window: { used_percentage: 41.6 }, rate_limits: { five_hour: { used_percentage: 9 } } })).stdout).toBe("");
   });
 
   test("a config dir that is a ~/.claude folder names the record account", () => {
@@ -132,30 +136,68 @@ describe.each(runtimes)("wrapper under %s", (_name, runtime) => {
     const raw = JSON.stringify(sample);
     const res = run(runtime, dir, home, raw);
     expect(res.status).toBe(0);
-    expect(res.stdout).toBe(`prev:${raw} · 5h 12% · 7d 3%`);
+    expect(res.stdout).toBe(`prev:${raw}`);
   });
 
-  test("appends the limits: the payload first, else the live poll, marked stale when old", () => {
-    const { dir, home, root: base } = setup2();
-    const live = (age: number) => {
-      const folder = join(base, "agents", "usage", ".claude-work");
-      mkdirSync(folder, { recursive: true });
-      writeFileSync(join(folder, "_live.json"), JSON.stringify({ updatedAt: Date.now() - age, rate_limits: { five_hour: { used_percentage: 88.4 }, seven_day: { used_percentage: 41 } } }));
-    };
-    const out = (payload: object) => run(runtime, dir, home, JSON.stringify(payload)).stdout;
-    expect(out({ session_id: "l1", cwd: "/w", rate_limits: { five_hour: { used_percentage: 9 } } })).toBe("/w · 5h 9%");
-    expect(out({ session_id: "l0", cwd: "/w" })).toBe("/w");
-    live(5_000);
-    expect(out({ session_id: "l2", cwd: "/w" })).toBe("/w · 5h 88% · 7d 41%");
-    live(600_000);
-    expect(out({ session_id: "l3", cwd: "/w" })).toBe("/w · 5h 88% · 7d 41% (stale)");
+  test("a hanging previous command is killed with its children", () => {
+    const { dir, home } = setup(null);
+    const pidFile = join(root, "pid");
+    const hang = join(root, "hang.mjs");
+    writeFileSync(hang, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); process.stdout.write("early"); setTimeout(() => {}, 30000);`);
+    const q = (p: string) => `"${p.split("\\").join("/")}"`;
+    setPrevious(dir, `${q(process.execPath)} ${q(hang)}; true`);
+    const started = Date.now();
+    const res = run(runtime, dir, home, JSON.stringify(sample));
+    expect(res.status).toBe(0);
+    expect(res.stdout).toBe("early");
+    expect(Date.now() - started).toBeLessThan(12000);
+    expect(() => process.kill(Number(readFileSync(pidFile, "utf8")), 0)).toThrow();
+  }, 40000);
+
+  test("the previous command runs with posix syntax and its bytes pass unchanged", () => {
+    const { dir, home } = setup(null);
+    setPrevious(dir, `X='a b'; printf '%s\\351' "$X"`);
+    const res = spawnSync(runtime, [join(dir, STATUSLINE_SCRIPT_FILE), ".claude-work"], { input: JSON.stringify(sample), env: { ...process.env, HOME: home, USERPROFILE: home, ...bashEnv } });
+    expect([...res.stdout]).toEqual([0x61, 0x20, 0x62, 0xe9]);
+  });
+
+  test("a previous command that fails prints nothing", () => {
+    const { dir, home } = setup(null);
+    setPrevious(dir, "echo partial; exit 3");
+    const res = run(runtime, dir, home, JSON.stringify(sample));
+    expect(res.status).toBe(0);
+    expect(res.stdout).toBe("");
+  });
+
+  test.skipIf(process.platform !== "win32")("without Git Bash the previous command runs in PowerShell", () => {
+    const { dir, home } = setup(null);
+    setPrevious(dir, "Write-Output ('a' + 'b')");
+    expect(run(runtime, dir, home, JSON.stringify(sample), { MSYSTEM: "" }).stdout.trim()).toBe("ab");
+  });
+
+  test("a folder already in the chain writes and prints nothing", () => {
+    const { dir, home, spool } = setup({});
+    const seen = process.platform === "win32" ? dir.toLowerCase() : dir;
+    expect(run(runtime, dir, home, JSON.stringify(sample), { KEDALION_STATUSLINE_SEEN: seen }).stdout).toBe("");
+    expect(existsSync(spool)).toBe(false);
+  });
+
+  test("a full spool is set aside and only two full files are kept; a small one does not count", () => {
+    const { dir, home, spool } = setup(null);
+    const folder = join(dir, "spool");
+    const full = "x".repeat(5 * 1024 * 1024);
+    mkdirSync(folder);
+    writeFileSync(join(folder, "spool-1000000000001.ingesting"), full);
+    writeFileSync(join(folder, "spool-1000000000002.ingesting"), full);
+    writeFileSync(join(folder, "spool-1000000000003.ingesting"), "x");
+    writeFileSync(spool, full);
+    run(runtime, dir, home, JSON.stringify(sample));
+    expect(lines(spool)).toHaveLength(1);
+    const aside = readdirSync(folder).filter((n) => n.endsWith(".ingesting")).sort();
+    expect(aside).toHaveLength(3);
+    expect(aside[0]).toBe("spool-1000000000002.ingesting");
   });
 });
-
-function setup2() {
-  const r = setup(null);
-  return { ...r, root };
-}
 
 describe("launcher", () => {
   test("windows launcher is CRLF and runs the script with the recorded runtime", () => {
@@ -171,6 +213,36 @@ describe("launcher", () => {
     root = mkdtempSync(join(tmpdir(), "sl-launch-"));
     const file = writeStatuslineFiles(root, "/opt/bun", "linux");
     expect(statSyncMode(file)).toBe(0o755);
+  });
+
+  test("without the recorded runtime the launcher uses bun or node from PATH", () => {
+    const { dir, home, spool } = setup({});
+    const launcher = writeStatuslineFiles(dir, join(root, "gone", "bun.exe"));
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    const win = process.platform === "win32";
+    copyFileSync(process.execPath, join(bin, win ? "bun.exe" : "bun"));
+    const env: Record<string, string> = { ...(process.env as Record<string, string>), ...bashEnv, HOME: home, USERPROFILE: home };
+    for (const k of Object.keys(env)) if (/^path$/i.test(k)) delete env[k];
+    env.PATH = win ? `${bin};${process.env.SystemRoot}\\System32` : `${bin}:/usr/bin:/bin`;
+    const res = win
+      ? spawnSync(`"${launcher}" ".claude-work"`, { shell: true, input: JSON.stringify(sample), encoding: "utf8", env })
+      : spawnSync(launcher, [".claude-work"], { input: JSON.stringify(sample), encoding: "utf8", env });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toBe(`prev:${JSON.stringify(sample)}`);
+    expect(lines(spool)).toHaveLength(1);
+  });
+
+  test("version folders of scoop and Homebrew become their stable path when it exists", () => {
+    const scoop = "C:\\Users\\x\\scoop\\apps\\bun\\1.4.2\\bun.exe";
+    expect(stableRuntime(scoop, () => true)).toBe("C:\\Users\\x\\scoop\\apps\\bun\\current\\bun.exe");
+    expect(stableRuntime(scoop, () => false)).toBe(scoop);
+    expect(stableRuntime("/opt/homebrew/Cellar/bun/1.4.2/bin/bun", () => true)).toBe("/opt/homebrew/opt/bun/bin/bun");
+    expect(stableRuntime("/usr/bin/bun", () => true)).toBe("/usr/bin/bun");
+  });
+
+  test("a non-ASCII home folder is written as %USERPROFILE%", () => {
+    expect(launcherText("C:\\Users\\Zoé\\bun.exe", "win32", "C:\\Users\\Zoé")).toContain('if exist "%USERPROFILE%\\bun.exe"');
   });
 
   test("the script text is the file content", () => {

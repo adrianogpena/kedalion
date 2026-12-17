@@ -3,7 +3,7 @@
 // dashboard.md L198-207 (§ Timesheet, § Hours: slot rule, replace per (file, day), never touch `import`);
 // lifecycle.md L128-131 (§ Daily maintenance: backup in the Worker), L132-135; spikes.md L117-130 (S7: chunk 100, Worker writes).
 // Code lives in ../indexer/ (spool, checks, timesheet, copilot, watch, worker); this file is the exported surface.
-export { ingestSpool, spoolDir, SPOOL_MAX_BYTES, type SpoolResult } from "../indexer/spool";
+export { ingestSpool, spoolDir, type SpoolResult } from "../indexer/spool";
 export { runChecks } from "../indexer/checks";
 export { writeTimesheetSlots, scanTimesheet, subagentFilesOf, type SlotMemory } from "../indexer/timesheet";
 export { scanCopilot, parseSimpleYaml } from "../indexer/copilot";

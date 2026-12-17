@@ -8,6 +8,7 @@ function harness(dirs: string[] = ["/a/projects", "/a/sessions"]) {
   const triggers: string[] = [];
   const w = createIndexWatch({
     dirs: () => dirs,
+    spoolDirs: () => ["/k/spool"],
     onTrigger: (k) => triggers.push(k),
     watch: (dir, cb) => {
       cbs.set(dir, cb);
@@ -55,6 +56,16 @@ describe("createIndexWatch", () => {
     h.w.stop();
   });
 
+  test("spool events fire one spool trigger, not a change", () => {
+    const h = harness();
+    h.cbs.get("/k/spool")?.(1);
+    h.cbs.get("/k/spool")?.(1);
+    h.fire(300);
+    expect(h.triggers).toEqual(["spool"]);
+    expect(h.timers.some((t) => t.live && t.ms === 300)).toBe(false);
+    h.w.stop();
+  });
+
   test("the 60 s reconcile re-arms and picks up new dirs; stop closes watchers", () => {
     const dirs = ["/a/projects"];
     const h = harness(dirs);
@@ -64,7 +75,7 @@ describe("createIndexWatch", () => {
     expect(h.cbs.has("/a/spool")).toBe(true);
     expect(h.timers.some((t) => t.live && t.ms === 60_000)).toBe(true);
     h.w.stop();
-    expect(h.closed.sort()).toEqual(["/a/projects", "/a/spool"]);
+    expect(h.closed.sort()).toEqual(["/a/projects", "/a/spool", "/k/spool"]);
     h.cbs.get("/a/projects")?.(5);
     expect(h.timers.some((t) => t.live && t.ms === 300)).toBe(false);
   });

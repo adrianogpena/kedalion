@@ -12,7 +12,9 @@ export interface IndexWatch {
 
 export interface IndexWatchDeps {
   dirs(): string[];
-  onTrigger(kind: "change" | "reconcile"): void;
+  /** Folders whose events fire `spool` instead of `change`. */
+  spoolDirs?(): string[];
+  onTrigger(kind: "change" | "reconcile" | "spool"): void;
   watch?: (dir: string, cb: (events: number) => void) => () => void;
   setTimer?: (fn: () => void, ms: number) => () => void;
 }
@@ -30,7 +32,7 @@ const defaultTimer = (fn: () => void, ms: number): (() => void) => {
 
 /**
  * Recursive watchers on `dirs()` (re-read at every reconcile, so a folder that appears later is picked up): events of a 300 ms window
- * fire one `change`; a window of more than BURST_EVENTS events also schedules one `reconcile` BURST_RECONCILE_MS later; every 60 s a `reconcile`.
+ * fire one `change` (one `spool` for events of `spoolDirs()`); a window of more than BURST_EVENTS events also schedules one `reconcile` BURST_RECONCILE_MS later; every 60 s a `reconcile`.
  */
 export function createIndexWatch(deps: IndexWatchDeps): IndexWatch {
   const watch = deps.watch ?? defaultWatch;
@@ -39,15 +41,17 @@ export function createIndexWatch(deps: IndexWatchDeps): IndexWatch {
   let stopped = false;
   let pending = 0;
   let cancelDebounce: (() => void) | null = null;
+  let cancelSpool: (() => void) | null = null;
   let cancelBurst: (() => void) | null = null;
   let cancelReconcile: (() => void) | null = null;
 
   const attach = () => {
-    for (const dir of deps.dirs()) {
+    const spoolDirs = deps.spoolDirs?.() ?? [];
+    for (const dir of [...deps.dirs(), ...spoolDirs]) {
       if (watched.has(dir)) continue;
       if (!deps.watch && !existsSync(dir)) continue;
       try {
-        watched.set(dir, watch(dir, onEvents));
+        watched.set(dir, watch(dir, spoolDirs.includes(dir) ? onSpool : onEvents));
       } catch {
         // retried at the next reconcile
       }
@@ -74,6 +78,14 @@ export function createIndexWatch(deps: IndexWatchDeps): IndexWatch {
     if (!cancelDebounce) cancelDebounce = setTimer(flush, DEBOUNCE_MS);
   }
 
+  function onSpool() {
+    if (stopped || cancelSpool) return;
+    cancelSpool = setTimer(() => {
+      cancelSpool = null;
+      if (!stopped) deps.onTrigger("spool");
+    }, DEBOUNCE_MS);
+  }
+
   const reconcile = () => {
     cancelReconcile = null;
     if (stopped) return;
@@ -89,6 +101,7 @@ export function createIndexWatch(deps: IndexWatchDeps): IndexWatch {
     stop() {
       stopped = true;
       cancelDebounce?.();
+      cancelSpool?.();
       cancelBurst?.();
       cancelReconcile?.();
       for (const close of watched.values()) {

@@ -30,7 +30,7 @@ const backups = (file: string) => readdirSync(join(file, "..")).filter((f) => f.
 const A = ".claude-work";
 
 test("install keeps keys and formatting, backs up, chains the previous statusLine", async () => {
-  const original = '{\r\n    "theme": "dark",\r\n    "statusLine": { "type": "command", "command": "my-line", "padding": 2 },\r\n    "env": { "A": "1" }\r\n}\r\n';
+  const original = '{\r\n    "theme": "dark",\r\n    "statusLine": { "type": "command", "command": "my-line", "padding": 2, "refreshInterval": 5 },\r\n    "env": { "A": "1" }\r\n}\r\n';
   const { file, home, installer } = setup(original);
   expect(await installer.install(A)).toEqual({ ok: true });
   const written = readFileSync(file, "utf8");
@@ -38,14 +38,14 @@ test("install keeps keys and formatting, backs up, chains the previous statusLin
   expect(written.endsWith("}\r\n")).toBe(true);
   const json = JSON.parse(written);
   expect(Object.keys(json)).toEqual(["theme", "statusLine", "env"]);
-  expect(json.statusLine).toMatchObject({ type: "command", padding: 2 });
+  expect(json.statusLine).toMatchObject({ type: "command", padding: 2, refreshInterval: 5 });
   expect(json.statusLine.command).toContain("statusline.");
-  expect(json.statusLine.command.endsWith(` "${A}"`)).toBe(true);
+  expect(json.statusLine.command).toMatch(/ "?\.claude-work"?$/);
   expect(json.statusLine.command).not.toContain("\\");
   expect(backups(file)).toEqual(["settings.json.kedalion-2026-01-01T00-00-00-000Z.bak"]);
   expect(readFileSync(join(file, "..", backups(file)[0]!), "utf8")).toBe(original);
   const state = JSON.parse(readFileSync(join(home, "statusline", "state.json"), "utf8"));
-  expect(state[A].previous).toEqual({ type: "command", command: "my-line", padding: 2 });
+  expect(state[A].previous).toEqual({ type: "command", command: "my-line", padding: 2, refreshInterval: 5 });
   expect(existsSync(join(home, "statusline", "statusline.mjs"))).toBe(true);
   expect(await installer.status(A)).toEqual({ installed: true, previous: "my-line" });
 });
@@ -159,4 +159,29 @@ test("fixUp re-points the command when the launcher path changed and forget drop
   expect(backups(file)).toHaveLength(2);
   await moved.forget(A);
   expect(await moved.status(A)).toEqual({ installed: false, previous: null });
+});
+
+test("the windows command is unquoted, with ~ for a home folder that has spaces, and another home still unwraps it", async () => {
+  const { file } = setup('{"statusLine":{"type":"command","command":"mine"}}');
+  const userHome = join(root, "Zoe K");
+  const make = (home: string) => createStatuslineInstaller({ home, accountDir: () => join(file, ".."), execPath: "C:/bun.exe", register: true, platform: "win32", userHome });
+  const command = () => JSON.parse(readFileSync(file, "utf8")).statusLine.command as string;
+  await make(join(userHome, ".kedalion")).install(A);
+  expect(command()).toBe(`~/.kedalion/statusline/statusline.cmd ${A}`);
+  const other = make(join(root, "other home"));
+  await other.install(A);
+  expect(command()).toStartWith('"');
+  expect((await other.status(A)).previous).toBe("mine");
+});
+
+test("two Kedalion homes installed in turn keep the user's own statusLine and never chain each other", async () => {
+  const { file, home, installer } = setup('{"statusLine":{"type":"command","command":"mine"}}');
+  const other = createStatuslineInstaller({ home: join(root, "other"), accountDir: () => join(file, ".."), execPath: "/bin/bun", register: true });
+  await installer.install(A);
+  await other.install(A);
+  expect(await other.status(A)).toEqual({ installed: true, previous: "mine" });
+  await installer.install(A);
+  expect(await installer.status(A)).toEqual({ installed: true, previous: "mine" });
+  expect(readdirSync(join(file, "..")).filter((f) => f.endsWith(".kd-tmp"))).toEqual([]);
+  expect(existsSync(join(home, "statusline", "state.json"))).toBe(true);
 });

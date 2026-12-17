@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { readJson, writeJson } from "@kedalion/platform/json-file";
 import { appHome } from "@kedalion/platform/paths";
+import { renameWithRetry } from "@kedalion/platform/rename-retry";
 import type { InstallError, StatuslineInstaller, StatuslineStatus } from "../ext/g10";
 import { writeStatuslineFiles } from "./launcher";
 
@@ -20,11 +22,16 @@ export interface InstallerDeps {
   register?: boolean;
   /** The default data home; defaults to `appHome()`. */
   defaultHome?: string;
+  /** The folder `~` stands for; defaults to `homedir()`. */
+  userHome?: string;
   now?: () => Date;
 }
 
 const SAFE_ID = /^[A-Za-z0-9._-]+$/;
 const MAX_ATTEMPTS = 3;
+/** A path that Git Bash and PowerShell both run without quotes. */
+const BARE_PATH = /^[A-Za-z0-9_.:/~-]+$/;
+const OUR_COMMAND = /^(?:"(.+)[\\/]statusline\.(?:cmd|sh)" "([A-Za-z0-9._-]+)"|([A-Za-z0-9_.:/~-]+)\/statusline\.cmd ([A-Za-z0-9._-]+))$/;
 
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const statusLineOf = (json: Json): StatusLine | undefined => (isObject(json.statusLine) ? (json.statusLine as StatusLine) : undefined);
@@ -78,6 +85,32 @@ function isSharedLink(file: string): boolean {
   }
 }
 
+/**
+ * The user's own statusLine behind `line`: a launcher of another Kedalion home (its `state.json` lists that exact command)
+ * is replaced by what it chains, so two homes never chain each other. A loop gives null.
+ */
+function unwrap(line: StatusLine | null, userHome: string): StatusLine | null {
+  const visited = new Set<string>();
+  let current = line;
+  while (current?.command) {
+    const m = OUR_COMMAND.exec(current.command);
+    if (!m) return current;
+    const dir = (m[1] ?? m[3]!).replace(/^~(?=\/)/, () => userHome);
+    const account = m[2] ?? m[4]!;
+    let entry: State[string] | undefined;
+    try {
+      entry = (JSON.parse(readFileSync(join(dir, "state.json"), "utf8")) as State)[account];
+    } catch {
+      return current;
+    }
+    if (entry?.command !== current.command) return current;
+    if (visited.has(current.command)) return null;
+    visited.add(current.command);
+    current = entry.previous;
+  }
+  return current;
+}
+
 type Decision = { error: InstallError } | { write: false; state?: State } | { write: true; value: StatusLine | undefined; state?: State };
 
 export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
@@ -87,7 +120,21 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
   const now = deps.now ?? (() => new Date());
   const defaultHome = deps.defaultHome ?? appHome();
 
-  const commandFor = (launcher: string, account: string) => `"${launcher.replace(/\\/g, "/")}" "${account}"`;
+  const userHome = deps.userHome ?? homedir();
+
+  /**
+   * On Windows Claude Code runs the command in Git Bash, or in PowerShell without it, where a quoted path is a parse error:
+   * the path goes unquoted, with `~` for a home folder that needs quotes. Any other path is quoted and needs Git Bash.
+   */
+  function commandFor(launcher: string, account: string): string {
+    const path = launcher.replace(/\\/g, "/");
+    if (platform === "win32") {
+      const base = `${userHome.replace(/\\/g, "/")}/`;
+      const short = path.toLowerCase().startsWith(base.toLowerCase()) ? `~/${path.slice(base.length)}` : path;
+      for (const p of [path, short]) if (BARE_PATH.test(p)) return `${p} ${account}`;
+    }
+    return `"${path}" "${account}"`;
+  }
 
   async function loadState(): Promise<State> {
     return (await readJson<State>(stateFile, isObject as (v: unknown) => v is State)) ?? {};
@@ -127,17 +174,23 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
           const stamp = now().toISOString().replace(/[:.]/g, "-");
           copyFileSync(file, `${file}.kedalion-${stamp}.bak`);
         }
-        if (tokenOf(file) !== settings.token) continue;
-        if (decision.state) await saveState(decision.state);
+        const next: Json = { ...settings.json };
+        if (decision.value === undefined) delete next.statusLine;
+        else next.statusLine = decision.value;
+        mkdirSync(dirname(file), { recursive: true });
+        const tmp = `${file}.${process.pid}.kd-tmp`;
         try {
-          const next: Json = { ...settings.json };
-          if (decision.value === undefined) delete next.statusLine;
-          else next.statusLine = decision.value;
-          mkdirSync(join(file, ".."), { recursive: true });
-          writeFileSync(file, serialize(next, settings.raw));
-        } catch {
-          if (decision.state) await saveState(base).catch(() => {});
-          return "writeFailed";
+          writeFileSync(tmp, serialize(next, settings.raw), settings.exists ? { mode: statSync(file).mode & 0o777 } : undefined);
+          if (tokenOf(file) !== settings.token) continue;
+          if (decision.state) await saveState(decision.state);
+          try {
+            await renameWithRetry(tmp, file, { timeoutMs: 2000 });
+          } catch {
+            if (decision.state) await saveState(base).catch(() => {});
+            return "writeFailed";
+          }
+        } finally {
+          rmSync(tmp, { force: true });
         }
         return undefined;
       } catch {
@@ -170,10 +223,10 @@ export function createInstaller(deps: InstallerDeps): StatuslineInstaller {
         const current = statusLineOf(json);
         if (current?.command === command && state[account]) return { write: false };
         const ours = current && (current.command === command || current.command === state[account]?.command);
-        const previous = current && !ours ? current : (state[account]?.previous ?? null);
+        const previous = unwrap(current && !ours ? current : (state[account]?.previous ?? null), userHome);
         return {
           write: true,
-          value: { type: "command", command, ...(typeof previous?.padding === "number" ? { padding: previous.padding } : {}) },
+          value: { ...previous, type: "command", command },
           state: { ...state, [account]: { previous, command } },
         };
       });

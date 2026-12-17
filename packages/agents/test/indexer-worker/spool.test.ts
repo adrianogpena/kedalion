@@ -77,6 +77,15 @@ describe("ingestSpool", () => {
     s.done();
   });
 
+  test("an entry that cannot be read is kept, the others are ingested", () => {
+    const s = setup();
+    mkdirSync(join(s.dir, "spool-1.ingesting"));
+    copyFileSync(fixture, join(s.dir, "spool-2.ingesting"));
+    expect(ingestSpool(s.db, s.home, 1796901000000).latest).toHaveLength(3);
+    expect(readdirSync(s.dir)).toEqual(["spool-1.ingesting"]);
+    s.done();
+  });
+
   test("bad lines are skipped and a missing spool dir is empty", () => {
     const s = setup();
     writeFileSync(join(s.dir, "spool.jsonl"), 'not json\n{"account":"x"}\n');
