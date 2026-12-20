@@ -32,7 +32,7 @@ interface Rec {
   email: string | null;
 }
 
-/** Inserts one sample per window unless the freshest stored row of that window has the same percent and reset; returns the rows inserted. */
+/** Inserts one sample per window unless the freshest stored row of that window has the same reset and an equal or higher percent (usage only rises within a window; lower readings are stale reports of other sessions); returns the rows inserted. */
 export function recordLimitSample(db: Db, account: string, ts: number, limits: Rec["limits"], email: string | null): number {
   let inserted = 0;
   for (const l of limits) {
@@ -40,7 +40,7 @@ export function recordLimitSample(db: Db, account: string, ts: number, limits: R
       "SELECT percent, resets_at FROM usage_limit_sample WHERE account = ? AND window = ? ORDER BY ts DESC LIMIT 1",
       [account, l.window],
     );
-    if (last && last.percent === l.percent && last.resets_at === l.resetsAt) continue;
+    if (last && last.resets_at === l.resetsAt && l.percent <= last.percent) continue;
     db.run("INSERT OR IGNORE INTO usage_limit_sample (account, ts, window, percent, resets_at, email) VALUES (?, ?, ?, ?, ?, ?)", [account, ts, l.window, l.percent, l.resetsAt, email]);
     inserted++;
   }
