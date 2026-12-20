@@ -7,7 +7,7 @@ import { takeReveal } from "../trajectory";
 import { mountTranscript, sessionMode, setSessionMode, type Mode, type TranscriptHandle } from "../transcript";
 import { setting } from "../../../ui/src/core/config";
 import { button, h, icon } from "./dom";
-import { createAppKeys } from "./app-keys";
+import { APP_COMMANDS, createAppKeys } from "./app-keys";
 import { createHead } from "./head";
 import { gitText, relTime, shortCwd } from "./model";
 import { liveTerminals } from "./terminals";
@@ -146,6 +146,7 @@ export function mountLive(el: HTMLElement, env: SessionPaneEnv): Pane & { ended(
         setTimeout(() => { if (!destroyed) env.onEnded(); }, 0);
       },
     });
+    host.querySelector(".xterm")?.setAttribute("data-keys-allow", APP_COMMANDS.join(" "));
     liveTerminals(ctx).set(id, term);
   });
 
