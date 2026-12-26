@@ -134,7 +134,7 @@ export function mergeSessions(input: MergeInput): Merged {
     const startup = latest?.startupContextPercent ?? (row ? null : (input.accountLatest(account)?.startupContextPercent ?? input.accountStartup?.(account) ?? null));
     const model = latest?.model ?? row?.model ?? null;
     const contextPercent = latest?.contextPercent ?? (row?.lastContext ? contextPercentOf(row.model, row.lastContext, row.model ? input.windowOf?.(row.model) : undefined) : null);
-    const startupWindow = !model && !row && startup !== null ? (input.accountLatest(account)?.contextWindow ?? input.accountStartupWindow?.(account) ?? null) : null;
+    const startupWindow = !model && startup !== null ? (latest?.contextWindow ?? input.accountLatest(account)?.contextWindow ?? input.accountStartupWindow?.(account) ?? null) : null;
     const contextWindow = model && /^claude-/i.test(model) ? (latest?.contextWindow ?? contextWindowOf(model, row?.lastContext ?? 0, input.windowOf?.(model))) : startupWindow;
     const title = row?.title ?? su?.snapshot?.title ?? null;
     const firstPrompt = row?.firstPrompt ?? su?.snapshot?.firstPrompt ?? null;
